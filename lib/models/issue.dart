@@ -1,0 +1,489 @@
+/// Models for Jira Cloud REST API v3.
+///
+/// Parsing is defensive on purpose: real Jira instances vary in which
+/// fields are present, and description comes back as Atlassian Document
+/// Format (ADF), not plain text.
+
+import 'package:intl/intl.dart';
+
+class JiraUser {
+  final String accountId;
+  final String displayName;
+  final String? emailAddress;
+
+  const JiraUser({
+    required this.accountId,
+    required this.displayName,
+    this.emailAddress,
+  });
+
+  factory JiraUser.fromJson(Map<String, dynamic> json) {
+    return JiraUser(
+      accountId: json['accountId'] as String? ?? '',
+      displayName: json['displayName'] as String? ?? 'Unassigned',
+      emailAddress: json['emailAddress'] as String?,
+    );
+  }
+
+  /// First letters of the first and last name. A bracketed suffix such as
+  /// "(Vendor)" is not part of the name.
+  String get initials {
+    final parts = displayName
+        .replaceAll(RegExp(r'[(\[{][^)\]}]*[)\]}]?'), ' ')
+        .split(RegExp(r'\s+'))
+        .where(RegExp(r'^[\p{L}\p{N}]', unicode: true).hasMatch)
+        .toList();
+    if (parts.isEmpty) return '?';
+    final last = parts.length == 1 ? '' : parts.last[0];
+    return (parts.first[0] + last).toUpperCase();
+  }
+
+  static const unassigned = JiraUser(accountId: '', displayName: 'Unassigned');
+}
+
+class IssueComment {
+  final String id;
+  final JiraUser author;
+  final String body;
+  final DateTime created;
+
+  const IssueComment({
+    required this.id,
+    required this.author,
+    required this.body,
+    required this.created,
+  });
+
+  /// [html] is Jira's rendered copy of the body, if the fetch asked for it.
+  factory IssueComment.fromJson(Map<String, dynamic> json, [Object? html]) {
+    return IssueComment(
+      id: json['id']?.toString() ?? '',
+      author: json['author'] is Map<String, dynamic>
+          ? JiraUser.fromJson(json['author'] as Map<String, dynamic>)
+          : JiraUser.unassigned,
+      body: _withFiles(extractText(json['body']), html),
+      created:
+          DateTime.tryParse(json['created'] as String? ?? '') ?? DateTime.now(),
+    );
+  }
+
+  IssueComment copyWith({String? body}) {
+    return IssueComment(
+        id: id, author: author, body: body ?? this.body, created: created);
+  }
+}
+
+class Subtask {
+  final String key;
+  final String summary;
+  final bool done;
+
+  const Subtask({required this.key, required this.summary, required this.done});
+
+  factory Subtask.fromJson(Map<String, dynamic> json) {
+    final fields = json['fields'] as Map<String, dynamic>? ?? {};
+    final status = fields['status'] as Map<String, dynamic>?;
+    final category = status?['statusCategory'] as Map<String, dynamic>?;
+    return Subtask(
+      key: json['key'] as String? ?? '',
+      summary: fields['summary'] as String? ?? '',
+      done: category?['key'] == 'done',
+    );
+  }
+
+  Subtask copyWith({bool? done}) {
+    return Subtask(key: key, summary: summary, done: done ?? this.done);
+  }
+}
+
+class Attachment {
+  final String id;
+  final String filename;
+  final int sizeBytes;
+  final String? mimeType;
+
+  const Attachment({
+    required this.id,
+    required this.filename,
+    required this.sizeBytes,
+    this.mimeType,
+  });
+
+  factory Attachment.fromJson(Map<String, dynamic> json) {
+    return Attachment(
+      id: json['id']?.toString() ?? '',
+      filename: json['filename'] as String? ?? 'attachment',
+      sizeBytes: json['size'] as int? ?? 0,
+      mimeType: json['mimeType'] as String?,
+    );
+  }
+
+  /// Formats the app can draw itself. Others open in another app.
+  bool get isImage => const {
+        'image/png',
+        'image/jpeg',
+        'image/gif',
+        'image/webp',
+        'image/bmp',
+      }.contains(mimeType);
+
+  String get sizeLabel {
+    if (sizeBytes >= 1024 * 1024) {
+      return '${(sizeBytes / (1024 * 1024)).toStringAsFixed(1)} MB';
+    }
+    if (sizeBytes >= 1024) {
+      return '${(sizeBytes / 1024).toStringAsFixed(0)} KB';
+    }
+    return '$sizeBytes B';
+  }
+}
+
+class CustomField {
+  final String name;
+  final String text;
+
+  const CustomField(this.name, this.text);
+}
+
+/// Standard Jira custom field types that hold something a person typed or
+/// picked. Other types (ranking, app internals) are mostly noise.
+const _readableTypes = {
+  'textfield',
+  'textarea',
+  'url',
+  'float',
+  'datepicker',
+  'datetime',
+  'select',
+  'radiobuttons',
+  'multiselect',
+  'multicheckboxes',
+  'cascadingselect',
+  'labels',
+  'userpicker',
+  'multiuserpicker',
+  'grouppicker',
+  'multigrouppicker',
+  'version',
+  'multiversion',
+  'project',
+};
+
+String _customFieldText(dynamic value, dynamic schema) {
+  if (value == null) return '';
+  // Rich text is always worth showing, whichever app added the field.
+  if (value is Map && value['type'] == 'doc') return extractText(value);
+  final custom = schema is Map ? schema['custom']?.toString() ?? '' : '';
+  const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:';
+  if (!custom.startsWith(prefix) ||
+      !_readableTypes.contains(custom.substring(prefix.length))) {
+    return '';
+  }
+  // Dates arrive as ISO 8601; show them in the phone's own time zone.
+  final type = custom.substring(prefix.length);
+  if (type == 'datetime' || type == 'datepicker') {
+    final date = DateTime.tryParse(value.toString());
+    if (date != null) {
+      return type == 'datetime'
+          ? DateFormat('d MMM yyyy, HH:mm').format(date.toLocal())
+          : DateFormat('d MMM yyyy').format(date);
+    }
+  }
+  return _plainValue(value);
+}
+
+String _plainValue(dynamic value) {
+  if (value is List) {
+    return value.map(_plainValue).where((t) => t.isNotEmpty).join(', ');
+  }
+  if (value is Map) {
+    final label = value['value'] ?? value['displayName'] ?? value['name'];
+    final child = value['child'];
+    return [if (label != null) '$label', if (child != null) _plainValue(child)]
+        .join(' / ');
+  }
+  return value?.toString() ?? '';
+}
+
+class Issue {
+  final String id;
+  final String key;
+  final String summary;
+  final String description;
+  final String status;
+  final String statusCategory; // 'new' | 'indeterminate' | 'done'
+  final String priority;
+  final String issueType;
+  final String projectKey;
+  final JiraUser assignee;
+  final JiraUser reporter;
+  final DateTime? dueDate;
+  final DateTime created;
+  final DateTime updated;
+  final List<String> labels;
+  final List<IssueComment> comments;
+  final List<Subtask> subtasks;
+  final List<Attachment> attachments;
+
+  /// Filled-in custom fields. Only a single-issue fetch (with
+  /// `expand=names,schema`) provides these.
+  final List<CustomField> customFields;
+
+  // Mock-only: whether this issue is sample data. Always true for
+  // sample_issues.dart, false for anything parsed from the real API.
+  final bool isSample;
+
+  const Issue({
+    required this.id,
+    required this.key,
+    required this.summary,
+    required this.description,
+    required this.status,
+    required this.statusCategory,
+    required this.priority,
+    required this.issueType,
+    required this.projectKey,
+    required this.assignee,
+    required this.reporter,
+    required this.dueDate,
+    required this.created,
+    required this.updated,
+    required this.labels,
+    required this.comments,
+    required this.subtasks,
+    required this.attachments,
+    this.customFields = const [],
+    this.isSample = false,
+  });
+
+  factory Issue.fromJson(Map<String, dynamic> json) {
+    final fields = json['fields'] as Map<String, dynamic>? ?? {};
+    final statusJson = fields['status'] as Map<String, dynamic>?;
+    final statusCategory =
+        statusJson?['statusCategory'] as Map<String, dynamic>?;
+    final priorityJson = fields['priority'] as Map<String, dynamic>?;
+    final issueTypeJson = fields['issuetype'] as Map<String, dynamic>?;
+    final projectJson = fields['project'] as Map<String, dynamic>?;
+
+    final commentJson = fields['comment'] as Map<String, dynamic>?;
+    final commentList = commentJson?['comments'] as List<dynamic>? ?? [];
+    final subtaskList = fields['subtasks'] as List<dynamic>? ?? [];
+    final attachmentList = fields['attachment'] as List<dynamic>? ?? [];
+
+    // Custom field ids, names and types differ on every Jira site, so
+    // they are discovered from `names` and `schema` on each fetch.
+    final names = json['names'] as Map<String, dynamic>? ?? {};
+    final schema = json['schema'] as Map<String, dynamic>? ?? {};
+    final customFields = <CustomField>[];
+    for (final entry in names.entries) {
+      if (!entry.key.startsWith('customfield_')) continue;
+      final text = _withFiles(
+        _customFieldText(fields[entry.key], schema[entry.key]),
+        (json['renderedFields'] as Map?)?[entry.key],
+      );
+      if (text.isNotEmpty) {
+        customFields.add(CustomField(entry.value.toString(), text));
+      }
+    }
+
+    // Rendered copies say which file each picture in the text is.
+    final rendered = json['renderedFields'] as Map<String, dynamic>? ?? {};
+    final renderedComments = {
+      for (final c in (rendered['comment'] as Map?)?['comments'] as List? ?? [])
+        if (c is Map) c['id']?.toString(): c['body'],
+    };
+
+    return Issue(
+      customFields: customFields,
+      id: json['id']?.toString() ?? '',
+      key: json['key'] as String? ?? '',
+      summary: fields['summary'] as String? ?? '',
+      description: _withFiles(
+        extractText(fields['description']),
+        rendered['description'],
+      ),
+      status: statusJson?['name'] as String? ?? 'To Do',
+      statusCategory: statusCategory?['key'] as String? ?? 'new',
+      priority: priorityJson?['name'] as String? ?? 'Medium',
+      issueType: issueTypeJson?['name'] as String? ?? 'Task',
+      projectKey: projectJson?['key'] as String? ?? '',
+      assignee: fields['assignee'] is Map<String, dynamic>
+          ? JiraUser.fromJson(fields['assignee'] as Map<String, dynamic>)
+          : JiraUser.unassigned,
+      reporter: fields['reporter'] is Map<String, dynamic>
+          ? JiraUser.fromJson(fields['reporter'] as Map<String, dynamic>)
+          : JiraUser.unassigned,
+      dueDate: fields['duedate'] is String
+          ? DateTime.tryParse(fields['duedate'] as String)
+          : null,
+      created: DateTime.tryParse(fields['created'] as String? ?? '') ??
+          DateTime.now(),
+      updated: DateTime.tryParse(fields['updated'] as String? ?? '') ??
+          DateTime.now(),
+      labels: (fields['labels'] as List<dynamic>? ?? [])
+          .map((e) => e.toString())
+          .toList(),
+      comments: commentList
+          .whereType<Map<String, dynamic>>()
+          .map(
+            (c) =>
+                IssueComment.fromJson(c, renderedComments[c['id']?.toString()]),
+          )
+          .toList(),
+      subtasks: subtaskList
+          .whereType<Map<String, dynamic>>()
+          .map(Subtask.fromJson)
+          .toList(),
+      attachments: attachmentList
+          .whereType<Map<String, dynamic>>()
+          .map(Attachment.fromJson)
+          .toList(),
+    );
+  }
+
+  bool get isDone => statusCategory == 'done';
+
+  bool get isOverdue {
+    if (dueDate == null || isDone) return false;
+    final today = DateTime.now();
+    final due = DateTime(dueDate!.year, dueDate!.month, dueDate!.day);
+    final now = DateTime(today.year, today.month, today.day);
+    return due.isBefore(now);
+  }
+
+  bool get isDueSoon {
+    if (dueDate == null || isDone || isOverdue) return false;
+    return dueDate!.difference(DateTime.now()).inDays <= 3;
+  }
+
+  Issue copyWith({
+    String? status,
+    String? statusCategory,
+    List<IssueComment>? comments,
+    List<Subtask>? subtasks,
+  }) {
+    return Issue(
+      id: id,
+      key: key,
+      summary: summary,
+      description: description,
+      status: status ?? this.status,
+      statusCategory: statusCategory ?? this.statusCategory,
+      priority: priority,
+      issueType: issueType,
+      projectKey: projectKey,
+      assignee: assignee,
+      reporter: reporter,
+      dueDate: dueDate,
+      created: created,
+      updated: updated,
+      labels: labels,
+      comments: comments ?? this.comments,
+      subtasks: subtasks ?? this.subtasks,
+      attachments: attachments,
+      customFields: customFields,
+      isSample: isSample,
+    );
+  }
+}
+
+/// Mark where a code block begins and ends in extracted text. These are
+/// private-use characters, so they cannot clash with anything typed.
+const codeStart = '\u{E000}';
+const codeEnd = '\u{E001}';
+
+/// Likewise for a picture or file placed in the text; its name goes between.
+const mediaStart = '\u{E002}';
+const mediaEnd = '\u{E003}';
+
+/// Put before an attachment id, where the file is known by id, not name.
+const mediaById = '\u{E004}';
+
+final _mediaMarker = RegExp('$mediaStart(.*?)$mediaEnd');
+final _attachmentLink = RegExp(
+  r'/(?:attachment/(?:content|thumbnail)|secure/(?:attachment|thumbnail))/(\d+)',
+);
+
+/// Pictures in a body often carry no file name. Jira's rendered HTML links
+/// each to its attachment, in the same order; use that when the two agree.
+String _withFiles(String text, Object? html) {
+  if (html is! String) return text;
+  final ids = <String>[];
+  for (final match in _attachmentLink.allMatches(html)) {
+    // A picture inside a link to itself is one file, not two.
+    if (ids.isEmpty || ids.last != match.group(1)) ids.add(match.group(1)!);
+  }
+  if (ids.length != _mediaMarker.allMatches(text).length) return text;
+  var next = 0;
+  return text.replaceAllMapped(
+    _mediaMarker,
+    (_) => '$mediaStart$mediaById${ids[next++]}$mediaEnd',
+  );
+}
+
+/// Extract plain text from a Jira field that may be a String, an ADF
+/// document (Map with nested `content` / `text` nodes), or null.
+String extractText(dynamic value) {
+  if (value == null) return '';
+  if (value is String) return value;
+  if (value is Map<String, dynamic>) {
+    final buffer = StringBuffer();
+    _walkAdf(value, buffer);
+    return buffer.toString().trim();
+  }
+  return value.toString();
+}
+
+void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
+  final text = node['text'];
+  if (text is String) {
+    buffer.write(text);
+  }
+  // Some nodes keep what they show in `attrs` rather than `text`.
+  final attrs = node['attrs'];
+  switch (node['type']) {
+    case 'hardBreak':
+      buffer.write('\n');
+    case 'mention':
+    case 'status':
+      if (attrs is Map) buffer.write(attrs['text'] ?? '');
+    case 'emoji':
+      if (attrs is Map) buffer.write(attrs['text'] ?? attrs['shortName'] ?? '');
+    case 'inlineCard':
+    case 'blockCard':
+    case 'embedCard':
+      if (attrs is Map) buffer.write(attrs['url'] ?? '');
+    case 'media':
+    case 'mediaInline':
+      final name = attrs is Map ? attrs['alt'] : null;
+      buffer.write('$mediaStart${name ?? ''}$mediaEnd\n');
+  }
+  final content = node['content'];
+  if (node['type'] == 'codeBlock') {
+    buffer.write(codeStart);
+    if (content is List) {
+      for (final child in content) {
+        if (child is Map) buffer.write(child['text'] ?? '');
+      }
+    }
+    buffer.write('$codeEnd\n\n');
+    return;
+  }
+  if (content is List) {
+    for (final child in content) {
+      if (child is Map<String, dynamic>) {
+        final type = child['type'] as String?;
+        _walkAdf(child, buffer);
+        if (type == 'paragraph' || type == 'heading') {
+          buffer.write('\n\n');
+        }
+        if (type == 'bulletList' || type == 'orderedList') {
+          buffer.write('\n');
+        }
+        if (type == 'listItem') {
+          buffer.write('\n');
+        }
+      }
+    }
+  }
+}

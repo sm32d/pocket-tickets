@@ -1,0 +1,699 @@
+import 'dart:async';
+import 'dart:collection';
+import 'dart:convert';
+import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
+import 'package:http/http.dart' as http;
+
+import '../data/sample_issues.dart';
+import '../models/issue.dart';
+import 'device_files.dart';
+
+/// Jira Cloud ONLY — REST API v3, host `xxx.atlassian.net`.
+///
+/// Auth is Basic Auth: base64(email + ':' + apiToken). No SSO, no OAuth,
+/// no Data Center / Server fallback. The API token is a password: it is
+/// stored only in flutter_secure_storage (Keychain on iOS, Encrypted
+/// SharedPreferences / Keystore on Android), never in plain text, never
+/// in git, and never logged.
+///
+/// In mock mode every method returns sample data instead of hitting the
+/// network, so the whole app can be tried with no credentials at all.
+
+class JiraConnection {
+  final String siteUrl; // e.g. https://your-site.atlassian.net
+  final String email;
+  final bool isMock;
+
+  const JiraConnection({
+    required this.siteUrl,
+    required this.email,
+    required this.isMock,
+  });
+
+  /// HTTPS origin of the site, with no path or trailing slash.
+  String get baseUrl {
+    final url = siteUrl.trim().replaceFirst(
+          RegExp(r'^https?://', caseSensitive: false),
+          '',
+        );
+    return 'https://${url.split(RegExp(r'[/?#]')).first}';
+  }
+}
+
+class JiraApiException implements Exception {
+  final String message;
+  final int? statusCode;
+
+  const JiraApiException(this.message, [this.statusCode]);
+
+  @override
+  String toString() => message;
+}
+
+/// One page of tickets. [more] fetches the next, and is null on the last.
+class IssuePage extends UnmodifiableListView<Issue> {
+  IssuePage(super.source, {this.more});
+
+  final Future<IssuePage> Function()? more;
+}
+
+class JiraApiService {
+  JiraApiService({http.Client? client}) : _client = client ?? http.Client();
+
+  final http.Client _client;
+
+  // Secure storage keys. Values are never printed or written to files.
+  static const _siteUrlKey = 'jira_site_url';
+  static const _emailKey = 'jira_email';
+  static const _tokenKey = 'jira_api_token';
+
+  static const _storage = FlutterSecureStorage();
+
+  JiraConnection? _connection;
+  String? _apiToken; // held in memory only, for the current session
+
+  // In-memory mock state, so status changes / comments / subtask ticks
+  // made in mock mode stick around while the app is running.
+  List<Issue>? _mockIssues;
+
+  /// Unsent comments by ticket key, so leaving a ticket does not lose one.
+  final Map<String, String> drafts = {};
+
+  bool get isConnected => _connection != null;
+  bool get isMock => _connection?.isMock ?? true;
+  JiraConnection? get connection => _connection;
+  String get siteUrl => _connection?.siteUrl ?? '';
+  String get email => _connection?.email ?? '';
+
+  /// Connect with exactly three inputs: site URL, email, API token.
+  /// [useSampleData] skips the network entirely.
+  Future<void> connect({
+    required String siteUrl,
+    required String email,
+    required String apiToken,
+    required bool useSampleData,
+  }) async {
+    final trimmedSite = siteUrl.trim();
+    final trimmedEmail = email.trim();
+
+    if (useSampleData) {
+      _mockIssues = sampleIssues();
+      _connection = JiraConnection(
+        siteUrl: trimmedSite.isEmpty ? 'sample.atlassian.net' : trimmedSite,
+        email: trimmedEmail.isEmpty ? 'sample@example.com' : trimmedEmail,
+        isMock: true,
+      );
+      _apiToken = null;
+      return;
+    }
+
+    if (trimmedSite.isEmpty || trimmedEmail.isEmpty || apiToken.isEmpty) {
+      throw const JiraApiException(
+        'Enter your Jira site URL, email and API token.',
+      );
+    }
+
+    final connection = JiraConnection(
+      siteUrl: trimmedSite,
+      email: trimmedEmail,
+      isMock: false,
+    );
+
+    // Verify the credentials before saving them: GET /rest/api/3/myself.
+    // A 401 means wrong email/token; a 404 / other error usually means
+    // the site URL is wrong.
+    final response = await _get(connection, apiToken, '/rest/api/3/myself');
+    if (response.statusCode == 401 || response.statusCode == 403) {
+      throw const JiraApiException(
+        'Sign-in failed (401/403). Check your email and API token.',
+        401,
+      );
+    }
+    if (response.statusCode != 200) {
+      throw JiraApiException(
+        'Could not reach Jira (${response.statusCode}). '
+        'Check the site URL — it should look like '
+        'https://your-site.atlassian.net',
+        response.statusCode,
+      );
+    }
+
+    _connection = connection;
+    _apiToken = apiToken;
+    _mockIssues = null;
+
+    // Persist securely. Token is never stored anywhere else.
+    await _storage.write(key: _siteUrlKey, value: connection.siteUrl);
+    await _storage.write(key: _emailKey, value: trimmedEmail);
+    await _storage.write(key: _tokenKey, value: apiToken);
+  }
+
+  /// Restore a saved live session on startup. Returns true if one existed.
+  /// Mock sessions are not persisted — the app always starts on Connect.
+  Future<bool> restoreSavedSession() async {
+    final savedSite = await _storage.read(key: _siteUrlKey);
+    final savedEmail = await _storage.read(key: _emailKey);
+    final savedToken = await _storage.read(key: _tokenKey);
+    if (savedSite == null || savedEmail == null || savedToken == null) {
+      return false;
+    }
+    _connection = JiraConnection(
+      siteUrl: savedSite,
+      email: savedEmail,
+      isMock: false,
+    );
+    _apiToken = savedToken;
+    return true;
+  }
+
+  /// Sign out: clears the in-memory session and deletes the saved token.
+  Future<void> signOut() async {
+    _connection = null;
+    _apiToken = null;
+    _mockIssues = null;
+    _thumbnails.clear();
+    drafts.clear();
+    await _storage.delete(key: _siteUrlKey);
+    await _storage.delete(key: _emailKey);
+    await _storage.delete(key: _tokenKey);
+    await clearOpenedFiles();
+  }
+
+  /// Switch between mock and live without re-entering credentials.
+  /// Switching to live requires a saved token; switching to mock is
+  /// always allowed.
+  Future<void> setMockMode(bool useSampleData) async {
+    if (_connection == null) return;
+    if (useSampleData) {
+      _mockIssues ??= sampleIssues();
+      _connection = JiraConnection(
+        siteUrl: _connection!.siteUrl,
+        email: _connection!.email,
+        isMock: true,
+      );
+      return;
+    }
+    // Back to live: only works if a token is still stored.
+    final savedToken = await _storage.read(key: _tokenKey);
+    if (savedToken == null) {
+      throw const JiraApiException(
+        'No saved API token. Reconnect with your email and token.',
+      );
+    }
+    _apiToken = savedToken;
+    _mockIssues = null;
+    _connection = JiraConnection(
+      siteUrl: _connection!.siteUrl,
+      email: _connection!.email,
+      isMock: false,
+    );
+  }
+
+  /// Whether a token is saved, so sample mode can switch straight to live.
+  Future<bool> hasSavedToken() async =>
+      await _storage.read(key: _tokenKey) != null;
+
+  // ------------------------------------------------------------------
+  // Issues
+  // ------------------------------------------------------------------
+  /// Asks Jira who we are. Throws if the saved token no longer works.
+  Future<void> checkConnection() async {
+    if (_connection == null || isMock) return;
+    _check(await _get(_connection!, _apiToken!, '/rest/api/3/myself'));
+  }
+
+  /// "My Tickets": issues assigned to the current user, not done.
+  /// Works on any site, as it names no project or status.
+  Future<IssuePage> fetchMyIssues() async {
+    if (_connection == null) return IssuePage(const []);
+    if (isMock) return IssuePage(_mockMine());
+
+    final page = await searchIssuesByJql(
+      'assignee = currentUser() AND statusCategory != Done '
+      'ORDER BY due ASC, updated DESC',
+    );
+    // Some searches answer a dead token with nothing rather than an error.
+    if (page.isEmpty) await checkConnection();
+    return page;
+  }
+
+  /// The sample version of the same list: the sample user's open tickets.
+  List<Issue> _mockMine() => [
+        for (final issue in _mockIssues ?? sampleIssues())
+          if (issue.assignee.accountId == 'sample-me' && !issue.isDone) issue,
+      ];
+
+  /// What the Search tab runs unless JQL mode is on. In live mode a ticket
+  /// key (or a bare ticket number) is looked up directly, because Jira's
+  /// text search never matches keys.
+  Future<IssuePage> searchIssues(String query) async {
+    final q = query.trim();
+    if (_connection == null) return IssuePage(const []);
+    if (isMock) {
+      final all = _mockIssues ?? sampleIssues();
+      if (q.isEmpty) return IssuePage(all);
+      final lower = q.toLowerCase();
+      return IssuePage(all.where((issue) {
+        return issue.key.toLowerCase().contains(lower) ||
+            issue.summary.toLowerCase().contains(lower) ||
+            issue.description.toLowerCase().contains(lower) ||
+            issue.labels.any((l) => l.toLowerCase().contains(lower));
+      }).toList());
+    }
+
+    if (q.isEmpty) {
+      return searchIssuesByJql(
+        'assignee = currentUser() ORDER BY updated DESC',
+      );
+    }
+    final keys = [
+      if (_issueKey.hasMatch(q)) q.toUpperCase(),
+      // "611" means PROJ-611 in one of the projects seen so far.
+      if (_ticketNumber.hasMatch(q))
+        for (final project in _projects) '$project-$q',
+    ];
+    final jql = textSearchJql(q);
+    final results = await Future.wait([
+      for (final key in keys) _findByKey(key),
+      if (jql != null) searchIssuesByJql(jql),
+    ]);
+    final seen = <String>{};
+    return IssuePage(
+      [
+        for (final issues in results)
+          for (final issue in issues)
+            if (seen.add(issue.key)) issue,
+      ],
+      // Only the text search, which is last, can run past one page.
+      more: jql == null ? null : results.last.more,
+    );
+  }
+
+  static final _issueKey = RegExp(r'^[A-Za-z][A-Za-z0-9_]*-\d+$');
+  static final _ticketNumber = RegExp(r'^\d{1,6}$');
+
+  /// Project keys of tickets fetched this session.
+  final Set<String> _projects = {};
+
+  /// JQL for typed words and labels, or null if there is nothing to search.
+  /// Jira matches whole words only, so a second clause adds a wildcard to
+  /// find words that are only partly typed.
+  static String? textSearchJql(String query) {
+    final words = query
+        .split(RegExp(r'[\s+\-&|!(){}\[\]^~*?\\:/".,;]+'))
+        .where((word) => word.isNotEmpty)
+        .toList();
+    if (words.isEmpty) return null;
+    final clauses = [
+      'text ~ "${words.join(' ')}"',
+      'text ~ "${words.map((word) => '$word*').join(' ')}"',
+      if (!query.contains(RegExp(r'[\s"\\]'))) 'labels = "$query"',
+    ];
+    return '${clauses.join(' OR ')} ORDER BY updated DESC';
+  }
+
+  /// The ticket with this key, or nothing. Jira answers 400 for a key that
+  /// does not exist, which is not an error here.
+  Future<IssuePage> _findByKey(String key) async {
+    try {
+      return await searchIssuesByJql('key = "$key"');
+    } on JiraApiException catch (e) {
+      if (e.statusCode == 400 || e.statusCode == 404) {
+        return IssuePage(const []);
+      }
+      rethrow;
+    }
+  }
+
+  List<Issue> _issuesFrom(Map<String, dynamic> data) {
+    final issues = (data['issues'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .map(Issue.fromJson)
+        .toList();
+    _projects.addAll(
+      issues.map((i) => i.projectKey).where((key) => key.isNotEmpty),
+    );
+    return issues;
+  }
+
+  Future<IssuePage> searchIssuesByJql(String jql, {String? pageToken}) async {
+    if (_connection == null || isMock) {
+      return searchIssues(jql);
+    }
+    final encoded = Uri.encodeQueryComponent(jql);
+    final after = pageToken == null
+        ? ''
+        : '&nextPageToken=${Uri.encodeQueryComponent(pageToken)}';
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/search/jql?jql=$encoded&maxResults=50$after&fields='
+      'summary,description,status,priority,issuetype,project,'
+      'assignee,reporter,duedate,created,updated,labels,comment,'
+      'subtasks,attachment',
+    );
+    _check(response);
+    final data = _decode(response);
+    final next = data['nextPageToken'] as String?;
+    return IssuePage(
+      _issuesFrom(data),
+      more: next == null ? null : () => searchIssuesByJql(jql, pageToken: next),
+    );
+  }
+
+  /// Full detail for one issue, including comments / subtasks /
+  /// attachments. In mock mode this just returns the in-memory copy.
+  Future<Issue> fetchIssue(String key) async {
+    if (_connection == null) {
+      throw const JiraApiException('Not connected.');
+    }
+    if (isMock) {
+      final all = _mockIssues ?? sampleIssues();
+      return all.firstWhere(
+        (issue) => issue.key == key,
+        orElse: () => all.first,
+      );
+    }
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      // All fields, with names and types, so each site's own custom
+      // fields can be shown.
+      '/rest/api/3/issue/$key?fields=*all&expand=names,schema,renderedFields',
+    );
+    _check(response);
+    return Issue.fromJson(_decode(response));
+  }
+
+  /// The status names this issue can move to, from
+  /// GET /rest/api/3/issue/{key}/transitions.
+  Future<List<String>> fetchTransitions(String key) async {
+    if (_connection == null) return [];
+    if (isMock) return List<String>.from(sampleTransitions);
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/$key/transitions',
+    );
+    _check(response);
+    final data = _decode(response);
+    final transitions = data['transitions'] as List<dynamic>? ?? [];
+    return transitions
+        .whereType<Map<String, dynamic>>()
+        .map((t) {
+          final to = t['to'] as Map<String, dynamic>?;
+          return to?['name'] as String? ?? '';
+        })
+        .where((name) => name.isNotEmpty)
+        .toList();
+  }
+
+  /// Move an issue to a new status by transition name.
+  /// Live mode looks up the transition id for that name first, then
+  /// POSTs to /rest/api/3/issue/{key}/transitions.
+  Future<Issue> transitionIssue(Issue issue, String newStatus) async {
+    if (_connection == null) return issue;
+    if (isMock) {
+      final updated = issue.copyWith(
+        status: newStatus,
+        statusCategory: newStatus == 'Done' ? 'done' : 'indeterminate',
+      );
+      _replaceMockIssue(updated);
+      return updated;
+    }
+
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}/transitions',
+    );
+    _check(response);
+    final data = _decode(response);
+    final transitions = data['transitions'] as List<dynamic>? ?? [];
+    String? transitionId;
+    for (final t in transitions.whereType<Map<String, dynamic>>()) {
+      final to = t['to'] as Map<String, dynamic>?;
+      if (to?['name'] == newStatus) {
+        transitionId = t['id']?.toString();
+        break;
+      }
+    }
+    if (transitionId == null) {
+      throw JiraApiException('No transition to "$newStatus" for ${issue.key}.');
+    }
+    final post = await _post(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}/transitions',
+      {
+        'transition': {'id': transitionId}
+      },
+    );
+    _check(post);
+    try {
+      return await fetchIssue(issue.key);
+    } on JiraApiException {
+      return issue.copyWith(status: newStatus);
+    }
+  }
+
+  /// Add a comment. Live mode posts ADF to
+  /// POST /rest/api/3/issue/{key}/comment.
+  Future<Issue> addComment(Issue issue, String text) async {
+    final trimmed = text.trim();
+    if (trimmed.isEmpty) return issue;
+    if (_connection == null) return issue;
+
+    if (isMock) {
+      final comment = IssueComment(
+        id: 'mock-${DateTime.now().millisecondsSinceEpoch}',
+        author: const JiraUser(accountId: 'sample-me', displayName: 'Alex Kim'),
+        body: trimmed,
+        created: DateTime.now(),
+      );
+      final updated = issue.copyWith(
+        comments: [...issue.comments, comment],
+      );
+      _replaceMockIssue(updated);
+      return updated;
+    }
+
+    final body = {
+      'body': {
+        'type': 'doc',
+        'version': 1,
+        'content': [
+          {
+            'type': 'paragraph',
+            'content': [
+              {'type': 'text', 'text': trimmed},
+            ],
+          },
+        ],
+      },
+    };
+    final response = await _post(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}/comment',
+      body,
+    );
+    _check(response);
+    try {
+      return await fetchIssue(issue.key);
+    } on JiraApiException {
+      // Posted, but not re-read: show it, so it is not sent twice.
+      return issue.copyWith(
+        comments: [
+          ...issue.comments,
+          IssueComment(
+            id: 'posted-${DateTime.now().millisecondsSinceEpoch}',
+            author: const JiraUser(accountId: '', displayName: 'You'),
+            body: trimmed,
+            created: DateTime.now(),
+          ),
+        ],
+      );
+    }
+  }
+
+  /// Toggle a subtask's done state in mock mode only.
+  /// Live Jira subtasks are full issues — toggling one means calling
+  /// transitionIssue on the subtask key, which the detail screen can
+  /// do once the Done transition name is configurable.
+  Issue toggleSubtask(Issue issue, Subtask subtask) {
+    final updatedSubtasks = issue.subtasks
+        .map((s) => s.key == subtask.key ? s.copyWith(done: !s.done) : s)
+        .toList();
+    final updated = issue.copyWith(subtasks: updatedSubtasks);
+    if (isMock) _replaceMockIssue(updated);
+    return updated;
+  }
+
+  // ------------------------------------------------------------------
+  // Attachments
+  // ------------------------------------------------------------------
+
+  final Map<String, Future<Uint8List>> _thumbnails = {};
+
+  /// The bytes of an attachment. `redirect=false` has the site send them
+  /// itself, so the token goes nowhere else.
+  Future<Uint8List> fetchAttachment(String id, {bool thumbnail = false}) async {
+    if (_connection == null || isMock) {
+      throw const JiraApiException('Sample files have nothing to open.');
+    }
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/attachment/${thumbnail ? 'thumbnail' : 'content'}/$id'
+      '?redirect=false${thumbnail ? '&width=800&height=800' : ''}',
+      accept: '*/*',
+      timeout: const Duration(seconds: 90),
+    );
+    _check(response);
+    return response.bodyBytes;
+  }
+
+  /// A small preview, fetched once per session.
+  Future<Uint8List> thumbnail(String id) =>
+      _thumbnails[id] ??= fetchAttachment(id, thumbnail: true).onError(
+        (Object error, StackTrace stack) {
+          _thumbnails.remove(id);
+          Error.throwWithStackTrace(error, stack);
+        },
+      );
+
+  // ------------------------------------------------------------------
+  // HTTP helpers — Jira Cloud v3 only
+  // ------------------------------------------------------------------
+
+  static const _timeout = Duration(seconds: 20);
+  static const _unreachable =
+      'Cannot reach Jira. Check your connection and try again.';
+
+  Map<String, String> _headers(String email, String apiToken) {
+    final credentials = base64Encode(utf8.encode('$email:$apiToken'));
+    return {
+      'Authorization': 'Basic $credentials',
+      'Accept': 'application/json',
+      'Content-Type': 'application/json',
+    };
+  }
+
+  Future<http.Response> _get(
+    JiraConnection connection,
+    String apiToken,
+    String path, {
+    String accept = 'application/json',
+    Duration timeout = _timeout,
+  }) =>
+      _send(
+        () => _client.get(
+          Uri.parse('${connection.baseUrl}$path'),
+          headers: {
+            ..._headers(connection.email, apiToken),
+            'Accept': accept,
+          },
+        ),
+        onTimeout: _unreachable,
+        timeout: timeout,
+      );
+
+  Future<http.Response> _post(
+    JiraConnection connection,
+    String apiToken,
+    String path,
+    Map<String, dynamic> body,
+  ) =>
+      _send(
+        () => _client.post(
+          Uri.parse('${connection.baseUrl}$path'),
+          headers: _headers(connection.email, apiToken),
+          body: jsonEncode(body),
+        ),
+        // The request may have arrived, so do not invite a blind resend.
+        onTimeout: 'Jira did not answer in time. Your change may have been '
+            'saved. Reopen the ticket to check.',
+      );
+
+  /// Turns every way a request can fail into a [JiraApiException], which
+  /// is what the screens show.
+  Future<http.Response> _send(
+    Future<http.Response> Function() request, {
+    required String onTimeout,
+    Duration timeout = _timeout,
+  }) async {
+    try {
+      return await request().timeout(timeout);
+    } on TimeoutException {
+      throw JiraApiException(onTimeout);
+    } on http.ClientException {
+      throw const JiraApiException(_unreachable);
+    } on IOException {
+      throw const JiraApiException(_unreachable);
+    } on FormatException {
+      throw const JiraApiException('Check the Jira site URL.');
+    }
+  }
+
+  Map<String, dynamic> _decode(http.Response response) {
+    try {
+      final data = jsonDecode(response.body);
+      if (data is Map<String, dynamic>) return data;
+    } on FormatException {
+      // Not JSON: usually a Wi-Fi sign-in page. Reported below.
+    }
+    throw const JiraApiException(
+      'Jira sent an unreadable reply. Check your connection and site URL.',
+    );
+  }
+
+  void _check(http.Response response) {
+    if (response.statusCode == 401) {
+      throw const JiraApiException(
+        'Jira no longer accepts your API token. Sign in again.',
+        401,
+      );
+    }
+    if (response.statusCode == 403) {
+      throw JiraApiException(
+        _jiraReason(response.body) ?? 'You do not have permission for this.',
+        403,
+      );
+    }
+    if (response.statusCode < 200 || response.statusCode >= 300) {
+      throw JiraApiException(
+        _jiraReason(response.body) ??
+            'Jira request failed (${response.statusCode}).',
+        response.statusCode,
+      );
+    }
+  }
+
+  /// Jira's own explanation of a failed request, if it sent one.
+  String? _jiraReason(String body) {
+    try {
+      final data = jsonDecode(body);
+      if (data is! Map) return null;
+      final messages = data['errorMessages'];
+      final errors = data['errors'];
+      final reasons = [
+        if (messages is List) ...messages,
+        if (errors is Map) ...errors.values,
+      ];
+      return reasons.isEmpty ? null : reasons.join('\n');
+    } on FormatException {
+      return null;
+    }
+  }
+
+  void _replaceMockIssue(Issue updated) {
+    final list = _mockIssues;
+    if (list == null) return;
+    final index = list.indexWhere((i) => i.key == updated.key);
+    if (index >= 0) list[index] = updated;
+  }
+}

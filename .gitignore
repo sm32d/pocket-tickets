@@ -1,0 +1,31 @@
+# Flutter / Dart
+.dart_tool/
+.flutter-plugins
+.flutter-plugins-dependencies
+.pub-cache/
+.pub/
+build/
+*.iml
+.idea/
+*.log
+
+# iOS / Android build artefacts
+ios/Pods/
+ios/.generated/
+android/.gradle/
+android/local.properties
+**/GeneratedPluginRegistrant.*
+**/FlutterGeneratedPluginSwiftPackage.swift
+
+# Secrets — never commit these
+.env
+.env.*
+!.env.example
+**/*token*
+key.properties
+*.jks
+*.keystore
+
+# Local AI assistant tooling (not part of the app)
+.claude/
+.impeccable/

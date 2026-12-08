@@ -1,0 +1,333 @@
+import 'package:flutter/material.dart';
+
+import '../models/issue.dart';
+import '../services/jira_api_service.dart';
+import '../theme.dart';
+import '../widgets/error_view.dart';
+import '../widgets/issue_card.dart';
+import 'ticket_detail_screen.dart';
+
+/// My Tickets: assigned to the current user, with search, an overdue
+/// filter and menus for project / status / priority. Pull to refresh.
+
+class TicketsScreen extends StatefulWidget {
+  const TicketsScreen({
+    super.key,
+    required this.service,
+    required this.onSignIn,
+  });
+
+  final JiraApiService service;
+  final VoidCallback onSignIn;
+
+  @override
+  State<TicketsScreen> createState() => _TicketsScreenState();
+}
+
+class _TicketsScreenState extends State<TicketsScreen> {
+  List<Issue> _all = [];
+  Future<IssuePage> Function()? _more;
+  bool _loading = true;
+  bool _loadingMore = false;
+  int _loads = 0; // so a slow, older load cannot overwrite a newer one
+  JiraApiException? _error;
+  String _query = '';
+  bool _overdueOnly = false;
+  String? _projectFilter;
+  String? _statusFilter;
+  String? _priorityFilter;
+
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  /// Loads, or refreshes in place: the list stays put while it runs, and
+  /// as many pages as were showing are read again.
+  Future<void> _load() async {
+    final load = ++_loads;
+    final wanted = _all.length;
+    setState(() {
+      _loading = _all.isEmpty;
+      _error = null;
+    });
+    try {
+      var page = await widget.service.fetchMyIssues();
+      final issues = [...page];
+      while (page.more != null && issues.length < wanted) {
+        page = await page.more!();
+        issues.addAll(page);
+      }
+      if (mounted && load == _loads) {
+        setState(() {
+          _all = issues;
+          _more = page.more;
+        });
+      }
+    } on JiraApiException catch (e) {
+      if (mounted && load == _loads) _failed(e);
+    } finally {
+      if (mounted && load == _loads) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _loadMore() async {
+    final load = _loads;
+    setState(() => _loadingMore = true);
+    try {
+      final page = await _more!();
+      if (mounted && load == _loads) {
+        setState(() {
+          _all = [..._all, ...page];
+          _more = page.more;
+        });
+      }
+    } on JiraApiException catch (e) {
+      if (mounted) _failed(e);
+    } finally {
+      if (mounted) setState(() => _loadingMore = false);
+    }
+  }
+
+  void _failed(JiraApiException error) {
+    // With nothing to show, or a dead token, the error takes the screen.
+    if (_all.isEmpty || error.statusCode == 401) {
+      setState(() => _error = error);
+    } else {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error.message)));
+    }
+  }
+
+  List<Issue> get _filtered {
+    final query = _query.trim().toLowerCase();
+    return _all.where((issue) {
+      if (_overdueOnly && !issue.isOverdue) return false;
+      if (_projectFilter != null && issue.projectKey != _projectFilter) {
+        return false;
+      }
+      if (_statusFilter != null && issue.status != _statusFilter) return false;
+      if (_priorityFilter != null && issue.priority != _priorityFilter) {
+        return false;
+      }
+      if (query.isEmpty) return true;
+      return issue.key.toLowerCase().contains(query) ||
+          issue.summary.toLowerCase().contains(query) ||
+          issue.description.toLowerCase().contains(query);
+    }).toList();
+  }
+
+  Future<void> _openDetail(Issue issue) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => TicketDetailScreen(
+          service: widget.service,
+          issueKey: issue.key,
+          initialIssue: issue,
+        ),
+      ),
+    );
+    // Refresh on return, so status / comment changes show up.
+    _load();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final projects = _all.map((i) => i.projectKey).toSet().toList()..sort();
+    final statuses = _all.map((i) => i.status).toSet().toList()..sort();
+    final priorities = _all.map((i) => i.priority).toSet().toList();
+    final filtered = _filtered;
+    final openCount = _all.where((i) => !i.isDone).length;
+    final overdueCount = _all.where((i) => i.isOverdue).length;
+    final plus = _more == null ? '' : '+';
+
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('My Tickets'),
+        actions: [
+          if (widget.service.isMock)
+            const Padding(
+              padding: EdgeInsets.only(right: 16),
+              child: Chip(label: Text('SAMPLE')),
+            ),
+        ],
+      ),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+            child: TextField(
+              onChanged: (value) => setState(() => _query = value),
+              decoration: searchDecoration(context, hint: 'Search my tickets…'),
+            ),
+          ),
+          if (_all.isNotEmpty) ...[
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              child: Row(
+                children: [
+                  Text(
+                    '$openCount$plus open',
+                    style: const TextStyle(fontWeight: FontWeight.w600),
+                  ),
+                  if (overdueCount > 0) ...[
+                    const SizedBox(width: 12),
+                    Text(
+                      '$overdueCount$plus overdue',
+                      style: TextStyle(
+                        color: Theme.of(context).colorScheme.error,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 6,
+                  children: [
+                    FilterChip(
+                      label: const Text('Overdue'),
+                      labelPadding: _chipLabel,
+                      selected: _overdueOnly,
+                      onSelected: (on) => setState(() => _overdueOnly = on),
+                    ),
+                    _FilterMenu(
+                      name: 'Project',
+                      value: _projectFilter,
+                      options: projects,
+                      onChanged: (v) => setState(() => _projectFilter = v),
+                    ),
+                    _FilterMenu(
+                      name: 'Status',
+                      value: _statusFilter,
+                      options: statuses,
+                      onChanged: (v) => setState(() => _statusFilter = v),
+                    ),
+                    _FilterMenu(
+                      name: 'Priority',
+                      value: _priorityFilter,
+                      options: priorities,
+                      onChanged: (v) => setState(() => _priorityFilter = v),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+          Expanded(
+            child: _loading
+                ? const Center(child: CircularProgressIndicator())
+                : _error != null
+                    ? ErrorView(
+                        error: _error!,
+                        onRetry: _load,
+                        onSignIn: widget.onSignIn,
+                      )
+                    : RefreshIndicator(
+                        onRefresh: _load,
+                        child: ListView.builder(
+                          // Pulls to refresh even when nothing fills it.
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          itemCount: filtered.length + 1,
+                          itemBuilder: (context, index) {
+                            if (index == filtered.length) {
+                              return _footer(filtered.isEmpty);
+                            }
+                            final issue = filtered[index];
+                            return IssueCard(
+                              mine: true,
+                              borderRadius: groupShape(index, filtered.length),
+                              issue: issue,
+                              onTap: () => _openDetail(issue),
+                            );
+                          },
+                        ),
+                      ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _footer(bool nothingShown) {
+    return Column(
+      children: [
+        if (nothingShown)
+          Padding(
+            padding: const EdgeInsets.all(32),
+            child: Text(
+              _all.isEmpty
+                  ? 'No open tickets are assigned to you.'
+                  : 'No tickets match.\nTry clearing a filter or search.',
+              textAlign: TextAlign.center,
+            ),
+          ),
+        if (_more != null) LoadMore(busy: _loadingMore, onPressed: _loadMore),
+      ],
+    );
+  }
+}
+
+/// Tight enough for all four filters to share one row.
+const _chipLabel = EdgeInsets.symmetric(horizontal: 2);
+
+/// A chip that names a filter, or its chosen value, and opens the choices.
+class _FilterMenu extends StatelessWidget {
+  const _FilterMenu({
+    required this.name,
+    required this.value,
+    required this.options,
+    required this.onChanged,
+  });
+
+  final String name;
+  final String? value;
+  final List<String> options;
+  final ValueChanged<String?> onChanged;
+
+  Widget _item(ColorScheme scheme, String label, String? option) =>
+      MenuItemButton(
+        style: option == value ? chosenMenuItem(scheme) : null,
+        leadingIcon: option == value
+            ? const Icon(Icons.check)
+            : const SizedBox(width: 24),
+        onPressed: () => onChanged(option),
+        child: Text(label),
+      );
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return MenuAnchor(
+      // Drops below the chip rather than over it.
+      alignmentOffset: const Offset(0, 4),
+      menuChildren: [
+        _item(scheme, 'Any ${name.toLowerCase()}', null),
+        for (final option in options) _item(scheme, option, option),
+      ],
+      builder: (context, menu, _) => FilterChip(
+        showCheckmark: false,
+        labelPadding: _chipLabel,
+        selected: value != null,
+        tooltip: 'Filter by ${name.toLowerCase()}',
+        label: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 160),
+              child: Text(value ?? name, overflow: TextOverflow.ellipsis),
+            ),
+            const Icon(Icons.arrow_drop_down, size: 18),
+          ],
+        ),
+        onSelected: (_) => menu.isOpen ? menu.close() : menu.open(),
+      ),
+    );
+  }
+}

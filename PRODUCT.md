@@ -1,0 +1,48 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+android
+
+## Users
+
+Any Jira Cloud user, working with their tickets from a phone.
+
+## Product Purpose
+
+An unofficial mobile client for Jira Cloud. Four jobs matter equally:
+
+- Check my tickets: what is assigned, open and overdue.
+- Act on a ticket: change status and add comments.
+- Read full details, including custom fields.
+- Find any ticket by text or JQL.
+
+## Operating Context
+
+- Connect with site URL, email and API token, or try the app with sample data and no credentials.
+- Screens: Connect, My Tickets, Ticket detail, Search, Settings.
+- Ticket detail fields can be chosen and reordered; the choice is saved on the device.
+
+## Capabilities and Constraints
+
+- Built with Flutter. Android is the only target.
+- Jira Cloud only (REST API v3). Jira Server and Data Center are not supported.
+- Auth is email plus API token. No SSO or OAuth.
+- The token is kept only in secure storage on the device and sent only to the user's own Jira site over HTTPS.
+- Lists show the first 50 results.
+- Rich text is shown as plain text apart from code blocks, images and files.
+- Some custom field types from Marketplace apps or Jira Service Management may not appear.
+- Ticking a subtask only works with sample data.
+
+## Brand Commitments
+
+- Name: Jira Mobile.
+- Must state that it is not affiliated with or endorsed by Atlassian.
+- Dark mode by default, Material 3.
+
+## Evidence on Hand
+
+- Sample tickets in `lib/data/sample_issues.dart` are made up and must stay labelled `SAMPLE` in the UI.
+- There are no testimonials, usage figures or customer claims; do not invent any.
