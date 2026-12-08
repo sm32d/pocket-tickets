@@ -1,15 +1,24 @@
 import 'package:flutter/material.dart';
 
+import '../services/device_files.dart';
 import '../services/jira_api_service.dart';
 import '../services/theme_prefs.dart';
 import '../theme.dart';
 import 'onboarding_screen.dart';
 
-/// Settings: connection status, mock / live toggle, sign out.
+/// Settings: account, theme and about.
 ///
-/// Signing out deletes the saved API token from secure storage.
-/// Switching from mock to live requires a saved token — otherwise the
-/// user is sent to the sign-in form to re-enter all three fields.
+/// Signing out deletes the saved API token from secure storage. In sample
+/// mode with no saved token there is no account to show, only the way to
+/// connect one.
+
+/// Must match `version` in pubspec.yaml; a test checks that it does.
+const appVersion = '0.1.0';
+
+const _guidePage =
+    'https://github.com/sm32d/pocket-tickets/blob/main/docs/src/user-guide.md';
+const _tokenPage =
+    'https://id.atlassian.com/manage-profile/security/api-tokens';
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -28,7 +37,7 @@ class SettingsScreen extends StatefulWidget {
   final VoidCallback onSignedOut;
   final VoidCallback onModeChanged;
 
-  /// Opens the sign-in form, for leaving sample mode with no saved token.
+  /// Opens the sign-in form.
   final VoidCallback onConnectJira;
 
   @override
@@ -39,12 +48,26 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _busy = false;
   String? _message;
   bool _checking = false;
+  bool _hasToken = false;
   JiraApiException? _problem;
+
+  @override
+  void initState() {
+    super.initState();
+    _readToken();
+    // Coming back from sign-in can open straight onto this tab.
+    if (widget.visible) _verify();
+  }
 
   @override
   void didUpdateWidget(SettingsScreen old) {
     super.didUpdateWidget(old);
     if (widget.visible && !old.visible) _verify();
+  }
+
+  Future<void> _readToken() async {
+    final saved = await widget.service.hasSavedToken();
+    if (mounted) setState(() => _hasToken = saved);
   }
 
   Future<void> _verify() async {
@@ -64,7 +87,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Future<void> _toggleMock(bool useSampleData) async {
+  Future<void> _setSample(bool useSampleData) async {
     setState(() {
       _busy = true;
       _message = null;
@@ -75,6 +98,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
         return;
       }
       await widget.service.setMockMode(useSampleData);
+      await _readToken();
       widget.onModeChanged();
       _verify();
     } on JiraApiException catch (e) {
@@ -90,8 +114,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       builder: (context) => AlertDialog(
         title: const Text('Sign out?'),
         content: const Text(
-          'This deletes the saved API token from this device. '
-          'You will need to enter your site URL, email and token again.',
+          'This deletes your API token from this device, along with unposted '
+          'comments, recent searches, custom field choices and opened files.\n\n'
+          'To sign in again you will need your site URL, email and token.',
         ),
         actions: [
           TextButton(
@@ -105,9 +130,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ],
       ),
     );
-    if (confirmed == true) {
-      await widget.service.signOut();
-      widget.onSignedOut();
+    if (confirmed == true) await _leave();
+  }
+
+  Future<void> _leave() async {
+    await widget.service.signOut();
+    widget.onSignedOut();
+  }
+
+  Future<void> _open(String url) async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await openWebPage(url)) {
+      messenger.showSnackBar(SnackBar(content: Text('Could not open $url')));
     }
   }
 
@@ -122,163 +156,228 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Widget _status(ColorScheme scheme) {
-    final (Widget icon, String text) = widget.service.isMock
-        ? (const Icon(Icons.info_outline, size: 18), 'Not using your Jira')
-        : _checking
-            ? (
-                const SizedBox.square(
-                  dimension: 18,
-                  child: CircularProgressIndicator(strokeWidth: 2),
+    final (Widget icon, String text) = _checking
+        ? (
+            const SizedBox.square(
+              dimension: 24,
+              child: CircularProgressIndicator(strokeWidth: 2),
+            ),
+            'Checking…'
+          )
+        : _problem != null
+            ? (Icon(Icons.error, color: scheme.error), _problem!.message)
+            : (
+                Icon(
+                  Icons.check_circle,
+                  color: SignalColors.of(context).done.primary,
                 ),
-                'Checking…'
-              )
-            : _problem != null
-                ? (
-                    Icon(Icons.error, size: 18, color: scheme.error),
-                    _problem!.message
-                  )
-                : (
-                    Icon(
-                      Icons.check_circle,
-                      size: 18,
-                      color: SignalColors.of(context).done.primary,
-                    ),
-                    'Connected'
-                  );
-    return Row(
-      children: [icon, const SizedBox(width: 8), Expanded(child: Text(text))],
+                'Connected'
+              );
+    return Semantics(
+      liveRegion: true,
+      child: Row(
+        children: [
+          icon,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(text, style: Theme.of(context).textTheme.titleMedium),
+          ),
+        ],
+      ),
     );
+  }
+
+  /// The top of the account group: what the app is connected to.
+  List<Widget> _connection(ThemeData theme) {
+    final service = widget.service;
+    final scheme = theme.colorScheme;
+    if (service.isMock) {
+      return [
+        Text('Sample tickets', style: theme.textTheme.titleMedium),
+        const SizedBox(height: 4),
+        Text(
+          _hasToken
+              ? 'Nothing here comes from or goes to Jira. Your sign-in is '
+                  'still saved.'
+              : 'Nothing here comes from or goes to Jira.',
+        ),
+        const SizedBox(height: 16),
+        FilledButton(
+          onPressed: _busy ? null : () => _setSample(false),
+          child: Text(_hasToken ? 'Back to your Jira' : 'Connect your Jira'),
+        ),
+      ];
+    }
+    return [
+      _status(scheme),
+      const SizedBox(height: 12),
+      _Row(label: 'Site', value: service.siteUrl),
+      const SizedBox(height: 8),
+      _Row(label: 'Email', value: service.email),
+      if (_problem != null && !_checking) ...[
+        const SizedBox(height: 8),
+        Align(
+          alignment: AlignmentDirectional.centerEnd,
+          child: _problem!.statusCode == 401
+              ? TextButton(
+                  onPressed: widget.onConnectJira,
+                  child: const Text('Sign in again'),
+                )
+              : TextButton(onPressed: _verify, child: const Text('Retry')),
+        ),
+      ],
+    ];
   }
 
   @override
   Widget build(BuildContext context) {
-    final service = widget.service;
-    final scheme = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isMock = widget.service.isMock;
+    // With no token there is nothing to sign out of.
+    final canSignOut = !isMock || _hasToken;
     return Scaffold(
       appBar: AppBar(title: const Text('Settings')),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 24),
         children: [
-          Card(
-            margin: const EdgeInsets.only(bottom: groupGap),
-            shape: RoundedRectangleBorder(borderRadius: groupShape(0, 3)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Text(
-                    'Connection',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  _Row(
-                      label: 'Mode',
-                      value:
-                          service.isMock ? 'Sample data' : 'Live Jira Cloud'),
-                  const SizedBox(height: 8),
-                  _Row(label: 'Site', value: service.siteUrl),
-                  const SizedBox(height: 8),
-                  _Row(label: 'Email', value: service.email),
-                  const SizedBox(height: 8),
-                  _status(scheme),
-                  if (_problem?.statusCode == 401 && !service.isMock)
-                    TextButton(
-                      onPressed: widget.onConnectJira,
-                      child: const Text('Sign in again'),
-                    ),
-                ],
+          const _Heading('Account'),
+          _Group(
+            children: [
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    ..._connection(theme),
+                    if (_message != null) ...[
+                      const SizedBox(height: 8),
+                      Text(_message!, style: TextStyle(color: scheme.error)),
+                    ],
+                  ],
+                ),
               ),
-            ),
-          ),
-          Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
-            shape: RoundedRectangleBorder(borderRadius: groupShape(1, 3)),
-            child: SwitchListTile(
-              title: const Text('Use sample data'),
-              subtitle: const Text('Turn off to use your own Jira.'),
-              value: service.isMock,
-              onChanged: _busy ? null : _toggleMock,
-            ),
-          ),
-          Card(
-            margin: const EdgeInsets.only(top: groupGap),
-            shape: RoundedRectangleBorder(borderRadius: groupShape(2, 3)),
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const Text(
-                    'Theme',
-                    style: TextStyle(fontWeight: FontWeight.w800),
-                  ),
-                  const SizedBox(height: 12),
-                  ValueListenableBuilder<ThemeMode>(
-                    valueListenable: ThemePrefs.mode,
-                    builder: (context, mode, _) => SegmentedButton<ThemeMode>(
-                      segments: const [
-                        ButtonSegment(
-                          value: ThemeMode.dark,
-                          label: Text('Dark'),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.light,
-                          label: Text('Light'),
-                        ),
-                        ButtonSegment(
-                          value: ThemeMode.system,
-                          label: Text('System'),
-                        ),
-                      ],
-                      selected: {mode},
-                      onSelectionChanged: (chosen) =>
-                          ThemePrefs.save(chosen.single),
-                    ),
-                  ),
-                ],
+              if (!isMock)
+                ListTile(
+                  leading: const Icon(Icons.science_outlined),
+                  title: const Text('Try sample tickets'),
+                  subtitle: const Text('Until you close the app'),
+                  enabled: !_busy,
+                  onTap: () => _setSample(true),
+                ),
+              ListTile(
+                leading: const Icon(Icons.logout_outlined),
+                title: Text(canSignOut ? 'Sign out' : 'Leave sample data'),
+                iconColor: canSignOut ? scheme.error : null,
+                textColor: canSignOut ? scheme.error : null,
+                onTap: canSignOut ? _signOut : _leave,
               ),
+            ],
+          ),
+          const _Heading('Theme'),
+          ValueListenableBuilder<ThemeMode>(
+            valueListenable: ThemePrefs.mode,
+            builder: (context, mode, _) => SegmentedButton<ThemeMode>(
+              segments: const [
+                ButtonSegment(value: ThemeMode.system, label: Text('System')),
+                ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+                ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+              ],
+              selected: {mode},
+              onSelectionChanged: (chosen) => ThemePrefs.save(chosen.single),
             ),
           ),
-          if (_message != null) ...[
-            const SizedBox(height: 8),
-            Text(_message!, style: TextStyle(color: scheme.error)),
-          ],
-          const SizedBox(height: 16),
-          const Text(
-            'About',
-            style: TextStyle(fontWeight: FontWeight.w800),
+          const _Heading('About'),
+          _Group(
+            children: [
+              ListTile(
+                leading: const Icon(Icons.help_outline),
+                title: const Text('User guide'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => _open(_guidePage),
+              ),
+              ListTile(
+                leading: const Icon(Icons.key_outlined),
+                title: const Text('Manage API tokens'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => _open(_tokenPage),
+              ),
+              ListTile(
+                leading: const Icon(Icons.play_circle_outline),
+                title: const Text('Show the intro again'),
+                onTap: _showIntro,
+              ),
+              ListTile(
+                leading: const Icon(Icons.description_outlined),
+                title: const Text('Open source licences'),
+                onTap: () => showLicensePage(
+                  context: context,
+                  applicationName: 'Pocket Tickets',
+                  applicationVersion: appVersion,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(height: 8),
-          const Text(
-            'Pocket Tickets 0.1.0 is an unofficial app for Jira Cloud. It is not '
-            'affiliated with or endorsed by Atlassian.\n\n'
-            'Your API token is kept in secure storage on this device and sent '
-            'only to your own Jira site.',
-          ),
-          Align(
-            alignment: Alignment.centerLeft,
-            child: TextButton.icon(
-              onPressed: _showIntro,
-              icon: const Icon(Icons.play_circle_outline),
-              label: const Text('Show the intro again'),
-            ),
-          ),
-          const SizedBox(height: 16),
-          // Quiet by design: it is rarely wanted, and it asks first.
-          OutlinedButton.icon(
-            onPressed: _signOut,
-            icon: const Icon(Icons.logout_outlined),
-            label: const Text('Sign out / clear token'),
-            style: OutlinedButton.styleFrom(
-              foregroundColor: scheme.error,
-              minimumSize: const Size(64, 56),
-              side: BorderSide(color: scheme.outlineVariant),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+            child: Text(
+              'Pocket Tickets $appVersion is an unofficial app for Jira Cloud. '
+              'It is not affiliated with or endorsed by Atlassian.\n\n'
+              'Your API token is kept in secure storage on this device and '
+              'sent only to your own Jira site.',
+              style: theme.textTheme.bodySmall
+                  ?.copyWith(color: scheme.onSurfaceVariant),
             ),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Heading extends StatelessWidget {
+  const _Heading(this.text);
+
+  final String text;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 24, 16, 8),
+      child: Semantics(
+        header: true,
+        child: Text(
+          text,
+          style: theme.textTheme.titleSmall
+              ?.copyWith(color: theme.colorScheme.primary),
+        ),
+      ),
+    );
+  }
+}
+
+/// Rows that belong together, joined into one grouped list.
+class _Group extends StatelessWidget {
+  const _Group({required this.children});
+
+  final List<Widget> children;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final (index, child) in children.indexed)
+          Card(
+            margin: EdgeInsets.only(top: index == 0 ? 0 : groupGap),
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: groupShape(index, children.length),
+            ),
+            child: child,
+          ),
+      ],
     );
   }
 }

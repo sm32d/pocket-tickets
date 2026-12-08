@@ -58,6 +58,6 @@ The app's own manifest asks for one Android permission: `INTERNET`.
 
 ## Signing out
 
-**Sign out / clear token** deletes the items marked above, unposted comments,
+**Sign out** deletes the items marked above, unposted comments,
 picture previews and the cached attachment copies. It does not revoke the
 token with Atlassian; do that on the API tokens page if you need to.

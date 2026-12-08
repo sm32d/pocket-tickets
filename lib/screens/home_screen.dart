@@ -15,18 +15,24 @@ class HomeScreen extends StatefulWidget {
     required this.service,
     required this.onSignedOut,
     required this.onConnectJira,
+    this.initialTab = 0,
+    this.onTabChanged,
   });
 
   final JiraApiService service;
   final VoidCallback onSignedOut;
   final VoidCallback onConnectJira;
 
+  /// The tab to open on, so backing out of sign-in returns to the same one.
+  final int initialTab;
+  final ValueChanged<int>? onTabChanged;
+
   @override
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
 class _HomeScreenState extends State<HomeScreen> {
-  int _index = 0;
+  late int _index = widget.initialTab;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +60,10 @@ class _HomeScreenState extends State<HomeScreen> {
       body: IndexedStack(index: _index, children: pages),
       bottomNavigationBar: NavigationBar(
         selectedIndex: _index,
-        onDestinationSelected: (index) => setState(() => _index = index),
+        onDestinationSelected: (index) {
+          widget.onTabChanged?.call(index);
+          setState(() => _index = index);
+        },
         destinations: const [
           NavigationDestination(
             icon: Icon(Icons.assignment_outlined),

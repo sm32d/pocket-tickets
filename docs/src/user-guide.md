@@ -104,15 +104,18 @@ The last six searches are listed under **Recent**.
 
 ## Settings
 
-- **Connection** shows the mode, site and email, and whether Jira still
-  accepts your token.
-- **Use sample data** switches between sample tickets and your Jira. If no
-  token is saved, switching it off opens the sign-in form.
-- **Theme** is Dark (the default), Light or System. On Android 12 and newer
+- **Account** shows your site and email, and whether Jira still accepts your
+  token. If Jira cannot be reached, tap **Retry**.
+- **Try sample tickets** switches to sample tickets until you close the app or
+  tap **Back to your Jira**. If you have not signed in, the button reads
+  **Connect your Jira**.
+- **Sign out** removes your details from the phone. See
+  [Data and security](security.md#signing-out). With no saved token it reads
+  **Leave sample data**.
+- **Theme** is System, Light or Dark (the default). On Android 12 and newer
   the colours follow your phone's wallpaper and colour style.
-- **Show the intro again** replays the introduction.
-- **Sign out / clear token** removes your details from the phone. See
-  [Data and security](security.md#signing-out).
+- **About** links to this guide, your API tokens and the open source licences,
+  and can replay the introduction.
 
 ## What text formatting shows
 

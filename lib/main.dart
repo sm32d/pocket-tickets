@@ -32,6 +32,7 @@ class _JiraMobileAppState extends State<JiraMobileApp>
   bool _checkingSavedSession = true;
   bool _signingIn = false; // left sample mode to enter real details
   bool _introSeen = false;
+  int _tab = 0; // kept while the sign-in form covers the app
   Rect? _leftFrom; // the introduction button that was pressed
   Map<String, int>? _systemColors;
 
@@ -81,6 +82,7 @@ class _JiraMobileAppState extends State<JiraMobileApp>
       _connected = false;
       _signingIn = false;
       _introSeen = false;
+      _tab = 0;
     });
   }
 
@@ -109,6 +111,8 @@ class _JiraMobileAppState extends State<JiraMobileApp>
     if (_connected) {
       return HomeScreen(
         service: _service,
+        initialTab: _tab,
+        onTabChanged: (tab) => _tab = tab,
         onSignedOut: _signedOut,
         onConnectJira: () => setState(() {
           _connected = false;
@@ -132,6 +136,7 @@ class _JiraMobileAppState extends State<JiraMobileApp>
         OnboardingPrefs.markSeen();
         _connected = true;
         _signingIn = false;
+        _tab = 0; // freshly signed in: show the tickets
       }),
     );
   }

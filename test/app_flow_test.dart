@@ -70,14 +70,10 @@ void main() {
 
     await tester.tap(find.text('Settings'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(
-      find.text('Sign out / clear token'),
-      200,
-      scrollable: find.byType(Scrollable).last,
-    );
-    await tester.tap(find.text('Sign out / clear token'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Sign out'));
+    // No token in sample mode: nothing to sign out of or confirm.
+    expect(find.text('Sign out'), findsNothing);
+    expect(find.text('sample@example.com'), findsNothing);
+    await tester.tap(find.text('Leave sample data'));
     await tester.pumpAndSettle();
 
     expect(find.byType(OnboardingScreen), findsOneWidget);
