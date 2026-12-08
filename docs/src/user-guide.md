@@ -109,7 +109,7 @@ The last six searches are listed under **Recent**.
 - **Use sample data** switches between sample tickets and your Jira. If no
   token is saved, switching it off opens the sign-in form.
 - **Theme** is Dark (the default), Light or System. On Android 12 and newer
-  the colours follow your wallpaper.
+  the colours follow your phone's wallpaper and colour style.
 - **Show the intro again** replays the introduction.
 - **Sign out / clear token** removes your details from the phone. See
   [Data and security](security.md#signing-out).

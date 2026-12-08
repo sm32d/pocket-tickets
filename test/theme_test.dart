@@ -3,6 +3,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jira_mobile/models/issue.dart';
 import 'package:jira_mobile/services/theme_prefs.dart';
+import 'package:jira_mobile/theme.dart';
 
 String _initials(String name) =>
     JiraUser(accountId: '', displayName: name).initials;
@@ -15,6 +16,21 @@ void main() {
     expect(_initials('Sam (SSG)'), 'S');
     expect(_initials('Sam Tan [X] - Contractor'), 'SC');
     expect(_initials('(bot)'), '?');
+  });
+
+  test('system colours are used as given, for each brightness', () {
+    const system = {
+      'primary_light': 0xFF9C0054,
+      'primary_dark': 0xFFFFB0CA,
+      'surface_dark': 0xFF260B1C,
+    };
+    final dark = expressiveTheme(Brightness.dark, system).colorScheme;
+    expect(dark.primary, const Color(0xFFFFB0CA));
+    expect(dark.surface, const Color(0xFF260B1C));
+    expect(dark.inversePrimary, const Color(0xFF9C0054));
+
+    final light = expressiveTheme(Brightness.light, system).colorScheme;
+    expect(light.primary, const Color(0xFF9C0054));
   });
 
   test('the theme is dark until chosen, then remembered', () async {

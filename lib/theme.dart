@@ -8,12 +8,12 @@ import 'package:flutter/services.dart';
 
 const _jiraBlue = Color(0xFF0052CC);
 
-/// The wallpaper's accent colour, or null where Android has none to give.
-Future<Color?> wallpaperColor() async {
+/// Android's Material You colours as ARGB values named like `primary_dark`,
+/// or null where it has none to give.
+Future<Map<String, int>?> systemColors() async {
   try {
-    final argb = await const MethodChannel('jira_mobile/theme')
-        .invokeMethod<int>('accentColor');
-    return argb == null ? null : Color(argb);
+    return await const MethodChannel('jira_mobile/theme')
+        .invokeMapMethod<String, int>('systemColors');
   } on MissingPluginException {
     return null; // tests
   } on PlatformException {
@@ -100,16 +100,64 @@ ButtonStyle chosenMenuItem(ColorScheme scheme) => MenuItemButton.styleFrom(
       iconColor: scheme.onTertiaryContainer,
     );
 
-/// Colours come from [wallpaper] (Material You), else Jira blue.
-ThemeData expressiveTheme(Brightness brightness, [Color? wallpaper]) {
+/// The system's own colours where it has them, else a scheme from Jira blue.
+ColorScheme _scheme(Brightness brightness, Map<String, int>? system) {
+  final seed = system?['primary_light'];
   final scheme = ColorScheme.fromSeed(
-    seedColor: wallpaper ?? _jiraBlue,
+    seedColor: seed == null ? _jiraBlue : Color(seed),
     brightness: brightness,
-    // Tonal spot is what Android itself uses for wallpaper colours.
-    dynamicSchemeVariant: wallpaper == null
+    // For system colours this only fills roles Android does not name.
+    dynamicSchemeVariant: seed == null
         ? DynamicSchemeVariant.vibrant
         : DynamicSchemeVariant.tonalSpot,
   );
+  if (system == null) return scheme;
+
+  final dark = brightness == Brightness.dark;
+  Color? pick(String role, {bool inverse = false}) {
+    final argb = system['${role}_${dark != inverse ? 'dark' : 'light'}'];
+    return argb == null ? null : Color(argb);
+  }
+
+  // A null leaves the seeded colour in place.
+  return scheme.copyWith(
+    primary: pick('primary'),
+    onPrimary: pick('on_primary'),
+    primaryContainer: pick('primary_container'),
+    onPrimaryContainer: pick('on_primary_container'),
+    secondary: pick('secondary'),
+    onSecondary: pick('on_secondary'),
+    secondaryContainer: pick('secondary_container'),
+    onSecondaryContainer: pick('on_secondary_container'),
+    tertiary: pick('tertiary'),
+    onTertiary: pick('on_tertiary'),
+    tertiaryContainer: pick('tertiary_container'),
+    onTertiaryContainer: pick('on_tertiary_container'),
+    error: pick('error'),
+    onError: pick('on_error'),
+    errorContainer: pick('error_container'),
+    onErrorContainer: pick('on_error_container'),
+    surface: pick('surface'),
+    onSurface: pick('on_surface'),
+    onSurfaceVariant: pick('on_surface_variant'),
+    surfaceDim: pick('surface_dim'),
+    surfaceBright: pick('surface_bright'),
+    surfaceContainerLowest: pick('surface_container_lowest'),
+    surfaceContainerLow: pick('surface_container_low'),
+    surfaceContainer: pick('surface_container'),
+    surfaceContainerHigh: pick('surface_container_high'),
+    surfaceContainerHighest: pick('surface_container_highest'),
+    outline: pick('outline'),
+    outlineVariant: pick('outline_variant'),
+    surfaceTint: pick('primary'),
+    inversePrimary: pick('primary', inverse: true),
+    inverseSurface: pick('surface', inverse: true),
+    onInverseSurface: pick('on_surface', inverse: true),
+  );
+}
+
+ThemeData expressiveTheme(Brightness brightness, [Map<String, int>? system]) {
+  final scheme = _scheme(brightness, system);
   final base = ThemeData(colorScheme: scheme);
   final text = base.textTheme;
 

@@ -13,19 +13,19 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 /**
- * The app's only native code: answers the `jira_mobile/theme` and
+ * The app's native side: answers the `jira_mobile/theme` and
  * `jira_mobile/files` method channels. See docs/src/android.md.
  */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
-        // The wallpaper's accent colour (Material You), or null before Android 12.
+        // The system's Material You colours, or null before Android 12.
         MethodChannel(messenger, "jira_mobile/theme").setMethodCallHandler { call, result ->
-            if (call.method != "accentColor") {
+            if (call.method != "systemColors") {
                 result.notImplemented()
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                result.success(getColor(android.R.color.system_accent1_500))
+                result.success(systemColors(this))
             } else {
                 result.success(null)
             }

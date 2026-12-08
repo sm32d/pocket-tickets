@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'screens/home_screen.dart';
@@ -32,13 +33,13 @@ class _JiraMobileAppState extends State<JiraMobileApp>
   bool _signingIn = false; // left sample mode to enter real details
   bool _introSeen = false;
   Rect? _leftFrom; // the introduction button that was pressed
-  Color? _wallpaper;
+  Map<String, int>? _systemColors;
 
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
-    _readWallpaper();
+    _readSystemColors();
     ThemePrefs.load();
     _restoreSession();
   }
@@ -49,15 +50,17 @@ class _JiraMobileAppState extends State<JiraMobileApp>
     super.dispose();
   }
 
-  // The wallpaper may have changed while the app was in the background.
+  // The wallpaper or theme style may have changed while in the background.
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    if (state == AppLifecycleState.resumed) _readWallpaper();
+    if (state == AppLifecycleState.resumed) _readSystemColors();
   }
 
-  Future<void> _readWallpaper() async {
-    final color = await wallpaperColor();
-    if (mounted && color != _wallpaper) setState(() => _wallpaper = color);
+  Future<void> _readSystemColors() async {
+    final colors = await systemColors();
+    if (mounted && !mapEquals(colors, _systemColors)) {
+      setState(() => _systemColors = colors);
+    }
   }
 
   Future<void> _restoreSession() async {
@@ -141,8 +144,8 @@ class _JiraMobileAppState extends State<JiraMobileApp>
         title: 'Pocket Tickets',
         debugShowCheckedModeBanner: false,
         themeMode: mode,
-        theme: expressiveTheme(Brightness.light, _wallpaper),
-        darkTheme: expressiveTheme(Brightness.dark, _wallpaper),
+        theme: expressiveTheme(Brightness.light, _systemColors),
+        darkTheme: expressiveTheme(Brightness.dark, _systemColors),
         home: home,
       ),
       child: ScreenReveal(takeOrigin: _takeOrigin, child: _home()),
