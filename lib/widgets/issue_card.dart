@@ -214,6 +214,7 @@ class _SampleChip extends StatelessWidget {
   return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
 }
 
+/// A status name, coloured by [statusColors].
 class StatusBadge extends StatelessWidget {
   const StatusBadge({super.key, required this.status, required this.category});
 
@@ -268,6 +269,7 @@ class TypeBadge extends StatelessWidget {
   }
 }
 
+/// A priority name with an arrow for high or low.
 class PriorityChip extends StatelessWidget {
   const PriorityChip({super.key, required this.priority});
 
@@ -303,6 +305,7 @@ class PriorityChip extends StatelessWidget {
   }
 }
 
+/// The due date, marked when overdue or due soon. Empty without one.
 class DueChip extends StatelessWidget {
   const DueChip({super.key, required this.issue});
 
@@ -339,6 +342,7 @@ class DueChip extends StatelessWidget {
   }
 }
 
+/// A circle holding a person's initials.
 class AssigneeAvatar extends StatelessWidget {
   const AssigneeAvatar({super.key, required this.user, this.radius = 16});
 

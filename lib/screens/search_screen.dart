@@ -10,7 +10,7 @@ import 'ticket_detail_screen.dart';
 
 /// Search tab: free-text search across key / summary / description /
 /// labels in mock mode, and Jira text search in live mode.
-/// A JQL input is included for power use — see README for examples.
+/// A JQL mode is included for power use, with ready-made examples.
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({

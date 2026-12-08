@@ -16,6 +16,7 @@ DateTime _days(int offset) {
   return DateTime(now.year, now.month, now.day).add(Duration(days: offset));
 }
 
+/// A fresh list of made-up tickets for sample mode.
 List<Issue> sampleIssues() {
   return [
     Issue(

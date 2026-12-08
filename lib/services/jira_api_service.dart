@@ -14,17 +14,7 @@ import 'device_files.dart';
 import 'field_prefs.dart';
 import 'search_history.dart';
 
-/// Jira Cloud ONLY — REST API v3, host `xxx.atlassian.net`.
-///
-/// Auth is Basic Auth: base64(email + ':' + apiToken). No SSO, no OAuth,
-/// no Data Center / Server fallback. The API token is a password: it is
-/// stored only in flutter_secure_storage (Keychain on iOS, Encrypted
-/// SharedPreferences / Keystore on Android), never in plain text, never
-/// in git, and never logged.
-///
-/// In mock mode every method returns sample data instead of hitting the
-/// network, so the whole app can be tried with no credentials at all.
-
+/// Which site and account the app is using, and whether it is sample data.
 class JiraConnection {
   final String siteUrl; // e.g. https://your-site.atlassian.net
   final String email;
@@ -46,6 +36,8 @@ class JiraConnection {
   }
 }
 
+/// A failure with a [message] fit to show the user, and the HTTP
+/// [statusCode] where there was one.
 class JiraApiException implements Exception {
   final String message;
   final int? statusCode;
@@ -115,6 +107,16 @@ class IssuePage extends UnmodifiableListView<Issue> {
   final Future<IssuePage> Function()? more;
 }
 
+/// Jira Cloud ONLY — REST API v3, host `xxx.atlassian.net`.
+///
+/// Auth is Basic Auth: base64(email + ':' + apiToken). No SSO, no OAuth,
+/// no Data Center / Server fallback. The API token is a password: it is
+/// stored only in flutter_secure_storage (Keychain on iOS, AES with a
+/// Keystore-protected key on Android), never in plain text, never
+/// in git, and never logged.
+///
+/// In mock mode every method returns sample data instead of hitting the
+/// network, so the whole app can be tried with no credentials at all.
 class JiraApiService {
   JiraApiService({http.Client? client}) : _client = client ?? http.Client();
 

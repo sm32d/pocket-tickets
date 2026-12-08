@@ -1,0 +1,131 @@
+# User guide
+
+## Getting started
+
+The first time you open the app, a three-page introduction appears. Use
+**Next** or **Skip** to move on.
+
+### Try it with sample tickets
+
+Tap **Try sample tickets**. No account is needed. Everything you see is made
+up and marked `SAMPLE`. Changes last until the app is closed.
+
+### Connect your Jira
+
+1. Create an API token at
+   <https://id.atlassian.com/manage-profile/security/api-tokens>. The
+   **Create an API token** link on the sign-in form opens this page. Copy the
+   token when it is shown; Atlassian does not show it again.
+2. On the last page of the introduction, tap **Connect to Jira**.
+3. Enter your site (`https://your-site.atlassian.net`), the email on your
+   Atlassian account, and the token.
+4. Tap **Connect**. The app checks the details with Jira before saving them.
+
+You stay signed in until you sign out.
+
+## My Tickets
+
+Lists unfinished tickets assigned to you, ordered by due date. The heading
+shows how many are open and overdue.
+
+- **Search my tickets** looks at the key, summary and description of the
+  tickets already loaded.
+- **Overdue**, **Project**, **Status** and **Priority** narrow the list.
+  **Clear all** removes every filter.
+- Pull down to refresh.
+- Tickets load 50 at a time. Tap **Load more tickets** for the next page. A
+  `+` after a count means there are more to load.
+
+## A ticket
+
+Tap a ticket to open it. The copy button in the top bar copies its key.
+
+### Change status
+
+Tap the status and choose where to move the ticket.
+
+- A move that closes the ticket asks you to confirm.
+- If Jira requires a resolution, you are asked to pick one.
+- If Jira requires any other field, the app cannot fill it in and offers
+  **Open in Jira**.
+- **Undo** appears when the workflow allows a direct move back.
+
+### Comment
+
+Tap **Comment** to jump to the comment box. The newest comment is listed
+first.
+
+To mention someone, type `@`. People already on the ticket are suggested;
+keep typing to search for others who can see it. Only names you pick from the
+suggestions notify anyone.
+
+A comment you have not posted is kept while the app stays open.
+
+If posting times out, the comment may still have arrived. Reopen the ticket
+before sending it again.
+
+### Subtasks
+
+Subtasks show whether each is done. You can tick them only with sample
+tickets; with live Jira they are read-only.
+
+### Attachments
+
+- Pictures open full screen with pinch to zoom, and can be shared or opened
+  in another app.
+- Other files open in an app on your phone. Files over 30 MB must be opened
+  in Jira.
+- Sample attachments have nothing to open.
+
+### Choose which fields show
+
+Tap **Customise fields** in the top bar. You can switch fields off, drag them
+into a new order, search them, sort them A–Z or reset the order. The choice
+applies to every ticket and is saved on your phone.
+
+Custom fields appear when they have a value and are either rich text or one of
+Jira's standard types (text, number, date, choice, user, group, version,
+project, labels, URL). Other fields added by Marketplace apps or Jira Service
+Management may not appear.
+
+## Search
+
+Searches all tickets you can see, not only yours.
+
+- Type words, a label, or a ticket key such as `WEB-142`.
+- A number alone, such as `142`, looks for that ticket in projects whose
+  tickets the app has already loaded since it started.
+- Searching with an empty box lists tickets assigned to you, including
+  finished ones.
+- Turn on **JQL mode** to write a query, or tap an example. Sample data cannot
+  run JQL, so it searches the text instead.
+
+The last six searches are listed under **Recent**.
+
+## Settings
+
+- **Connection** shows the mode, site and email, and whether Jira still
+  accepts your token.
+- **Use sample data** switches between sample tickets and your Jira. If no
+  token is saved, switching it off opens the sign-in form.
+- **Theme** is Dark (the default), Light or System. On Android 12 and newer
+  the colours follow your wallpaper.
+- **Show the intro again** replays the introduction.
+- **Sign out / clear token** removes your details from the phone. See
+  [Data and security](security.md#signing-out).
+
+## What text formatting shows
+
+Links, mentions, lists, tables, code blocks, pictures and files appear in
+place. Bold, italics, colours and other formatting show as plain text.
+
+## If something goes wrong
+
+| What you see | What to do |
+| --- | --- |
+| "Sign-in failed (401/403)" | Check the email and token. Create a new token if unsure. |
+| "Could not reach Jira (404)" or similar | Check the site address. |
+| "Jira no longer accepts your API token" | The token was revoked or has expired. Tap **Sign in again**. |
+| "Cannot reach Jira" | Check your connection. |
+| "Jira sent an unreadable reply" | Often a Wi-Fi sign-in page. Check the connection and site address. |
+| "[… : see Attachments]" in a description | The app could not tell which file belongs there. Open it from Attachments. |

@@ -7,6 +7,7 @@ library;
 
 import 'package:intl/intl.dart';
 
+/// A person in Jira. [unassigned] stands in where there is nobody.
 class JiraUser {
   final String accountId;
   final String displayName;
@@ -42,6 +43,7 @@ class JiraUser {
   static const unassigned = JiraUser(accountId: '', displayName: 'Unassigned');
 }
 
+/// One comment on a ticket, with its body already flattened by [extractText].
 class IssueComment {
   final String id;
   final JiraUser author;
@@ -74,6 +76,7 @@ class IssueComment {
   }
 }
 
+/// A child ticket, reduced to what the parent lists.
 class Subtask {
   final String key;
   final String summary;
@@ -97,6 +100,7 @@ class Subtask {
   }
 }
 
+/// A file on a ticket. Holds details only; the bytes are fetched on demand.
 class Attachment {
   final String id;
   final String filename;
@@ -139,6 +143,7 @@ class Attachment {
   }
 }
 
+/// A filled-in custom field, by its name on the site and its text.
 class CustomField {
   final String name;
   final String text;
@@ -206,6 +211,7 @@ String _plainValue(dynamic value) {
   return value?.toString() ?? '';
 }
 
+/// A ticket. Search results carry no [customFields].
 class Issue {
   final String id;
   final String key;

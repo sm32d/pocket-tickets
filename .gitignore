@@ -29,3 +29,7 @@ key.properties
 # Local AI assistant tooling (not part of the app)
 .claude/
 .impeccable/
+
+# Generated documentation
+doc/api/
+docs/book/

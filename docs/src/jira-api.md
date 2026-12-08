@@ -1,0 +1,48 @@
+# Jira API usage
+
+All requests are made in `lib/services/jira_api_service.dart`, to
+`https://<site>/rest/api/3`. Anything typed after the host name is dropped,
+and the scheme is always HTTPS.
+
+Authentication is `Authorization: Basic base64(email:token)`. The token has
+your permissions.
+
+## Endpoints
+
+| Method and path | Used for |
+| --- | --- |
+| `GET /myself` | Checking the credentials |
+| `GET /search/jql` | My Tickets and Search, 50 per page, with `nextPageToken` |
+| `GET /issue/{key}?fields=*all&expand=names,schema,renderedFields` | One ticket, including custom fields |
+| `GET /issue/{key}/transitions` | Available status moves (`expand=transitions.fields` for required fields) |
+| `POST /issue/{key}/transitions` | Changing status, with a resolution if required |
+| `POST /issue/{key}/comment` | Adding a comment as ADF |
+| `GET /user/viewissue/search` | People to mention |
+| `GET /attachment/content/{id}?redirect=false` | Downloading a file |
+| `GET /attachment/thumbnail/{id}?redirect=false` | Picture previews |
+
+## Queries the app builds
+
+My Tickets:
+
+```
+assignee = currentUser() AND statusCategory != Done ORDER BY due ASC, updated DESC
+```
+
+If it returns nothing, the app also calls `/myself`, because a dead token can
+produce an empty result rather than an error.
+
+Text search combines a whole-word clause, a wildcard clause for partly typed
+words and, for a single term, a label match:
+
+```
+text ~ "sign in" OR text ~ "sign* in*" ORDER BY updated DESC
+```
+
+A ticket key, or a number tried against known project keys, is looked up
+separately with `key = "..."`.
+
+## Timeouts
+
+20 seconds for ordinary requests and 90 for attachments. A timed-out `POST`
+may have succeeded, and the message says so.

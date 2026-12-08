@@ -1,0 +1,63 @@
+# Data and security
+
+This page describes what the code does. It is not a legal privacy policy.
+
+## Your API token is a password
+
+Anyone who has it can do in Jira whatever you can. Do not paste it into
+chats, tickets or screenshots. If it leaks, revoke it at
+<https://id.atlassian.com/manage-profile/security/api-tokens>, create a new
+one, then sign out in the app and connect again.
+
+If your Jira belongs to an employer or client, check that they allow access
+from your phone.
+
+## Where data is sent
+
+- Requests go over HTTPS to the site you type, with your email and token in a
+  Basic Auth header. The app does not check that the address ends in
+  `atlassian.net`, so type it carefully: whatever host you enter receives the
+  token.
+- Attachments are requested with `redirect=false`, so the site sends the file
+  itself.
+- Links in ticket text open in your browser or email app only when you tap
+  them.
+- The app's dependencies include no analytics, advertising or crash reporting
+  packages.
+
+## What is stored on the phone
+
+Saved with `flutter_secure_storage` using its default Android options: values
+are encrypted with AES, and that key is protected by an RSA key held in the
+Android Keystore.
+
+| Storage key | Content | Removed on sign out |
+| --- | --- | --- |
+| `jira_api_token` | API token | Yes |
+| `jira_site_url` | Site address | Yes |
+| `jira_email` | Email | Yes |
+| `recent_searches` | Last six searches | Yes |
+| `hidden_ticket_fields` | Fields switched off | Custom field names only |
+| `ticket_field_order` | Field order | Custom field names only |
+| `onboarding_seen:v1` | Whether the introduction was shown | Yes |
+| `theme_mode` | Dark, light or system | No |
+
+Held in memory only, and gone when the app closes: tickets, picture previews
+and unposted comments.
+
+## Opened and shared files
+
+To open or share an attachment, the app writes a copy to its cache folder
+(`attachments/`) and grants the receiving app permission to read that file.
+Copies stay until you sign out or Android clears the cache. An app you shared
+a file with may keep its own copy.
+
+## Permissions
+
+The app's own manifest asks for one Android permission: `INTERNET`.
+
+## Signing out
+
+**Sign out / clear token** deletes the items marked above, unposted comments,
+picture previews and the cached attachment copies. It does not revoke the
+token with Atlassian; do that on the API tokens page if you need to.
