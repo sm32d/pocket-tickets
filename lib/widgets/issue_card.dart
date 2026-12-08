@@ -207,7 +207,9 @@ class _SampleChip extends StatelessWidget {
     return (scheme.errorContainer, scheme.onErrorContainer);
   }
   if (category == 'indeterminate') {
-    return (scheme.primaryContainer, scheme.onPrimaryContainer);
+    // Fixed blue: a wallpaper's accent can look like an alert.
+    final progress = SignalColors.of(context).low;
+    return (progress.primaryContainer, progress.onPrimaryContainer);
   }
   return (scheme.surfaceContainerHighest, scheme.onSurfaceVariant);
 }
@@ -346,15 +348,19 @@ class AssigneeAvatar extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return CircleAvatar(
-      radius: radius,
-      backgroundColor: scheme.primaryContainer,
-      child: Text(
-        user.initials,
-        style: TextStyle(
-          fontSize: radius * 0.75,
-          fontWeight: FontWeight.w700,
-          color: scheme.onPrimaryContainer,
+    // The name is always beside it, so screen readers skip the initials.
+    return ExcludeSemantics(
+      child: CircleAvatar(
+        radius: radius,
+        backgroundColor: scheme.primaryContainer,
+        child: Text(
+          user.initials,
+          textScaler: TextScaler.noScaling,
+          style: TextStyle(
+            fontSize: radius * 0.75,
+            fontWeight: FontWeight.w700,
+            color: scheme.onPrimaryContainer,
+          ),
         ),
       ),
     );

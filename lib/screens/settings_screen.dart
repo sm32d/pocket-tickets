@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 import '../services/jira_api_service.dart';
 import '../services/theme_prefs.dart';
 import '../theme.dart';
+import 'onboarding_screen.dart';
 
 /// Settings: connection status, mock / live toggle, sign out.
 ///
 /// Signing out deletes the saved API token from secure storage.
 /// Switching from mock to live requires a saved token — otherwise the
-/// user is sent back to the Connect screen to re-enter all three fields.
+/// user is sent to the sign-in form to re-enter all three fields.
 
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({
@@ -108,6 +109,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
       await widget.service.signOut();
       widget.onSignedOut();
     }
+  }
+
+  void _showIntro() {
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (context) => OnboardingScreen(
+          onDone: () => Navigator.of(context).pop(),
+        ),
+      ),
+    );
   }
 
   Widget _status(ColorScheme scheme) {
@@ -241,12 +252,20 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ),
           const SizedBox(height: 8),
           const Text(
-            'Jira Mobile 0.1.0 is an unofficial app for Jira Cloud. It is not '
+            'Pocket Tickets 0.1.0 is an unofficial app for Jira Cloud. It is not '
             'affiliated with or endorsed by Atlassian.\n\n'
             'Your API token is kept in secure storage on this device and sent '
             'only to your own Jira site.',
           ),
-          const SizedBox(height: 24),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton.icon(
+              onPressed: _showIntro,
+              icon: const Icon(Icons.play_circle_outline),
+              label: const Text('Show the intro again'),
+            ),
+          ),
+          const SizedBox(height: 16),
           // Quiet by design: it is rarely wanted, and it asks first.
           OutlinedButton.icon(
             onPressed: _signOut,
@@ -276,7 +295,7 @@ class _Row extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         SizedBox(
-          width: 64,
+          width: MediaQuery.textScalerOf(context).scale(64),
           child: Text(
             label,
             style: TextStyle(

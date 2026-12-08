@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
 import '../models/issue.dart';
+import '../services/device_files.dart';
 import '../services/field_prefs.dart';
 import '../services/jira_api_service.dart';
 import '../widgets/attachments.dart';
+import '../widgets/error_view.dart';
 import '../widgets/field_picker.dart';
 import '../widgets/issue_card.dart';
+import '../widgets/mentions.dart';
 import '../widgets/rich_body.dart';
 
 /// Ticket detail.
@@ -21,11 +25,15 @@ class TicketDetailScreen extends StatefulWidget {
     required this.service,
     required this.issueKey,
     required this.initialIssue,
+    this.onSignIn,
   });
 
   final JiraApiService service;
   final String issueKey;
   final Issue initialIssue;
+
+  /// Opens the sign-in form, for a token that has stopped working.
+  final VoidCallback? onSignIn;
 
   @override
   State<TicketDetailScreen> createState() => _TicketDetailScreenState();
@@ -33,16 +41,23 @@ class TicketDetailScreen extends StatefulWidget {
 
 class _TicketDetailScreenState extends State<TicketDetailScreen> {
   late Issue _issue;
-  List<String> _transitions = [];
+  List<Transition> _transitions = [];
+  final _composer = GlobalKey();
+  final _composerFocus = FocusNode();
   bool _loading = true;
   bool _busy = false;
   bool _moving = false;
-  String? _error;
-  late final _commentController = TextEditingController(
+  JiraApiException? _error;
+  late final _commentController = MentionController(
     text: widget.service.drafts[widget.issueKey],
+    mentions:
+        widget.service.draftMentions.putIfAbsent(widget.issueKey, () => {}),
   );
   Set<String> _hidden = {};
   List<String> _order = [];
+
+  /// Comment was tapped with comments hidden: show them for this visit.
+  bool _revealComments = false;
 
   @override
   void initState() {
@@ -54,7 +69,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     _load();
   }
 
-  bool _shows(String id) => !_hidden.contains(id);
+  bool _shows(String id) =>
+      !_hidden.contains(id) || (id == 'Comments' && _revealComments);
 
   /// Jira sends times with an offset; show them in the phone's time zone.
   String _dateTime(DateTime time) =>
@@ -64,16 +80,33 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       FieldPrefs.defaultOrder([for (final f in _issue.customFields) f.name]);
 
   void _chooseFields() {
+    // A field hidden elsewhere is listed too, so it can be brought back
+    // from any ticket.
+    final names = {for (final f in _issue.customFields) f.name};
+    final ids = FieldPrefs.defaultOrder([
+      ...names,
+      for (final id in _hidden)
+        if (FieldPrefs.isCustom(id)) FieldPrefs.label(id),
+    ]);
+    final absent = {
+      for (final id in ids)
+        if (_section(context, id).isEmpty) id,
+    };
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
+      showDragHandle: true,
       builder: (_) => FieldPicker(
-        fieldIds: _fieldIds,
+        fieldIds: ids,
+        absent: absent,
         hidden: _hidden,
         order: _order,
         onHidden: (hidden) {
-          setState(() => _hidden = hidden);
+          setState(() {
+            _hidden = hidden;
+            _revealComments = false;
+          });
           FieldPrefs.save(hidden);
         },
         onOrder: (order) {
@@ -87,14 +120,18 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   @override
   void dispose() {
     _commentController.dispose();
+    _composerFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _load() async {
-    setState(() {
-      _loading = true;
-      _error = null;
-    });
+  /// [refresh] keeps the ticket on screen while it is read again.
+  Future<void> _load({bool refresh = false}) async {
+    if (!refresh) {
+      setState(() {
+        _loading = true;
+        _error = null;
+      });
+    }
     try {
       // Read before the ticket draws, so hidden fields never flash up.
       final hidden = await FieldPrefs.load();
@@ -110,11 +147,17 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       if (mounted) {
         setState(() {
           _issue = results[0] as Issue;
-          _transitions = results[1] as List<String>;
+          _transitions = results[1] as List<Transition>;
         });
       }
     } on JiraApiException catch (e) {
-      if (mounted) setState(() => _error = e.message);
+      if (!mounted) return;
+      // A failed refresh leaves the ticket readable, unless signed out.
+      if (refresh && e.statusCode != 401) {
+        _say(e.message);
+      } else {
+        setState(() => _error = e);
+      }
     } finally {
       if (mounted) setState(() => _loading = false);
     }
@@ -128,14 +171,101 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       );
   }
 
-  Future<void> _changeStatus(String newStatus, {bool offerUndo = true}) async {
+  /// A tap in the status menu. Moves that close a ticket ask first, and
+  /// moves needing more than the app can supply say so.
+  Future<void> _choose(Transition move) async {
+    if (move.needs.isNotEmpty) return _explainNeeds(move);
+    String? resolutionId;
+    if (move.resolutions.isNotEmpty) {
+      resolutionId = await _askResolution(move);
+      if (resolutionId == null) return;
+    } else if (move.closes && !await _confirmClose(move)) {
+      return;
+    }
+    if (mounted) await _changeStatus(move.name, resolutionId: resolutionId);
+  }
+
+  Future<bool> _confirmClose(Transition move) async =>
+      await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: Text('Move to ${move.name}?'),
+          content: Text('This closes ${widget.issueKey}.'),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Close ticket'),
+            ),
+          ],
+        ),
+      ) ??
+      false;
+
+  Future<String?> _askResolution(Transition move) => showDialog<String>(
+        context: context,
+        builder: (context) => SimpleDialog(
+          title: Text('Move to ${move.name} as'),
+          children: [
+            for (final entry in move.resolutions.entries)
+              SimpleDialogOption(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 14,
+                ),
+                onPressed: () => Navigator.of(context).pop(entry.key),
+                child: Text(entry.value),
+              ),
+          ],
+        ),
+      );
+
+  Future<void> _explainNeeds(Transition move) => showDialog<void>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Finish this in Jira'),
+          content: Text(
+            'Moving to ${move.name} needs ${move.needs.join(', ')}, which '
+            'this app cannot fill in.',
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(context).pop();
+                openWebPage(
+                  '${widget.service.connection!.baseUrl}'
+                  '/browse/${widget.issueKey}',
+                );
+              },
+              child: const Text('Open in Jira'),
+            ),
+          ],
+        ),
+      );
+
+  Future<void> _changeStatus(
+    String newStatus, {
+    String? resolutionId,
+    bool offerUndo = true,
+  }) async {
     final previous = _issue.status;
     if (newStatus == previous || _moving) return;
     setState(() => _moving = true);
     try {
-      final updated = await widget.service.transitionIssue(_issue, newStatus);
+      final updated = await widget.service.transitionIssue(
+        _issue,
+        newStatus,
+        resolutionId: resolutionId,
+      );
       // Each status allows different moves.
-      var transitions = <String>[];
+      var transitions = <Transition>[];
       try {
         transitions = await widget.service.fetchTransitions(widget.issueKey);
       } on JiraApiException {
@@ -146,10 +276,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         _issue = updated;
         _transitions = transitions;
       });
-      // Offered only where the workflow allows the way back.
+      // Offered only where the workflow allows a plain way back.
+      final canUndo = transitions.any(
+        (t) => t.name == previous && t.needs.isEmpty && t.resolutions.isEmpty,
+      );
       _say(
         'Moved to $newStatus',
-        action: offerUndo && transitions.contains(previous)
+        action: offerUndo && canUndo
             ? SnackBarAction(
                 label: 'Undo',
                 onPressed: () {
@@ -170,7 +303,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     if (text.trim().isEmpty) return;
     setState(() => _busy = true);
     try {
-      final updated = await widget.service.addComment(_issue, text);
+      final updated = await widget.service.addComment(
+        _issue,
+        text,
+        mentions: Map.of(_commentController.mentions),
+      );
       if (mounted) {
         setState(() => _issue = updated);
         _commentController.clear();
@@ -195,6 +332,36 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         attachments: _issue.attachments,
         height: height,
       );
+
+  Future<void> _jumpToComment() async {
+    if (!_shows('Comments')) {
+      setState(() => _revealComments = true);
+      await WidgetsBinding.instance.endOfFrame;
+      if (!mounted) return;
+    }
+    final composer = _composer.currentContext;
+    if (composer == null || !composer.mounted) return;
+    await Scrollable.ensureVisible(
+      composer,
+      alignment: 0.05,
+      duration: const Duration(milliseconds: 300),
+      curve: Curves.easeOutCubic,
+    );
+    // Focus afterwards: focusing first cuts the scroll short, leaving
+    // "Post comment" under the keyboard.
+    if (mounted) _composerFocus.requestFocus();
+  }
+
+  Future<void> _copyKey() async {
+    await Clipboard.setData(ClipboardData(text: widget.issueKey));
+    if (mounted) _say('Copied ${widget.issueKey}');
+  }
+
+  /// Back to the tabs, then to the sign-in form that replaces them.
+  void _signIn() {
+    Navigator.of(context).popUntil((route) => route.isFirst);
+    widget.onSignIn?.call();
+  }
 
   /// The widgets for one optional section; empty if the ticket has none.
   List<Widget> _section(BuildContext context, String id) {
@@ -316,11 +483,17 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
                 TextField(
+                  key: _composer,
+                  focusNode: _composerFocus,
                   controller: _commentController,
                   minLines: 1,
                   maxLines: 5,
                   textCapitalization: TextCapitalization.sentences,
-                  decoration: const InputDecoration(hintText: 'Add a comment'),
+                  // Keeps "Post comment" above the keyboard too.
+                  scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
+                  decoration: const InputDecoration(
+                    hintText: 'Add a comment, @ to mention',
+                  ),
                 ),
                 const SizedBox(height: 8),
                 Align(
@@ -399,9 +572,36 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  /// Says what this ticket has that is switched off, so it never just
+  /// looks missing.
+  Widget _hiddenNote(BuildContext context) {
+    final names = [
+      for (final id in FieldPrefs.arrange(_fieldIds, _order))
+        if (!_shows(id) && _section(context, id).isNotEmpty)
+          FieldPrefs.label(id),
+    ];
+    if (names.isEmpty) return const SizedBox.shrink();
+    return Align(
+      alignment: Alignment.centerLeft,
+      child: TextButton.icon(
+        onPressed: _chooseFields,
+        icon: const Icon(Icons.visibility_off_outlined),
+        label: Text(
+          names.length <= 2
+              ? 'Hidden: ${names.join(', ')}'
+              : '${names.length} fields hidden',
+        ),
+      ),
+    );
+  }
+
   /// The status badge is also how it is changed.
   Widget _statusControl(BuildContext context) {
-    final moves = _transitions.toSet()..remove(_issue.status);
+    // One row per destination, and not the status it is already in.
+    final moves = {
+      for (final t in _transitions)
+        if (t.name != _issue.status) t.name: t,
+    }.values;
     if (moves.isEmpty) {
       return StatusBadge(
         status: _issue.status,
@@ -416,11 +616,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     return MenuAnchor(
       alignmentOffset: const Offset(0, 4),
       menuChildren: [
-        for (final status in moves)
+        for (final move in moves)
           MenuItemButton(
-            leadingIcon: const Icon(Icons.arrow_forward),
-            onPressed: () => _changeStatus(status),
-            child: Text(status),
+            leadingIcon: Icon(
+              move.closes ? Icons.check_circle_outline : Icons.arrow_forward,
+            ),
+            onPressed: () => _choose(move),
+            child: Text(move.name),
           ),
       ],
       builder: (context, menu, _) => ActionChip(
@@ -454,83 +656,109 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         appBar: AppBar(
           title: Text(widget.issueKey),
           actions: [
-            if (_issue.isSample)
-              const Padding(
-                padding: EdgeInsets.only(right: 16),
-                child: Chip(label: Text('SAMPLE')),
-              ),
+            IconButton(
+              icon: const Icon(Icons.copy_outlined),
+              tooltip: 'Copy ticket key',
+              onPressed: _copyKey,
+            ),
             IconButton(
               icon: const Icon(Icons.tune),
-              tooltip: 'Choose fields',
+              tooltip: 'Customise fields',
               onPressed: _loading ? null : _chooseFields,
             ),
           ],
         ),
-        body: _loading
-            ? const Center(child: CircularProgressIndicator())
-            : _error != null
-                ? Center(
-                    child: Padding(
-                      padding: const EdgeInsets.all(32),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(_error!, textAlign: TextAlign.center),
-                          const SizedBox(height: 16),
-                          FilledButton(
-                            onPressed: _load,
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    ),
-                  )
-                : ListView(
-                    padding: const EdgeInsets.all(16),
-                    children: [
-                      Text(
-                        _issue.summary,
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleLarge
-                            ?.copyWith(fontWeight: FontWeight.w800),
-                      ),
-                      const SizedBox(height: 12),
-                      Wrap(
-                        spacing: 8,
-                        runSpacing: 8,
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          _statusControl(context),
-                          TypeBadge(type: _issue.issueType),
-                          PriorityChip(priority: _issue.priority),
-                          // Left out when empty, to avoid a double gap.
-                          if (_issue.dueDate != null) DueChip(issue: _issue),
-                        ],
-                      ),
-                      const SizedBox(height: 10),
-                      Text(
-                        'Created ${_dateTime(_issue.created)}\n'
-                        'Updated ${_dateTime(_issue.updated)}',
-                        style: TextStyle(
-                          fontSize: 12,
-                          height: 1.5,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                      if (_moving)
-                        const Padding(
-                          padding: EdgeInsets.only(bottom: 12),
-                          child: LinearProgressIndicator(
-                            semanticsLabel: 'Changing status',
-                          ),
-                        ),
-                      for (final id in FieldPrefs.arrange(_fieldIds, _order))
-                        if (_shows(id)) ..._section(context, id),
-                      const SizedBox(height: 24),
-                    ],
+        floatingActionButton: !_loading &&
+                _error == null &&
+                // Out of the way while typing.
+                MediaQuery.viewInsetsOf(context).bottom == 0
+            ? FloatingActionButton.extended(
+                onPressed: _jumpToComment,
+                icon: const Icon(Icons.add_comment_outlined),
+                label: const Text('Comment'),
+              )
+            : null,
+        body: Column(
+          // The strip spans the screen however few people are in it.
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Expanded(child: _content(context, scheme)),
+            // Below the ticket, so it rides on the keyboard.
+            if (!_loading && _error == null && _shows('Comments'))
+              MentionBar(
+                controller: _commentController,
+                focusNode: _composerFocus,
+                search: (query) => widget.service.searchPeople(_issue, query),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, ColorScheme scheme) {
+    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_error != null) {
+      return ErrorView(error: _error!, onRetry: _load, onSignIn: _signIn);
+    }
+    return RefreshIndicator(
+      onRefresh: () => _load(refresh: true),
+      // Not a lazy list: Comment scrolls to the composer.
+      child: SingleChildScrollView(
+        physics: const AlwaysScrollableScrollPhysics(),
+        padding: const EdgeInsets.all(16),
+        child: SelectionArea(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                _issue.summary,
+                style: Theme.of(context)
+                    .textTheme
+                    .titleLarge
+                    ?.copyWith(fontWeight: FontWeight.w800),
+              ),
+              const SizedBox(height: 12),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
+                children: [
+                  _statusControl(context),
+                  TypeBadge(type: _issue.issueType),
+                  PriorityChip(priority: _issue.priority),
+                  // Left out when empty, to avoid a double gap.
+                  if (_issue.dueDate != null) DueChip(issue: _issue),
+                  // Not in the app bar: it squeezed the key.
+                  if (_issue.isSample) const Chip(label: Text('SAMPLE')),
+                ],
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Created ${_dateTime(_issue.created)}\n'
+                'Updated ${_dateTime(_issue.updated)}',
+                style: TextStyle(
+                  fontSize: 12,
+                  height: 1.5,
+                  color: scheme.onSurfaceVariant,
+                ),
+              ),
+              const SizedBox(height: 16),
+              if (_moving)
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 12),
+                  child: LinearProgressIndicator(
+                    semanticsLabel: 'Changing status',
                   ),
+                ),
+              for (final id in FieldPrefs.arrange(_fieldIds, _order))
+                if (_shows(id)) ..._section(context, id),
+              _hiddenNote(context),
+              // Room for the Comment button.
+              const SizedBox(height: 80),
+            ],
+          ),
+        ),
       ),
     );
   }
@@ -581,7 +809,7 @@ class _PersonRow extends StatelessWidget {
     return Row(
       children: [
         SizedBox(
-          width: 80,
+          width: MediaQuery.textScalerOf(context).scale(80),
           child: Text(
             label,
             style: TextStyle(

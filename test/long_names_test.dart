@@ -9,7 +9,8 @@ const _long = 'Pending Deployment to Production After Sign Off';
 
 class _LongStatusService extends JiraApiService {
   @override
-  Future<List<String>> fetchTransitions(String key) async => [_long, 'Done'];
+  Future<List<Transition>> fetchTransitions(String key) async =>
+      const [Transition(_long), Transition('Done', category: 'done')];
 }
 
 void main() {

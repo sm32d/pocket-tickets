@@ -31,6 +31,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
   bool _loadingMore = false;
   int _loads = 0; // so a slow, older load cannot overwrite a newer one
   JiraApiException? _error;
+  final _search = TextEditingController();
   String _query = '';
   bool _overdueOnly = false;
   String? _projectFilter;
@@ -41,6 +42,30 @@ class _TicketsScreenState extends State<TicketsScreen> {
   void initState() {
     super.initState();
     _load();
+  }
+
+  @override
+  void dispose() {
+    _search.dispose();
+    super.dispose();
+  }
+
+  bool get _narrowed =>
+      _query.trim().isNotEmpty ||
+      _overdueOnly ||
+      _projectFilter != null ||
+      _statusFilter != null ||
+      _priorityFilter != null;
+
+  void _showAll() {
+    _search.clear();
+    setState(() {
+      _query = '';
+      _overdueOnly = false;
+      _projectFilter = null;
+      _statusFilter = null;
+      _priorityFilter = null;
+    });
   }
 
   /// Loads, or refreshes in place: the list stays put while it runs, and
@@ -125,11 +150,12 @@ class _TicketsScreenState extends State<TicketsScreen> {
           service: widget.service,
           issueKey: issue.key,
           initialIssue: issue,
+          onSignIn: widget.onSignIn,
         ),
       ),
     );
     // Refresh on return, so status / comment changes show up.
-    _load();
+    if (mounted) _load();
   }
 
   @override
@@ -142,116 +168,168 @@ class _TicketsScreenState extends State<TicketsScreen> {
     final overdueCount = _all.where((i) => i.isOverdue).length;
     final plus = _more == null ? '' : '+';
 
+    final summary = [
+      '$openCount$plus open',
+      if (overdueCount > 0) '$overdueCount$plus overdue',
+    ];
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('My Tickets'),
-        actions: [
-          if (widget.service.isMock)
-            const Padding(
-              padding: EdgeInsets.only(right: 16),
-              child: Chip(label: Text('SAMPLE')),
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-            child: TextField(
-              onChanged: (value) => setState(() => _query = value),
-              decoration: searchDecoration(context, hint: 'Search my tickets…'),
-            ),
-          ),
-          if (_all.isNotEmpty) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              child: Row(
+      body: RefreshIndicator(
+        onRefresh: _load,
+        child: CustomScrollView(
+          // Pulls to refresh even when nothing fills it.
+          physics: const AlwaysScrollableScrollPhysics(),
+          slivers: [
+            // The title stays; search and filters scroll away.
+            SliverAppBar(
+              pinned: true,
+              // Two lines of title, at any font size.
+              toolbarHeight: MediaQuery.textScalerOf(context).scale(80),
+              title: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    '$openCount$plus open',
-                    style: const TextStyle(fontWeight: FontWeight.w600),
-                  ),
-                  if (overdueCount > 0) ...[
-                    const SizedBox(width: 12),
+                  const Text('My Tickets'),
+                  if (_all.isNotEmpty)
                     Text(
-                      '$overdueCount$plus overdue',
-                      style: TextStyle(
-                        color: Theme.of(context).colorScheme.error,
-                        fontWeight: FontWeight.w600,
-                      ),
+                      summary.join(' · '),
+                      style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                            color: overdueCount > 0
+                                ? Theme.of(context).colorScheme.error
+                                : Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
+                          ),
                     ),
-                  ],
                 ],
               ),
+              actions: [
+                if (widget.service.isMock)
+                  const Padding(
+                    padding: EdgeInsets.only(right: 16),
+                    child: Chip(label: Text('SAMPLE')),
+                  ),
+              ],
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Wrap(
-                  spacing: 6,
-                  children: [
-                    FilterChip(
-                      label: const Text('Overdue'),
-                      labelPadding: _chipLabel,
-                      selected: _overdueOnly,
-                      onSelected: (on) => setState(() => _overdueOnly = on),
-                    ),
-                    _FilterMenu(
-                      name: 'Project',
-                      value: _projectFilter,
-                      options: projects,
-                      onChanged: (v) => setState(() => _projectFilter = v),
-                    ),
-                    _FilterMenu(
-                      name: 'Status',
-                      value: _statusFilter,
-                      options: statuses,
-                      onChanged: (v) => setState(() => _statusFilter = v),
-                    ),
-                    _FilterMenu(
-                      name: 'Priority',
-                      value: _priorityFilter,
-                      options: priorities,
-                      onChanged: (v) => setState(() => _priorityFilter = v),
-                    ),
-                  ],
+            SliverToBoxAdapter(
+                child: _controls(projects, statuses, priorities)),
+            if (_loading)
+              const SliverFillRemaining(
+                hasScrollBody: false,
+                child: Center(child: CircularProgressIndicator()),
+              )
+            else if (_error != null)
+              SliverFillRemaining(
+                hasScrollBody: false,
+                child: ErrorView(
+                  error: _error!,
+                  onRetry: _load,
+                  onSignIn: widget.onSignIn,
                 ),
+              )
+            else
+              SliverList.builder(
+                itemCount: filtered.length + 1,
+                itemBuilder: (context, index) {
+                  if (index == filtered.length) {
+                    return _footer(filtered.isEmpty);
+                  }
+                  final issue = filtered[index];
+                  return IssueCard(
+                    mine: true,
+                    borderRadius: groupShape(index, filtered.length),
+                    issue: issue,
+                    onTap: () => _openDetail(issue),
+                  );
+                },
               ),
-            ),
           ],
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? ErrorView(
-                        error: _error!,
-                        onRetry: _load,
-                        onSignIn: widget.onSignIn,
-                      )
-                    : RefreshIndicator(
-                        onRefresh: _load,
-                        child: ListView.builder(
-                          // Pulls to refresh even when nothing fills it.
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          itemCount: filtered.length + 1,
-                          itemBuilder: (context, index) {
-                            if (index == filtered.length) {
-                              return _footer(filtered.isEmpty);
-                            }
-                            final issue = filtered[index];
-                            return IssueCard(
-                              mine: true,
-                              borderRadius: groupShape(index, filtered.length),
-                              issue: issue,
-                              onTap: () => _openDetail(issue),
-                            );
-                          },
-                        ),
-                      ),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+
+  Widget _controls(
+    List<String> projects,
+    List<String> statuses,
+    List<String> priorities,
+  ) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+          child: TextField(
+            controller: _search,
+            onChanged: (value) => setState(() => _query = value),
+            decoration: searchDecoration(
+              context,
+              hint: 'Search my tickets…',
+              suffixIcon: _query.isEmpty
+                  ? null
+                  : IconButton(
+                      tooltip: 'Clear search',
+                      icon: const Icon(Icons.close),
+                      onPressed: () {
+                        _search.clear();
+                        setState(() => _query = '');
+                      },
+                    ),
+            ),
+          ),
+        ),
+        if (_all.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
+            child: Wrap(
+              spacing: 6,
+              children: [
+                FilterChip(
+                  label: const Text('Overdue'),
+                  labelPadding: _chipLabel,
+                  selected: _overdueOnly,
+                  onSelected: (on) => setState(() => _overdueOnly = on),
+                ),
+                _FilterMenu(
+                  name: 'Project',
+                  value: _projectFilter,
+                  options: projects,
+                  onChanged: (v) => setState(() => _projectFilter = v),
+                ),
+                _FilterMenu(
+                  name: 'Status',
+                  value: _statusFilter,
+                  options: statuses,
+                  onChanged: (v) => setState(() => _statusFilter = v),
+                ),
+                _FilterMenu(
+                  name: 'Priority',
+                  value: _priorityFilter,
+                  options: priorities,
+                  onChanged: (v) => setState(() => _priorityFilter = v),
+                ),
+              ],
+            ),
+          ),
+        if (_all.isNotEmpty && _narrowed)
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 8, 4),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    _more == null
+                        ? '${_filtered.length} of ${_all.length} tickets'
+                        : 'Only the ${_all.length} loaded tickets are '
+                            'searched. Load more to include the rest.',
+                    style: Theme.of(context).textTheme.bodySmall,
+                  ),
+                ),
+                TextButton(onPressed: _showAll, child: const Text('Clear all')),
+              ],
+            ),
+          ),
+        const SizedBox(height: 4),
+      ],
     );
   }
 

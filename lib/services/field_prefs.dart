@@ -64,6 +64,16 @@ class FieldPrefs {
 
   static Future<void> saveOrder(List<String> order) => _write(_orderKey, order);
 
+  /// Drops custom field names, which belong to the site being signed out of.
+  /// Choices about the built-in fields stay.
+  static Future<void> forgetCustom() async {
+    await save((await load()).where((id) => !isCustom(id)).toSet());
+    await saveOrder([
+      for (final id in await loadOrder())
+        if (!isCustom(id)) id,
+    ]);
+  }
+
   static Future<List<String>> _read(String key) async {
     final saved = await _storage.read(key: key);
     if (saved == null) return [];

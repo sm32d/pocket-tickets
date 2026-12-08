@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The icon in one colour, for Android's themed icons. Only the shape
+     counts: the check is a hole, and a gap parts ticket from pocket. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="225"
+    android:viewportHeight="225">
+    <group
+        android:translateX="37.5"
+        android:translateY="37.5">
+        <path
+            android:fillColor="#FFFFFF"
+            android:fillType="evenOdd"
+            android:pathData="M53,28H97Q105,28 105,36V52A8,8 0,0 0,105 68V74C92,76 88,87 75,87C62,87 58,76 45,74V68A8,8 0,0 0,45 52V36Q45,28 53,28Z M63.2,48.8L70.9,56.6L87.7,38.9A4.5,4.5 0,0 1,94.3 45.1L71.1,69.4L56.8,55.2A4.5,4.5 0,0 1,63.2 48.8Z" />
+        <path
+            android:fillColor="#FFFFFF"
+            android:pathData="M29,82H46C54,82 60,95 75,95C90,95 96,82 104,82H121V100Q121,125 96,125H54Q29,125 29,100Z" />
+    </group>
+</vector>

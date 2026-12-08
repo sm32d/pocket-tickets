@@ -9,7 +9,10 @@ import 'package:http/http.dart' as http;
 
 import '../data/sample_issues.dart';
 import '../models/issue.dart';
+import '../models/mentions.dart';
 import 'device_files.dart';
+import 'field_prefs.dart';
+import 'search_history.dart';
 
 /// Jira Cloud ONLY — REST API v3, host `xxx.atlassian.net`.
 ///
@@ -53,6 +56,58 @@ class JiraApiException implements Exception {
   String toString() => message;
 }
 
+/// A status a ticket can move to.
+class Transition {
+  const Transition(
+    this.name, {
+    this.category = 'indeterminate',
+    this.needs = const [],
+    this.resolutions = const {},
+  });
+
+  factory Transition.fromJson(Map<String, dynamic> json) {
+    final to = json['to'] as Map<String, dynamic>?;
+    final needs = <String>[];
+    final resolutions = <String, String>{};
+    final fields = json['fields'] as Map<String, dynamic>? ?? {};
+    for (final entry in fields.entries) {
+      final field = entry.value;
+      if (field is! Map ||
+          field['required'] != true ||
+          field['hasDefaultValue'] == true) {
+        continue;
+      }
+      if (entry.key == 'resolution') {
+        for (final value in field['allowedValues'] as List? ?? []) {
+          if (value is Map) {
+            resolutions['${value['id']}'] = '${value['name']}';
+          }
+        }
+        if (resolutions.isNotEmpty) continue;
+      }
+      needs.add('${field['name'] ?? entry.key}');
+    }
+    return Transition(
+      to?['name'] as String? ?? '',
+      category:
+          (to?['statusCategory'] as Map?)?['key'] as String? ?? 'indeterminate',
+      needs: needs,
+      resolutions: resolutions,
+    );
+  }
+
+  final String name;
+  final String category; // 'new' | 'indeterminate' | 'done'
+
+  /// Required fields the app cannot fill in.
+  final List<String> needs;
+
+  /// Resolutions to choose from by id, where Jira insists on one.
+  final Map<String, String> resolutions;
+
+  bool get closes => category == 'done';
+}
+
 /// One page of tickets. [more] fetches the next, and is null on the last.
 class IssuePage extends UnmodifiableListView<Issue> {
   IssuePage(super.source, {this.more});
@@ -81,6 +136,9 @@ class JiraApiService {
 
   /// Unsent comments by ticket key, so leaving a ticket does not lose one.
   final Map<String, String> drafts = {};
+
+  /// Who each draft mentions.
+  final Map<String, Map<String, String>> draftMentions = {};
 
   bool get isConnected => _connection != null;
   bool get isMock => _connection?.isMock ?? true;
@@ -176,6 +234,9 @@ class JiraApiService {
     _mockIssues = null;
     _thumbnails.clear();
     drafts.clear();
+    draftMentions.clear();
+    await SearchHistory.clear();
+    await FieldPrefs.forgetCustom();
     await _storage.delete(key: _siteUrlKey);
     await _storage.delete(key: _emailKey);
     await _storage.delete(key: _tokenKey);
@@ -388,33 +449,41 @@ class JiraApiService {
     return Issue.fromJson(_decode(response));
   }
 
-  /// The status names this issue can move to, from
+  /// The statuses this issue can move to, from
   /// GET /rest/api/3/issue/{key}/transitions.
-  Future<List<String>> fetchTransitions(String key) async {
+  Future<List<Transition>> fetchTransitions(String key) async {
     if (_connection == null) return [];
-    if (isMock) return List<String>.from(sampleTransitions);
+    if (isMock) {
+      return [
+        for (final name in sampleTransitions)
+          Transition(
+            name,
+            category: name == 'Done' ? 'done' : 'indeterminate',
+          ),
+      ];
+    }
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/$key/transitions',
+      '/rest/api/3/issue/$key/transitions?expand=transitions.fields',
     );
     _check(response);
     final data = _decode(response);
-    final transitions = data['transitions'] as List<dynamic>? ?? [];
-    return transitions
+    return (data['transitions'] as List<dynamic>? ?? [])
         .whereType<Map<String, dynamic>>()
-        .map((t) {
-          final to = t['to'] as Map<String, dynamic>?;
-          return to?['name'] as String? ?? '';
-        })
-        .where((name) => name.isNotEmpty)
+        .map(Transition.fromJson)
+        .where((t) => t.name.isNotEmpty)
         .toList();
   }
 
   /// Move an issue to a new status by transition name.
   /// Live mode looks up the transition id for that name first, then
   /// POSTs to /rest/api/3/issue/{key}/transitions.
-  Future<Issue> transitionIssue(Issue issue, String newStatus) async {
+  Future<Issue> transitionIssue(
+    Issue issue,
+    String newStatus, {
+    String? resolutionId,
+  }) async {
     if (_connection == null) return issue;
     if (isMock) {
       final updated = issue.copyWith(
@@ -449,7 +518,11 @@ class JiraApiService {
       _apiToken!,
       '/rest/api/3/issue/${issue.key}/transitions',
       {
-        'transition': {'id': transitionId}
+        'transition': {'id': transitionId},
+        if (resolutionId != null)
+          'fields': {
+            'resolution': {'id': resolutionId},
+          },
       },
     );
     _check(post);
@@ -460,9 +533,60 @@ class JiraApiService {
     }
   }
 
+  /// People to offer after an '@' in a comment. Before anything is typed,
+  /// those already on the ticket; then whoever Jira finds who can see it.
+  Future<List<JiraUser>> searchPeople(Issue issue, String query) async {
+    if (_connection == null) return [];
+    final typed = query.trim().toLowerCase();
+    if (typed.isEmpty || isMock) {
+      final from = typed.isEmpty ? [issue] : (_mockIssues ?? const <Issue>[]);
+      final people = <String, JiraUser>{
+        for (final ticket in from)
+          for (final user in [
+            ticket.assignee,
+            ticket.reporter,
+            for (final comment in ticket.comments) comment.author,
+          ])
+            if (user.accountId.isNotEmpty) user.accountId: user,
+      };
+      return people.values
+          .where((user) => user.displayName.toLowerCase().contains(typed))
+          .take(8)
+          .toList();
+    }
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/user/viewissue/search?issueKey=${issue.key}'
+      '&query=${Uri.encodeQueryComponent(query.trim())}&maxResults=20',
+    );
+    _check(response);
+    Object? data;
+    try {
+      data = jsonDecode(response.body);
+    } on FormatException {
+      // Reported below.
+    }
+    if (data is! List) {
+      throw const JiraApiException('Could not look up people.');
+    }
+    return [
+      for (final user in data.whereType<Map<String, dynamic>>())
+        // Leaves out apps, customers and closed accounts.
+        if ((user['accountType'] ?? 'atlassian') == 'atlassian' &&
+            user['active'] != false)
+          JiraUser.fromJson(user),
+    ].take(8).toList();
+  }
+
   /// Add a comment. Live mode posts ADF to
-  /// POST /rest/api/3/issue/{key}/comment.
-  Future<Issue> addComment(Issue issue, String text) async {
+  /// POST /rest/api/3/issue/{key}/comment. [mentions] maps each '@Name' in
+  /// [text] that should notify someone to their account id.
+  Future<Issue> addComment(
+    Issue issue,
+    String text, {
+    Map<String, String> mentions = const {},
+  }) async {
     final trimmed = text.trim();
     if (trimmed.isEmpty) return issue;
     if (_connection == null) return issue;
@@ -489,7 +613,13 @@ class JiraApiService {
           {
             'type': 'paragraph',
             'content': [
-              {'type': 'text', 'text': trimmed},
+              for (final part in splitMentions(trimmed, mentions))
+                part.accountId == null
+                    ? {'type': 'text', 'text': part.text}
+                    : {
+                        'type': 'mention',
+                        'attrs': {'id': part.accountId, 'text': part.text},
+                      },
             ],
           },
         ],

@@ -3,6 +3,7 @@
 /// Parsing is defensive on purpose: real Jira instances vary in which
 /// fields are present, and description comes back as Atlassian Document
 /// Format (ADF), not plain text.
+library;
 
 import 'package:intl/intl.dart';
 
@@ -399,6 +400,17 @@ const mediaEnd = '\u{E003}';
 /// Put before an attachment id, where the file is known by id, not name.
 const mediaById = '\u{E004}';
 
+/// A link is its words, then where it goes.
+const linkStart = '\u{E005}';
+const linkSplit = '\u{E006}';
+const linkEnd = '\u{E007}';
+
+/// A table, with its rows and the cells within each row.
+const tableStart = '\u{E008}';
+const tableEnd = '\u{E009}';
+const rowBreak = '\u{E00A}';
+const cellBreak = '\u{E00B}';
+
 final _mediaMarker = RegExp('$mediaStart(.*?)$mediaEnd');
 final _attachmentLink = RegExp(
   r'/(?:attachment/(?:content|thumbnail)|secure/(?:attachment|thumbnail))/(\d+)',
@@ -435,13 +447,68 @@ String extractText(dynamic value) {
 }
 
 void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
-  final text = node['text'];
-  if (text is String) {
-    buffer.write(text);
-  }
+  final type = node['type'];
   // Some nodes keep what they show in `attrs` rather than `text`.
   final attrs = node['attrs'];
-  switch (node['type']) {
+  final content = node['content'];
+  final children = [
+    if (content is List) ...content.whereType<Map<String, dynamic>>(),
+  ];
+
+  switch (type) {
+    case 'codeBlock':
+      buffer.write(codeStart);
+      for (final child in children) {
+        buffer.write(child['text'] ?? '');
+      }
+      buffer.write(codeEnd);
+      return;
+    case 'bulletList':
+    case 'orderedList':
+    case 'taskList':
+      var number = attrs is Map ? attrs['order'] as int? ?? 1 : 1;
+      for (final child in children) {
+        // A task list nests another directly, not inside an item.
+        if (child['type'] == 'taskList') {
+          final nested = StringBuffer();
+          _walkAdf(child, nested);
+          buffer.write('${_indent(nested.toString(), '   ')}\n');
+          continue;
+        }
+        final item = StringBuffer();
+        _walkAdf(child, item);
+        final state =
+            child['attrs'] is Map ? (child['attrs'] as Map)['state'] : null;
+        final marker = switch (type) {
+          'orderedList' => '${number++}. ',
+          'taskList' => state == 'DONE' ? '☑ ' : '☐ ',
+          _ => '• ',
+        };
+        // Later lines of the item sit under its text, not its marker.
+        final body = _indent(item.toString(), '   ').trimLeft();
+        buffer.write('$marker$body\n');
+      }
+      return;
+    case 'table':
+      final rows = [
+        for (final row in children)
+          [
+            for (final cell in (row['content'] as List? ?? [])
+                .whereType<Map<String, dynamic>>())
+              extractText(cell),
+          ].join(cellBreak),
+      ];
+      buffer.write('$tableStart${rows.join(rowBreak)}$tableEnd');
+      return;
+  }
+
+  final text = node['text'];
+  if (text is String) {
+    final link = _linkOf(node);
+    buffer
+        .write(link == null ? text : '$linkStart$text$linkSplit$link$linkEnd');
+  }
+  switch (type) {
     case 'hardBreak':
       buffer.write('\n');
     case 'mention':
@@ -458,32 +525,44 @@ void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
       final name = attrs is Map ? attrs['alt'] : null;
       buffer.write('$mediaStart${name ?? ''}$mediaEnd\n');
   }
-  final content = node['content'];
-  if (node['type'] == 'codeBlock') {
-    buffer.write(codeStart);
-    if (content is List) {
-      for (final child in content) {
-        if (child is Map) buffer.write(child['text'] ?? '');
-      }
-    }
-    buffer.write('$codeEnd\n\n');
-    return;
-  }
-  if (content is List) {
-    for (final child in content) {
-      if (child is Map<String, dynamic>) {
-        final type = child['type'] as String?;
-        _walkAdf(child, buffer);
-        if (type == 'paragraph' || type == 'heading') {
-          buffer.write('\n\n');
-        }
-        if (type == 'bulletList' || type == 'orderedList') {
-          buffer.write('\n');
-        }
-        if (type == 'listItem') {
-          buffer.write('\n');
-        }
-      }
+  for (final child in children) {
+    _walkAdf(child, buffer);
+    switch (child['type']) {
+      case 'paragraph':
+      case 'heading':
+        // Inside a list item, lines stay close together.
+        final tight = type == 'listItem' || type == 'taskItem';
+        buffer.write(tight ? '\n' : '\n\n');
+      case 'codeBlock':
+      case 'table':
+        buffer.write('\n\n');
+      case 'bulletList':
+      case 'orderedList':
+      case 'taskList':
+        buffer.write('\n');
     }
   }
+}
+
+/// [text] without blank lines, each line after [pad]. Code is left as typed.
+String _indent(String text, String pad) {
+  var inCode = false;
+  final lines = <String>[];
+  for (final line in text.split('\n')) {
+    if (!inCode && line.trim().isEmpty) continue;
+    lines.add(inCode ? line : '$pad$line');
+    if (line.contains(codeStart)) inCode = true;
+    if (line.contains(codeEnd)) inCode = false;
+  }
+  return lines.join('\n');
+}
+
+/// Where a piece of text links to, if anywhere.
+String? _linkOf(Map<String, dynamic> node) {
+  for (final mark in node['marks'] as List? ?? []) {
+    if (mark is Map && mark['type'] == 'link' && mark['attrs'] is Map) {
+      return (mark['attrs'] as Map)['href']?.toString();
+    }
+  }
+  return null;
 }

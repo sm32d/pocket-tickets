@@ -25,6 +25,28 @@ Future<bool> openOnDevice({
   }
 }
 
+/// Opens the system share sheet for a file. False if that fails.
+Future<bool> shareFromDevice({
+  required String id,
+  required String name,
+  required String? mimeType,
+  required Uint8List bytes,
+}) async {
+  try {
+    await _channel.invokeMethod<void>('share', {
+      'id': id,
+      'name': name,
+      'mimeType': mimeType,
+      'bytes': bytes,
+    });
+    return true;
+  } on PlatformException {
+    return false;
+  } on MissingPluginException {
+    return false;
+  }
+}
+
 /// Opens a web page in the browser. False if that fails.
 Future<bool> openWebPage(String url) async {
   try {

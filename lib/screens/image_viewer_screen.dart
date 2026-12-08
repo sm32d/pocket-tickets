@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:flutter/material.dart';
 
 import '../models/issue.dart';
+import '../services/device_files.dart';
 import '../services/jira_api_service.dart';
 
 /// A picture attachment, full screen, with pinch to zoom.
@@ -26,6 +27,30 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
   Future<Uint8List> _fetch() =>
       widget.service.fetchAttachment(widget.attachment.id);
 
+  /// Hands the picture to the share sheet, or to another app to view.
+  Future<void> _send({required bool share}) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final file = widget.attachment;
+    String? problem;
+    try {
+      final bytes = await _bytes;
+      if (!mounted) return;
+      final send = share ? shareFromDevice : openOnDevice;
+      final sent = await send(
+        id: file.id,
+        name: file.filename,
+        mimeType: file.mimeType,
+        bytes: bytes,
+      );
+      if (!sent) problem = 'No app on this phone can take this picture.';
+    } on JiraApiException catch (e) {
+      problem = e.message;
+    }
+    if (problem != null) {
+      messenger.showSnackBar(SnackBar(content: Text(problem)));
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -34,6 +59,18 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
           widget.attachment.filename,
           style: Theme.of(context).textTheme.titleMedium,
         ),
+        actions: [
+          IconButton(
+            tooltip: 'Share',
+            icon: const Icon(Icons.share_outlined),
+            onPressed: () => _send(share: true),
+          ),
+          IconButton(
+            tooltip: 'Open in another app',
+            icon: const Icon(Icons.open_in_new),
+            onPressed: () => _send(share: false),
+          ),
+        ],
       ),
       body: FutureBuilder<Uint8List>(
         future: _bytes,

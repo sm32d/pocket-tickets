@@ -1,6 +1,7 @@
-package com.example.jira_mobile
+package uk.sume.pockettickets
 
 import android.content.ActivityNotFoundException
+import android.content.ClipData
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -29,6 +30,10 @@ class MainActivity : FlutterActivity() {
             try {
                 when (call.method) {
                     "open" -> result.success(open(call))
+                    "share" -> {
+                        share(call)
+                        result.success(null)
+                    }
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")!!))
                     "clear" -> {
                         attachments().deleteRecursively()
@@ -44,9 +49,13 @@ class MainActivity : FlutterActivity() {
 
     private fun openUrl(url: String): Boolean {
         val uri = Uri.parse(url)
-        require(uri.scheme == "https")
+        // Links come from ticket text: web pages and email only.
+        require(uri.scheme?.lowercase() in setOf("http", "https", "mailto"))
         return try {
-            startActivity(Intent(Intent.ACTION_VIEW, uri))
+            startActivity(
+                Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
+                    .addCategory(Intent.CATEGORY_BROWSABLE),
+            )
             true
         } catch (e: ActivityNotFoundException) {
             false
@@ -55,8 +64,8 @@ class MainActivity : FlutterActivity() {
 
     private fun attachments() = File(cacheDir, "attachments")
 
-    /** Saves an attachment to the cache and asks another app to show it. */
-    private fun open(call: MethodCall): Boolean {
+    /** Saves an attachment to the cache, where other apps can be lent it. */
+    private fun save(call: MethodCall): Uri {
         // File names come from Jira: keep only the last part of the path.
         val folder = File(attachments(), File(call.argument<String>("id")!!).name)
         folder.mkdirs()
@@ -64,7 +73,23 @@ class MainActivity : FlutterActivity() {
         require(file.canonicalPath.startsWith(attachments().canonicalPath + File.separator))
         file.writeBytes(call.argument<ByteArray>("bytes")!!)
 
-        val uri = FileProvider.getUriForFile(this, "$packageName.files", file)
+        return FileProvider.getUriForFile(this, "$packageName.files", file)
+    }
+
+    /** Offers the file to whatever can send or keep it. */
+    private fun share(call: MethodCall) {
+        val uri = save(call)
+        val send = Intent(Intent.ACTION_SEND)
+            .setType(call.argument<String>("mimeType") ?: "*/*")
+            .putExtra(Intent.EXTRA_STREAM, uri)
+            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        // The chooser needs the clip to pass the permission on.
+        send.clipData = ClipData.newRawUri(null, uri)
+        startActivity(Intent.createChooser(send, null))
+    }
+
+    private fun open(call: MethodCall): Boolean {
+        val uri = save(call)
         val view = Intent(Intent.ACTION_VIEW)
             .setDataAndType(uri, call.argument<String>("mimeType") ?: "*/*")
             .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)

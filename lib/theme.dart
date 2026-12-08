@@ -210,8 +210,13 @@ ThemeData expressiveTheme(Brightness brightness, [Color? wallpaper]) {
       backgroundColor: scheme.surfaceContainer,
       indicatorColor: scheme.secondaryContainer,
     ),
+    // Material's default inverts the theme, which glares in dark mode.
     snackBarTheme: SnackBarThemeData(
       behavior: SnackBarBehavior.floating,
+      backgroundColor: scheme.secondaryContainer,
+      contentTextStyle:
+          text.bodyMedium?.copyWith(color: scheme.onSecondaryContainer),
+      actionTextColor: scheme.primary,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
     ),
     // The newer progress indicator shapes are still opt-in.

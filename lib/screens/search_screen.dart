@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../models/issue.dart';
 import '../services/jira_api_service.dart';
+import '../services/search_history.dart';
 import '../theme.dart';
 import '../widgets/error_view.dart';
 import '../widgets/issue_card.dart';
@@ -26,7 +27,13 @@ class SearchScreen extends StatefulWidget {
 }
 
 class _SearchScreenState extends State<SearchScreen> {
-  static const _example = 'assignee = currentUser() AND statusCategory != Done';
+  /// Ready-made JQL, to run as it is or to learn from.
+  static const _examples = {
+    'My unfinished': 'assignee = currentUser() AND statusCategory != Done',
+    'Overdue': 'duedate < now() AND statusCategory != Done',
+    'Changed this week': 'updated >= -7d ORDER BY updated DESC',
+    'Reported by me': 'reporter = currentUser() ORDER BY created DESC',
+  };
 
   final _controller = TextEditingController();
   List<Issue> _results = [];
@@ -37,6 +44,40 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _searched = false;
   bool _useJql = false;
   JiraApiException? _error;
+  List<PastSearch> _recent = [];
+
+  @override
+  void initState() {
+    super.initState();
+    SearchHistory.load().then((recent) {
+      if (mounted) setState(() => _recent = recent);
+    });
+  }
+
+  void _run(String query, {required bool jql}) {
+    _controller.text = query;
+    setState(() => _useJql = jql);
+    _search();
+  }
+
+  /// Back to the starting view, with the recent searches.
+  void _clear() {
+    _controller.clear();
+    _searches++; // an answer still on its way no longer applies
+    setState(() {
+      _results = [];
+      _more = null;
+      _searched = false;
+      _loading = false;
+      _error = null;
+    });
+  }
+
+  Future<void> _remember(String query) async {
+    if (query.isEmpty) return;
+    final recent = await SearchHistory.add((query: query, jql: _useJql));
+    if (mounted) setState(() => _recent = recent);
+  }
 
   @override
   void dispose() {
@@ -46,7 +87,8 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _search() async {
     final query = _controller.text.trim();
-    _searches++;
+    // Only the newest search may change the screen.
+    final search = ++_searches;
     setState(() {
       _loading = true;
       _error = null;
@@ -55,17 +97,18 @@ class _SearchScreenState extends State<SearchScreen> {
       final results = _useJql && !widget.service.isMock
           ? await widget.service.searchIssuesByJql(query)
           : await widget.service.searchIssues(query);
-      if (mounted) {
+      if (mounted && search == _searches) {
         setState(() {
           _results = results;
           _more = results.more;
           _searched = true;
         });
+        _remember(query);
       }
     } on JiraApiException catch (e) {
-      if (mounted) setState(() => _error = e);
+      if (mounted && search == _searches) setState(() => _error = e);
     } finally {
-      if (mounted) setState(() => _loading = false);
+      if (mounted && search == _searches) setState(() => _loading = false);
     }
   }
 
@@ -101,8 +144,81 @@ class _SearchScreenState extends State<SearchScreen> {
           service: widget.service,
           issueKey: issue.key,
           initialIssue: issue,
+          onSignIn: widget.onSignIn,
         ),
       ),
+    );
+    // Its status or comments may have changed: read that one again.
+    try {
+      final fresh = await widget.service.fetchIssue(issue.key);
+      if (!mounted) return;
+      setState(() {
+        _results = [
+          for (final old in _results) old.key == fresh.key ? fresh : old,
+        ];
+      });
+    } on JiraApiException {
+      // The older copy stays; opening it reports the problem.
+    }
+  }
+
+  /// Before a search: recent ones, and JQL examples in JQL mode.
+  Widget _start(BuildContext context) {
+    final heading = Theme.of(context).textTheme.titleSmall;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+      children: [
+        if (_useJql && !widget.service.isMock) ...[
+          Text('Examples', style: heading),
+          const SizedBox(height: 8),
+          Wrap(
+            spacing: 8,
+            children: [
+              for (final example in _examples.entries)
+                ActionChip(
+                  label: Text(example.key),
+                  tooltip: example.value,
+                  onPressed: () => _run(example.value, jql: true),
+                ),
+            ],
+          ),
+          const SizedBox(height: 16),
+        ],
+        if (_recent.isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(top: 32),
+            child: Text(
+              'Search all tickets, not just yours.',
+              textAlign: TextAlign.center,
+            ),
+          )
+        else ...[
+          Row(
+            children: [
+              Expanded(child: Text('Recent', style: heading)),
+              TextButton(
+                onPressed: () async {
+                  await SearchHistory.clear();
+                  if (mounted) setState(() => _recent = []);
+                },
+                child: const Text('Clear'),
+              ),
+            ],
+          ),
+          for (final past in _recent)
+            ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.history),
+              title: Text(
+                past.query,
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+              ),
+              subtitle: past.jql ? const Text('JQL') : null,
+              onTap: () => _run(past.query, jql: past.jql),
+            ),
+        ],
+      ],
     );
   }
 
@@ -123,10 +239,25 @@ class _SearchScreenState extends State<SearchScreen> {
                   decoration: searchDecoration(
                     context,
                     hint: _useJql ? 'JQL query' : 'Key, words or label',
-                    suffixIcon: IconButton(
-                      tooltip: 'Search',
-                      icon: const Icon(Icons.arrow_forward_outlined),
-                      onPressed: _search,
+                    suffixIcon: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _controller,
+                          builder: (context, value, _) => value.text.isEmpty
+                              ? const SizedBox.shrink()
+                              : IconButton(
+                                  tooltip: 'Clear search',
+                                  icon: const Icon(Icons.close),
+                                  onPressed: _clear,
+                                ),
+                        ),
+                        IconButton(
+                          tooltip: 'Search',
+                          icon: const Icon(Icons.arrow_forward_outlined),
+                          onPressed: _search,
+                        ),
+                      ],
                     ),
                   ),
                 ),
@@ -145,7 +276,7 @@ class _SearchScreenState extends State<SearchScreen> {
                             ? 'Searches ticket keys, text and labels.'
                             : widget.service.isMock
                                 ? 'Sample data cannot run JQL, so this searches text.'
-                                : 'Runs your query in Jira.',
+                                : 'Field, operator, value. Join with AND or OR.',
                         style: TextStyle(
                           fontSize: 12,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -154,18 +285,6 @@ class _SearchScreenState extends State<SearchScreen> {
                     ),
                   ],
                 ),
-                if (!widget.service.isMock && _useJql)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: ActionChip(
-                      avatar: const Icon(Icons.play_arrow_outlined),
-                      label: const Text('Try: my unfinished tickets'),
-                      onPressed: () {
-                        _controller.text = _example;
-                        _search();
-                      },
-                    ),
-                  ),
               ],
             ),
           ),
@@ -179,11 +298,15 @@ class _SearchScreenState extends State<SearchScreen> {
                         onSignIn: widget.onSignIn,
                       )
                     : !_searched
-                        ? const Center(
-                            child: Text('Search all tickets, not just yours.'),
-                          )
+                        ? _start(context)
                         : _results.isEmpty
-                            ? const Center(child: Text('No tickets found.'))
+                            ? const Center(
+                                child: Text(
+                                  'No tickets found.\n'
+                                  'Try fewer words, or a ticket key.',
+                                  textAlign: TextAlign.center,
+                                ),
+                              )
                             : ListView.builder(
                                 itemCount:
                                     _results.length + (_more == null ? 0 : 1),

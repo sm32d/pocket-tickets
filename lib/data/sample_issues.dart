@@ -4,7 +4,7 @@ import '../models/issue.dart';
 ///
 /// 8 tickets across 3 fake projects, with relative due dates so the
 /// overdue / due-soon states always show up when the app is opened.
-/// Replace with live data by turning off mock mode on the Connect screen.
+/// Replace with live data by turning off mock mode in Settings.
 
 const _me = JiraUser(accountId: 'sample-me', displayName: 'Alex Kim');
 const _priya = JiraUser(accountId: 'sample-priya', displayName: 'Priya Nair');

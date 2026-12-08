@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pocket ticket. Drawn on a 150 grid that fills the 72dp visible area,
+     so the full 108dp layer is 225. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="225"
+    android:viewportHeight="225">
+    <group
+        android:translateX="37.5"
+        android:translateY="37.5">
+        <path
+            android:fillColor="#FFB84D"
+            android:pathData="M53,28H97Q105,28 105,36V52A8,8 0,0 0,105 68V104H45V68A8,8 0,0 0,45 52V36Q45,28 53,28Z" />
+        <path
+            android:pathData="M60,56L71,67L91,46"
+            android:strokeColor="#2B2150"
+            android:strokeWidth="9"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round" />
+        <path
+            android:fillColor="#F4EFFF"
+            android:pathData="M29,80H48C55,80 60,95 75,95C90,95 95,80 102,80H121V100Q121,125 96,125H54Q29,125 29,100Z" />
+    </group>
+</vector>

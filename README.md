@@ -1,4 +1,4 @@
-# Jira Mobile
+# Pocket Tickets
 
 An unofficial mobile client for Jira Cloud, built with Flutter. Not
 affiliated with or endorsed by Atlassian.
@@ -18,7 +18,7 @@ Sample tickets are made up and labelled `SAMPLE` in the UI.
 | --- | --- |
 | Connect | Site URL + email + API token, or "Use sample data" to try it with no credentials. Verifies live credentials with `GET /rest/api/3/myself` before saving them. |
 | My Tickets | Issues assigned to you (`assignee = currentUser() AND statusCategory != Done`). Search box, filter chips for project / status / priority, open + overdue counts, pull-to-refresh. Tap a ticket for the full detail view. |
-| Ticket detail | Full description, status dropdown (real transitions from the API in live mode), assignee / reporter, due date, labels, subtasks with checkboxes, attachments, full comments thread, and an Add Comment field. The sliders button chooses which fields to show, including custom ones, with search, drag-to-reorder and A–Z sort; the choice is saved on the device. |
+| Ticket detail | Full description, status dropdown (real transitions from the API in live mode), assignee / reporter, due date, labels, subtasks with checkboxes, attachments, full comments thread, and an Add Comment field where typing `@` suggests people to mention. The sliders button chooses which fields to show, including custom ones, with search, drag-to-reorder and A–Z sort; the choice is saved on the device. |
 | Search | Free-text search across all tickets, plus a JQL mode (live mode only) for queries like `project = WEB AND status = "In Progress"`. |
 | Settings | Connection status, site + email, mock / live toggle, sign out (deletes the saved token). |
 
@@ -36,15 +36,15 @@ The Android project is included. For iOS (needs a Mac and Xcode),
 generate it first with `flutter create --platforms=ios .`, then set your
 own signing team in Xcode. iOS has not been tested.
 
-Release build: `flutter build apk`. Before publishing to an app store,
-change the `com.example.jira_mobile` application id.
+Release build: `flutter build apk`. The Android application id is
+`uk.sume.pockettickets`.
 
 ## Switching from sample data to live
 
 1. Create an API token at https://id.atlassian.com/manage-profile/security/api-tokens
    (Atlassian account → Security → API tokens → Create). Copy it once —
    you can't view it again.
-2. Open the app → Connect screen → turn **off** "Use sample data".
+2. Open the app and tap through the introduction (or Skip) to **Connect to Jira**.
 3. Enter exactly three things:
    - **Jira site URL:** `https://your-site.atlassian.net`
    - **Email:** the email on your Atlassian account
@@ -54,7 +54,7 @@ change the `com.example.jira_mobile` application id.
 
 You can switch back to sample data any time in **Settings → Use sample
 data**. Switching from sample back to live needs a saved token — if you
-signed out, re-enter the three fields on the Connect screen.
+signed out, the introduction returns and ends in the same three fields.
 
 ## Security — read this
 
@@ -92,7 +92,8 @@ lib/
   data/
     sample_issues.dart         8 SAMPLE tickets (WEB / OPS / SUP), relative due dates
   screens/
-    connect_screen.dart        Site URL + email + API token + sample toggle
+    onboarding_screen.dart     Introduction, shown first and after sign out
+    sign_in_page.dart          Its last step: site URL + email + API token
     home_screen.dart           Bottom nav: My Tickets / Search / Settings
     tickets_screen.dart        My Tickets list, search + filter chips, refresh
     ticket_detail_screen.dart  Full ticket view, status change, add comment
