@@ -411,6 +411,10 @@ const tableEnd = '\u{E009}';
 const rowBreak = '\u{E00A}';
 const cellBreak = '\u{E00B}';
 
+/// Someone mentioned; their '@Name' goes between.
+const mentionStart = '\u{E00C}';
+const mentionEnd = '\u{E00D}';
+
 final _mediaMarker = RegExp('$mediaStart(.*?)$mediaEnd');
 final _attachmentLink = RegExp(
   r'/(?:attachment/(?:content|thumbnail)|secure/(?:attachment|thumbnail))/(\d+)',
@@ -512,6 +516,8 @@ void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
     case 'hardBreak':
       buffer.write('\n');
     case 'mention':
+      final name = attrs is Map ? attrs['text'] : null;
+      if (name != null) buffer.write('$mentionStart$name$mentionEnd');
     case 'status':
       if (attrs is Map) buffer.write(attrs['text'] ?? '');
     case 'emoji':

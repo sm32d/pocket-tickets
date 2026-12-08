@@ -6,10 +6,12 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 import 'package:jira_mobile/data/sample_issues.dart';
+import 'package:jira_mobile/models/issue.dart';
 import 'package:jira_mobile/models/mentions.dart';
 import 'package:jira_mobile/screens/ticket_detail_screen.dart';
 import 'package:jira_mobile/services/jira_api_service.dart';
 import 'package:jira_mobile/widgets/mentions.dart';
+import 'package:jira_mobile/widgets/rich_body.dart';
 
 void main() {
   test('only picked names become mentions, longest first', () {
@@ -77,6 +79,38 @@ void main() {
       },
       {'type': 'text', 'text': ', look'},
     ]);
+  });
+
+  testWidgets('a mention read from Jira stands out', (tester) async {
+    final text = extractText({
+      'type': 'doc',
+      'content': [
+        {
+          'type': 'paragraph',
+          'content': [
+            {'type': 'text', 'text': 'Hi '},
+            {
+              'type': 'mention',
+              'attrs': {'id': '7', 'text': '@Priya Nair'},
+            },
+          ],
+        },
+      ],
+    });
+    await tester.pumpWidget(MaterialApp(
+      home: Material(
+        child: RichBody(text, service: JiraApiService(), attachments: const []),
+      ),
+    ));
+
+    TextStyle? style;
+    tester.widget<RichText>(find.byType(RichText)).text.visitChildren((span) {
+      if (span is TextSpan && span.text == '@Priya Nair') style = span.style;
+      return true;
+    });
+    expect(style?.backgroundColor, isNotNull);
+    // No marker characters are left to be seen or copied.
+    expect(find.text('Hi @Priya Nair', findRichText: true), findsOneWidget);
   });
 
   testWidgets('typing @ offers people and picking one fills the name in',

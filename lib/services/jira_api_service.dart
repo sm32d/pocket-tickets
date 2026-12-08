@@ -591,11 +591,19 @@ class JiraApiService {
     if (trimmed.isEmpty) return issue;
     if (_connection == null) return issue;
 
+    final parts = splitMentions(trimmed, mentions);
+    // As it would read back from Jira, with the mentions marked.
+    final shown = parts
+        .map((part) => part.accountId == null
+            ? part.text
+            : '$mentionStart${part.text}$mentionEnd')
+        .join();
+
     if (isMock) {
       final comment = IssueComment(
         id: 'mock-${DateTime.now().millisecondsSinceEpoch}',
         author: const JiraUser(accountId: 'sample-me', displayName: 'Alex Kim'),
-        body: trimmed,
+        body: shown,
         created: DateTime.now(),
       );
       final updated = issue.copyWith(
@@ -613,7 +621,7 @@ class JiraApiService {
           {
             'type': 'paragraph',
             'content': [
-              for (final part in splitMentions(trimmed, mentions))
+              for (final part in parts)
                 part.accountId == null
                     ? {'type': 'text', 'text': part.text}
                     : {
@@ -642,7 +650,7 @@ class JiraApiService {
           IssueComment(
             id: 'posted-${DateTime.now().millisecondsSinceEpoch}',
             author: const JiraUser(accountId: '', displayName: 'You'),
-            body: trimmed,
+            body: shown,
             created: DateTime.now(),
           ),
         ],

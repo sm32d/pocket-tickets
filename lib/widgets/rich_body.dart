@@ -92,7 +92,8 @@ class RichBody extends StatelessWidget {
       );
 }
 
-/// Running text, in which links and bare web addresses can be tapped.
+/// Running text, in which mentions stand out and links and bare web addresses
+/// can be tapped.
 class _Prose extends StatefulWidget {
   const _Prose(this.text, {required this.height});
 
@@ -104,9 +105,10 @@ class _Prose extends StatefulWidget {
 }
 
 class _ProseState extends State<_Prose> {
-  static final _links = RegExp(
+  static final _marked = RegExp(
     '$linkStart(.*?)$linkSplit(.*?)$linkEnd|'
-    'https?://[^\\s<>"$codeStart-$cellBreak]+',
+    '$mentionStart(.*?)$mentionEnd|'
+    'https?://[^\\s<>"$codeStart-$mentionEnd]+',
     dotAll: true,
   );
 
@@ -157,17 +159,33 @@ class _ProseState extends State<_Prose> {
     );
   }
 
+  /// Tinted rather than underlined: it does not open anything.
+  InlineSpan _mention(String name) {
+    final scheme = Theme.of(context).colorScheme;
+    return TextSpan(
+      text: name,
+      style: TextStyle(
+        color: scheme.onPrimaryContainer,
+        backgroundColor: scheme.primaryContainer,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     _clearTaps();
     final text = widget.text;
     final spans = <InlineSpan>[];
     var end = 0;
-    for (final match in _links.allMatches(text)) {
+    for (final match in _marked.allMatches(text)) {
       spans.add(TextSpan(text: text.substring(end, match.start)));
       final words = match.group(1);
+      final name = match.group(3);
       if (words != null) {
         spans.add(_link(words, match.group(2)!));
+      } else if (name != null) {
+        spans.add(_mention(name));
       } else {
         final url = match.group(0)!.replaceFirst(_trailing, '');
         spans.add(_link(url, url));

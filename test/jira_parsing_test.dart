@@ -46,7 +46,10 @@ void main() {
 
     expect(
       {for (final f in issue.customFields) f.name: f.text},
-      {'Details': 'Hello @A', 'Environment type': 'UAT, Production'},
+      {
+        'Details': 'Hello $mentionStart@A$mentionEnd',
+        'Environment type': 'UAT, Production',
+      },
     );
   });
 
