@@ -57,7 +57,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
   static const _pages = [
     (
       'Your tickets, in your pocket',
-      'An unofficial way to keep up with Jira Cloud from your phone.',
+      'A third-party app to keep up with Jira Cloud from your phone.',
     ),
     (
       'Move work along',

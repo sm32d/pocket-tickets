@@ -283,7 +283,7 @@ class _SignInPageState extends State<SignInPage>
                 ],
                 const SizedBox(height: 16),
                 Text(
-                  'Unofficial app. Not affiliated with or endorsed by Atlassian.',
+                  'Third-party app. Not affiliated with or endorsed by Atlassian.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: quiet),
                 ),

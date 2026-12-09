@@ -1,6 +1,6 @@
 # Pocket Tickets
 
-An unofficial mobile client for Jira Cloud, built with Flutter. Not
+A third-party mobile client for Jira Cloud, built with Flutter. Not
 affiliated with or endorsed by Atlassian.
 
 - **My Tickets** with overdue count and filters.

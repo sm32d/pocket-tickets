@@ -1,6 +1,6 @@
 # Pocket Tickets
 
-Pocket Tickets is an unofficial mobile client for Jira Cloud, built with
+Pocket Tickets is a third-party mobile client for Jira Cloud, built with
 Flutter. It is not affiliated with or endorsed by Atlassian.
 
 It is for four jobs:

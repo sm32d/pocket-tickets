@@ -1,5 +1,5 @@
 name: jira_mobile
-description: "Unofficial Jira Cloud client for mobile — Jira Cloud REST API via email + API token. Mock-first, live-ready."
+description: "Third-party Jira Cloud client for mobile — Jira Cloud REST API via email + API token. Mock-first, live-ready."
 publish_to: 'none'
 version: 0.1.0+1
 

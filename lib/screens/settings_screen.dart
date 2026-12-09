@@ -321,7 +321,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
             child: Text(
-              'Pocket Tickets $appVersion is an unofficial app for Jira Cloud. '
+              'Pocket Tickets $appVersion is a third-party app for Jira Cloud. '
               'It is not affiliated with or endorsed by Atlassian.\n\n'
               'Your API token is kept in secure storage on this device and '
               'sent only to your own Jira site.',

@@ -1,5 +1,5 @@
 [book]
 title = "Pocket Tickets"
-description = "Documentation for Pocket Tickets, an unofficial mobile client for Jira Cloud"
+description = "Documentation for Pocket Tickets, a third-party mobile client for Jira Cloud"
 language = "en"
 src = "src"

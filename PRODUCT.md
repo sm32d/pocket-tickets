@@ -12,7 +12,7 @@ Any Jira Cloud user, working with their tickets from a phone.
 
 ## Product Purpose
 
-An unofficial mobile client for Jira Cloud. Four jobs matter equally:
+A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Check my tickets: what is assigned, open and overdue.
 - Act on a ticket: change status and add comments.
