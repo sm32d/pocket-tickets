@@ -1,29 +1,56 @@
+<div align="center">
+
+<img src="site/assets/icon.png" width="96" alt="Pocket Tickets app icon">
+
 # Pocket Tickets
 
-A third-party mobile client for Jira Cloud, built with Flutter. Not
-affiliated with or endorsed by Atlassian.
+**Jira in your pocket.**<br>
+A free, open source, third-party Android app for Jira Cloud.
 
-**Website and guide:** [ptix.sume.uk](https://ptix.sume.uk) ·
-**Download:** [latest release](https://github.com/sm32d/pocket-tickets/releases/latest) (Android 7.0+)
+[![Latest release](https://img.shields.io/github/v/release/sm32d/pocket-tickets?color=2342b8&label=release)](https://github.com/sm32d/pocket-tickets/releases/latest)
+[![Licence: GPL-3.0](https://img.shields.io/badge/licence-GPL--3.0-ff4fa8)](LICENSE)
+[![Android 7.0+](https://img.shields.io/badge/android-7.0%2B-ffc928)](https://github.com/sm32d/pocket-tickets/releases/latest)
 
-<p>
-  <img src="site/assets/screens/tickets.png" width="23%" alt="My Tickets list with overdue count and filters">
-  <img src="site/assets/screens/ticket.png" width="23%" alt="A ticket with status, people and labels">
-  <img src="site/assets/screens/read.png" width="23%" alt="Ticket description and subtasks">
-  <img src="site/assets/screens/search.png" width="23%" alt="Search with JQL mode">
-</p>
+[**Download**](https://github.com/sm32d/pocket-tickets/releases/latest) ·
+[Website](https://ptix.sume.uk) ·
+[User guide](https://ptix.sume.uk/guide/) ·
+[Privacy](https://ptix.sume.uk/privacy/)
 
-Screenshots use sample data.
+<br>
 
-- **My Tickets** with overdue count and filters.
-- **Full ticket view**: description, custom fields, comments with `@`
-  mentions, subtasks, attachments and status changes.
-- **Search** by key, words, label or JQL.
-- **Sample data** to try it with no account.
-- Android 7.0 or newer. Dark by default, Material 3.
+<img src="site/assets/screens/tickets.png" width="23%" alt="My Tickets list with overdue count and filters">
+<img src="site/assets/screens/ticket.png" width="23%" alt="A ticket with status, people and labels">
+<img src="site/assets/screens/read.png" width="23%" alt="Ticket description and subtasks">
+<img src="site/assets/screens/search.png" width="23%" alt="Search with JQL mode">
 
-Jira Cloud only (REST API v3), signed in with **email and API token**. Jira
+<sub>Screenshots use sample data.</sub>
+
+</div>
+
+<br>
+
+## What it does
+
+| | |
+| --- | --- |
+| **Check** | Everything assigned to you, ordered by due date, with an overdue count. Filter by project, status or priority. |
+| **Act** | Change a ticket's status. Comment, and type `@` to mention someone. |
+| **Read** | The full ticket: custom fields you can show and reorder, subtasks, attachments and comments. |
+| **Find** | Search by key, words or label, or switch on JQL mode for your own queries. |
+| **Try first** | Tap **Try sample tickets** to look around with no account. |
+
+Jira Cloud only (REST API v3), signed in with an **email and API token**. Jira
 Server, Data Center, SSO and OAuth are not supported.
+
+## Private by design
+
+- Your token is kept in Android's secure storage and sent only to the Jira site
+  you enter, over HTTPS.
+- No analytics, ads or crash reporting, and no server of ours.
+- The only permission is Internet.
+
+> **An API token is a password.** Check the site address you enter, and never
+> commit or share a token. Details in [Data and security](docs/src/security.md).
 
 ## Install
 
@@ -58,12 +85,6 @@ Tap **Try sample tickets**, or connect your site with an
 | [Jira API usage](docs/src/jira-api.md) | Endpoints and queries |
 | [Android integration](docs/src/android.md) | Native code and method channels |
 
-## Security
-
-**An API token is a password.** It is kept in secure storage on your phone and
-sent over HTTPS to the site you enter, so check the address. Never commit or
-share a token. See [Data and security](docs/src/security.md).
-
 ## Known limitations
 
 - Lists load 50 tickets at a time.
@@ -77,3 +98,6 @@ share a token. See [Data and security](docs/src/security.md).
 ## Licence
 
 [GNU General Public License v3.0](LICENSE).
+
+Pocket Tickets is a third-party app. It is not affiliated with, endorsed by or
+sponsored by Atlassian. Jira and Atlassian are trademarks of Atlassian.
