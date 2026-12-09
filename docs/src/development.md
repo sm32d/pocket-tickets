@@ -40,6 +40,7 @@ Lints come from `flutter_lints`, with `prefer_const_constructors` turned off.
 | `test/mentions_test.dart` | `@` mentions |
 | `test/field_picker_test.dart` | Choosing and ordering fields |
 | `test/long_names_test.dart` | Layout with long names |
+| `test/settings_test.dart` | Settings: sign-in from Settings, retrying an unreachable Jira, sign out, version matches `pubspec.yaml` |
 | `test/theme_test.dart` | Saved theme choice, avatar initials |
 | `test/fixes_test.dart` | Lists, links, tables, closing tickets, search history and other fixes |
 
@@ -75,15 +76,17 @@ The built site goes to `docs/book/`, which is not committed.
 flutter build apk
 ```
 
-**The release build is currently signed with the debug key**
-(`android/app/build.gradle.kts`). It is fine for your own testing, but set up
-a release signing config before distributing it. Keep keystores and their
-passwords out of Git.
+The release build is signed with your upload key when `android/key.properties`
+exists. Without it, the build falls back to the debug key, which is fine for
+your own testing but not for distributing (`android/app/build.gradle.kts`).
+`key.properties`, `*.jks` and `*.keystore` are ignored by Git; keep keystores
+and their passwords out of it.
 
 The application id is `uk.sume.pockettickets`.
 
-The version is set in `pubspec.yaml`. The **About** text in
-`lib/screens/settings_screen.dart` repeats it by hand, so change both.
+The version is set in `pubspec.yaml`. The `appVersion` constant in
+`lib/screens/settings_screen.dart` repeats it for the **About** text, so change
+both; `test/settings_test.dart` fails if they differ.
 
 ## iOS
 
