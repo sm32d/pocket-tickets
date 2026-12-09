@@ -1,0 +1,203 @@
+﻿<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pocket Tickets: Jira Cloud on your Android phone</title>
+<meta name="description" content="Pocket Tickets is an unofficial Android app for Jira Cloud. Check your tickets, change status, comment, read every field and search with JQL. Free and open source.">
+<meta name="theme-color" content="#eceee8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1640" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ptix.sume.uk/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pocket Tickets">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Pocket Tickets: Jira Cloud on your Android phone">
+<meta property="og:description" content="Pocket Tickets is an unofficial Android app for Jira Cloud. Check your tickets, change status, comment, read every field and search with JQL. Free and open source.">
+<meta property="og:url" content="https://ptix.sume.uk/">
+<meta property="og:image" content="https://ptix.sume.uk/assets/icon.png">
+<meta property="og:image:width" content="192">
+<meta property="og:image:height" content="192">
+<meta property="og:image:alt" content="The Pocket Tickets app icon: a ticket with a check mark in a pocket.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Pocket Tickets: Jira Cloud on your Android phone">
+<meta name="twitter:description" content="Pocket Tickets is an unofficial Android app for Jira Cloud. Check your tickets, change status, comment, read every field and search with JQL. Free and open source.">
+<link rel="icon" type="image/png" href="/assets/icon.png">
+<link rel="apple-touch-icon" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/guide/">User guide</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="https://github.com/sm32d/pocket-tickets">Source</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main">
+  <div class="wrap hero">
+    <div>
+      <h1>Jira in your <span class="reg"><span>pocket.</span><span class="ghost" aria-hidden="true">pocket.</span></span></h1>
+      <p class="lede">An unofficial Android app for Jira Cloud. See what is yours, move it along, read the detail, find anything.</p>
+      <div class="actions">
+        <a class="btn" href="https://github.com/sm32d/pocket-tickets/releases">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12m0 0-5-5m5 5 5-5M4 20h16"/></svg>
+          Download the APK
+        </a>
+        <a class="btn btn--ghost" href="mailto:ptix@sume.uk?subject=Pocket%20Tickets%20closed%20test">Join the Play closed test</a>
+      </div>
+      <p class="fine">Free, open source (GPL-3.0), Android 7.0 or newer. The first release is still being prepared, so the releases page may be empty for now. Google Play is coming too: to join the closed test, email ptix@sume.uk. Pocket Tickets is not affiliated with or endorsed by Atlassian.</p>
+    </div>
+
+    <div class="press" aria-hidden="false">
+      <div class="ink ink--pink"></div>
+      <div class="ink ink--yellow"></div>
+      <div class="dots"></div>
+      <div class="ink ink--blue"></div>
+      <figure class="phone phone--a">
+        <img src="/assets/screens/tickets.png" width="600" height="1319" alt="My Tickets screen listing six open and one overdue sample tickets, with filters for overdue, project, status and priority.">
+      </figure>
+      <figure class="phone phone--b">
+        <img src="/assets/screens/ticket.png" width="600" height="1319" alt="A sample ticket, WEB-123, showing its status, priority, due date, people and labels.">
+      </figure>
+    </div>
+  </div>
+
+  <section class="job job--pink" aria-labelledby="check">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="check"><span class="reg"><span>Check.</span><span class="ghost" aria-hidden="true">Check.</span></span></h2>
+        <p>Everything assigned to you, ordered by due date, with the overdue count at the top. Narrow it by project, status or priority.</p>
+      </div>
+      <div class="crop"><img src="/assets/screens/list.png" width="600" height="1319" alt="The My Tickets list scrolled to show more sample tickets with status, priority and due dates." loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="job job--yellow" aria-labelledby="act">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="act"><span class="reg"><span>Act.</span><span class="ghost" aria-hidden="true">Act.</span></span></h2>
+        <p>Move a ticket to its next status without opening a laptop. Comment, and type <code>@</code> to mention someone on the ticket.</p>
+      </div>
+      <div class="crop"><img src="/assets/screens/act.png" width="600" height="1319" alt="The comments section of a sample ticket with a comment box and two earlier comments." loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="job job--blue" aria-labelledby="read">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="read"><span class="reg"><span>Read.</span><span class="ghost" aria-hidden="true">Read.</span></span></h2>
+        <p>The whole ticket, including custom fields. Choose which fields show and put them in your order. Subtasks, attachments and comments are all there.</p>
+      </div>
+      <div class="crop"><img src="/assets/screens/read.png" width="600" height="1319" alt="A sample ticket's description, subtasks and attachments." loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="job job--paper" aria-labelledby="find">
+    <div class="wrap">
+      <div class="copy">
+        <h2 id="find"><span class="reg"><span>Find.</span><span class="ghost" aria-hidden="true">Find.</span></span></h2>
+        <p>Search every ticket you can see, not only yours. Type a key, words or a label, or switch on JQL mode and write the query yourself.</p>
+      </div>
+      <div class="crop"><img src="/assets/screens/search.png" width="600" height="1319" alt="Search screen with the word login typed and one matching sample ticket." loading="lazy"></div>
+    </div>
+  </section>
+
+  <section class="start" aria-labelledby="start-h">
+    <div class="wrap">
+      <div>
+        <h2 id="start-h">Try it first, no account.</h2>
+        <p class="intro">Tap <strong>Try sample tickets</strong> to look around with made-up data, clearly marked SAMPLE. When you are ready, connect your own Jira.</p>
+      </div>
+      <ol class="steps">
+        <li>
+          <h3>Create an API token</h3>
+          <p>In your Atlassian account, open Security and create an API token. Copy it when it is shown, because Atlassian shows it once.</p>
+        </li>
+        <li>
+          <h3>Enter three things</h3>
+          <p>Your site, such as <span class="code">https://your-site.atlassian.net</span>, the email on your Atlassian account, and the token.</p>
+        </li>
+        <li>
+          <h3>Tap Connect</h3>
+          <p>The app checks your details with Jira before saving them, and you stay signed in until you sign out. <a href="/guide/#connect">Full steps in the guide</a>.</p>
+        </li>
+      </ol>
+    </div>
+  </section>
+
+  <section class="trust" aria-labelledby="trust-h">
+    <div class="wrap">
+      <div>
+        <h2 id="trust-h">Your token stays <span class="pk">on your phone.</span></h2>
+        <p class="lede">It goes to one place: the Jira site you type in, over HTTPS. Pocket Tickets has no server of its own to send it to.</p>
+        <div class="actions">
+          <a class="btn btn--ghost" href="/privacy/">Read the privacy policy</a>
+        </div>
+      </div>
+      <ul class="facts">
+        <li><strong>Encrypted on the device</strong><span>Stored in Android's secure storage, protected by a key in the Android Keystore.</span></li>
+        <li><strong>No analytics, ads or crash reporting</strong><span>None of the app's dependencies include them.</span></li>
+        <li><strong>One permission</strong><span>Internet. Nothing else is requested.</span></li>
+        <li><strong>Open source</strong><span>GPL-3.0. <a href="https://github.com/sm32d/pocket-tickets">Read the code</a> and see exactly what runs.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="edges" aria-labelledby="edges-h">
+    <div class="wrap">
+      <h2 id="edges-h">What it does not do</h2>
+      <ul>
+        <li>Jira Cloud only. Jira Server and Data Center are not supported.</li>
+        <li>Sign in with email and API token. There is no SSO or OAuth.</li>
+        <li>Lists load 50 tickets at a time, with a Load more button.</li>
+        <li>Some custom fields from Marketplace apps or Jira Service Management may not appear.</li>
+        <li>Text formatting such as bold and colour shows as plain text. Links, lists, tables, code, pictures and files are kept.</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="final" aria-labelledby="final-h">
+    <div class="wrap">
+      <h2 id="final-h">Get your tickets off the laptop.</h2>
+      <div class="actions">
+        <a class="btn" href="https://github.com/sm32d/pocket-tickets/releases">Download the APK</a>
+        <a class="btn btn--ghost" href="mailto:ptix@sume.uk?subject=Pocket%20Tickets%20closed%20test">Join the Play closed test</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <div>
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <p>An unofficial app. It is not affiliated with, endorsed by or sponsored by Atlassian. Jira and Atlassian are trademarks of Atlassian.</p>
+  </div>
+  <div>
+    <h2>Read</h2>
+    <ul>
+      <li><a href="/guide/">User guide</a></li>
+      <li><a href="/privacy/">Privacy policy</a></li>
+      <li><a href="/terms/">Terms of use</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>Help and source</h2>
+    <ul>
+      <li><a href="https://github.com/sm32d/pocket-tickets/issues">Report a problem on GitHub</a></li>
+      <li><a href="mailto:ptix@sume.uk">ptix@sume.uk</a></li>
+      <li><a href="https://github.com/sm32d/pocket-tickets">Source code</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
+
+

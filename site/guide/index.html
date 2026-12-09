@@ -1,0 +1,204 @@
+﻿<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>User guide · Pocket Tickets</title>
+<meta name="description" content="How to install Pocket Tickets, connect it to Jira Cloud, change a ticket's status, comment, search with JQL and fix common problems.">
+<meta name="theme-color" content="#eceee8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1640" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ptix.sume.uk/guide/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pocket Tickets">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="User guide · Pocket Tickets">
+<meta property="og:description" content="How to install Pocket Tickets, connect it to Jira Cloud, change a ticket's status, comment, search with JQL and fix common problems.">
+<meta property="og:url" content="https://ptix.sume.uk/guide/">
+<meta property="og:image" content="https://ptix.sume.uk/assets/icon.png">
+<meta property="og:image:width" content="192">
+<meta property="og:image:height" content="192">
+<meta property="og:image:alt" content="The Pocket Tickets app icon: a ticket with a check mark in a pocket.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="User guide · Pocket Tickets">
+<meta name="twitter:description" content="How to install Pocket Tickets, connect it to Jira Cloud, change a ticket's status, comment, search with JQL and fix common problems.">
+<link rel="icon" type="image/png" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/guide/" aria-current="page">User guide</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="https://github.com/sm32d/pocket-tickets">Source</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <h1>User guide</h1>
+    <p>Install the app, connect your Jira, and get the most from each screen.</p>
+  </div>
+
+  <div class="doc">
+    <nav class="toc" aria-label="On this page">
+      <strong>On this page</strong>
+      <ol>
+        <li><a href="#install">Install</a></li>
+        <li><a href="#connect">Connect your Jira</a></li>
+        <li><a href="#my-tickets">My Tickets</a></li>
+        <li><a href="#ticket">A ticket</a></li>
+        <li><a href="#search">Search</a></li>
+        <li><a href="#settings">Settings</a></li>
+        <li><a href="#formatting">Text formatting</a></li>
+        <li><a href="#problems">If something goes wrong</a></li>
+        <li><a href="#help">Get help</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <h2 id="install">Install</h2>
+      <p>Pocket Tickets needs Android 7.0 or newer and works with Jira Cloud only.</p>
+      <ol>
+        <li>Download the latest <code>.apk</code> from the <a href="https://github.com/sm32d/pocket-tickets/releases">releases page</a> on GitHub.</li>
+        <li>Open the downloaded file. Android may ask you to allow installs from the app you used to download it, such as your browser. Allow it for that one install.</li>
+        <li>Open <strong>Pocket Tickets</strong>.</li>
+      </ol>
+      <p>A Google Play version is planned. To join the closed test, email <a href="mailto:ptix@sume.uk?subject=Pocket%20Tickets%20closed%20test">ptix@sume.uk</a>.</p>
+
+      <h2 id="connect">Connect your Jira</h2>
+      <p>The first time you open the app, a three-page introduction appears. Use <strong>Next</strong> or <strong>Skip</strong> to move on.</p>
+
+      <h3>Try it with sample tickets</h3>
+      <p>Tap <strong>Try sample tickets</strong>. No account is needed. Everything you see is made up and marked <code>SAMPLE</code>. Changes last until the app is closed.</p>
+
+      <h3>Use your own tickets</h3>
+      <ol>
+        <li>Create an API token at <a href="https://id.atlassian.com/manage-profile/security/api-tokens">id.atlassian.com</a>. The <strong>Create an API token</strong> link on the sign-in form opens this page. Copy the token when it is shown. Atlassian does not show it again.</li>
+        <li>On the last page of the introduction, tap <strong>Connect to Jira</strong>.</li>
+        <li>Enter your site (<code>https://your-site.atlassian.net</code>), the email on your Atlassian account, and the token.</li>
+        <li>Tap <strong>Connect</strong>. The app checks the details with Jira before saving them.</li>
+      </ol>
+      <p>You stay signed in until you sign out.</p>
+      <div class="note">
+        <p><strong>An API token is a password.</strong> Anyone who has it can do in Jira whatever you can. Never paste it into chats, tickets or screenshots. If your Jira belongs to an employer or client, check that they allow access from your phone.</p>
+      </div>
+      <figure class="shot">
+        <img src="/assets/screens/connect.png" width="600" height="1319" alt="The Connect to Jira screen with fields for site URL, email and API token, a Create an API token link, and a Try sample tickets button.">
+        <figcaption>The sign-in form. Try sample tickets is at the bottom.</figcaption>
+      </figure>
+
+      <h2 id="my-tickets">My Tickets</h2>
+      <p>Lists unfinished tickets assigned to you, ordered by due date. The heading shows how many are open and overdue.</p>
+      <ul>
+        <li><strong>Search my tickets</strong> looks at the key, summary and description of the tickets already loaded.</li>
+        <li><strong>Overdue</strong>, <strong>Project</strong>, <strong>Status</strong> and <strong>Priority</strong> narrow the list. <strong>Clear all</strong> removes every filter.</li>
+        <li>Pull down to refresh.</li>
+        <li>Tickets load 50 at a time. Tap <strong>Load more tickets</strong> for the next page. A <code>+</code> after a count means there are more to load.</li>
+      </ul>
+
+      <h2 id="ticket">A ticket</h2>
+      <p>Tap a ticket to open it. The copy button in the top bar copies its key.</p>
+
+      <h3>Change status</h3>
+      <p>Tap the status and choose where to move the ticket.</p>
+      <ul>
+        <li>A move that closes the ticket asks you to confirm.</li>
+        <li>If Jira requires a resolution, you are asked to pick one.</li>
+        <li>If Jira requires any other field, the app cannot fill it in and offers <strong>Open in Jira</strong>.</li>
+        <li><strong>Undo</strong> appears when the workflow allows a direct move back.</li>
+      </ul>
+
+      <h3>Comment</h3>
+      <p>Tap <strong>Comment</strong> to jump to the comment box. The newest comment is listed first.</p>
+      <p>To mention someone, type <code>@</code>. People already on the ticket are suggested. Keep typing to search for others who can see it. Only names you pick from the suggestions notify anyone.</p>
+      <p>A comment you have not posted is kept while the app stays open. If posting times out, the comment may still have arrived, so reopen the ticket before sending it again.</p>
+
+      <h3>Subtasks</h3>
+      <p>Subtasks show whether each is done. You can tick them only with sample tickets. With live Jira they are read-only.</p>
+
+      <h3>Attachments</h3>
+      <ul>
+        <li>Pictures open full screen with pinch to zoom, and can be shared or opened in another app.</li>
+        <li>Other files open in an app on your phone. Files over 30 MB must be opened in Jira.</li>
+        <li>Sample attachments have nothing to open.</li>
+      </ul>
+
+      <h3>Choose which fields show</h3>
+      <p>Tap <strong>Customise fields</strong> in the top bar. You can switch fields off, drag them into a new order, search them, sort them A–Z or reset the order. The choice applies to every ticket and is saved on your phone.</p>
+      <p>Custom fields appear when they have a value and are either rich text or one of Jira's standard types: text, number, date, choice, user, group, version, project, labels or URL. Other fields added by Marketplace apps or Jira Service Management may not appear.</p>
+
+      <h2 id="search">Search</h2>
+      <p>Searches all tickets you can see, not only yours.</p>
+      <ul>
+        <li>Type words, a label, or a ticket key such as <code>WEB-142</code>.</li>
+        <li>A number alone, such as <code>142</code>, looks for that ticket in projects whose tickets the app has already loaded since it started.</li>
+        <li>Searching with an empty box lists tickets assigned to you, including finished ones.</li>
+        <li>Turn on <strong>JQL mode</strong> to write a query, or tap an example. Sample data cannot run JQL, so it searches the text instead.</li>
+      </ul>
+      <p>The last six searches are listed under <strong>Recent</strong>.</p>
+
+      <h2 id="settings">Settings</h2>
+      <ul>
+        <li><strong>Account</strong> shows your site and email, and whether Jira still accepts your token. If Jira cannot be reached, tap <strong>Retry</strong>.</li>
+        <li><strong>Try sample tickets</strong> switches to sample tickets until you close the app or tap <strong>Back to your Jira</strong>. If you have not signed in, the button reads <strong>Connect your Jira</strong>.</li>
+        <li><strong>Sign out</strong> removes your details from the phone. With no saved token it reads <strong>Leave sample data</strong>. See <a href="/privacy/#signing-out">what signing out removes</a>.</li>
+        <li><strong>Theme</strong> is System, Light or Dark (the default). On Android 12 and newer the colours follow your phone's wallpaper and colour style.</li>
+        <li><strong>About</strong> links to this guide, your API tokens and the open source licences, and can replay the introduction.</li>
+      </ul>
+
+      <h2 id="formatting">What text formatting shows</h2>
+      <p>Links, mentions, lists, tables, code blocks, pictures and files appear in place. Bold, italics, colours and other formatting show as plain text.</p>
+
+      <h2 id="problems">If something goes wrong</h2>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead>
+          <tbody>
+            <tr><td>“Sign-in failed (401/403)”</td><td>Check the email and token. Create a new token if unsure.</td></tr>
+            <tr><td>“Could not reach Jira (404)” or similar</td><td>Check the site address.</td></tr>
+            <tr><td>“Jira no longer accepts your API token”</td><td>The token was revoked or has expired. Tap <strong>Sign in again</strong>.</td></tr>
+            <tr><td>“Cannot reach Jira”</td><td>Check your connection.</td></tr>
+            <tr><td>“Jira sent an unreadable reply”</td><td>Often a Wi-Fi sign-in page. Check the connection and site address.</td></tr>
+            <tr><td>“[… : see Attachments]” in a description</td><td>The app could not tell which file belongs there. Open it from Attachments.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2 id="help">Get help</h2>
+      <p>Found a bug or missing something? <a href="https://github.com/sm32d/pocket-tickets/issues">Open an issue on GitHub</a>, or email <a href="mailto:ptix@sume.uk">ptix@sume.uk</a>. Please do not include your API token or private ticket contents.</p>
+    </article>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <div>
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <p>An unofficial app. It is not affiliated with, endorsed by or sponsored by Atlassian. Jira and Atlassian are trademarks of Atlassian.</p>
+  </div>
+  <div>
+    <h2>Read</h2>
+    <ul>
+      <li><a href="/guide/">User guide</a></li>
+      <li><a href="/privacy/">Privacy policy</a></li>
+      <li><a href="/terms/">Terms of use</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>Help and source</h2>
+    <ul>
+      <li><a href="https://github.com/sm32d/pocket-tickets/issues">Report a problem on GitHub</a></li>
+      <li><a href="mailto:ptix@sume.uk">ptix@sume.uk</a></li>
+      <li><a href="https://github.com/sm32d/pocket-tickets">Source code</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
+

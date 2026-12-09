@@ -1,0 +1,169 @@
+﻿<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy policy · Pocket Tickets</title>
+<meta name="description" content="What data Pocket Tickets stores on your phone, where it is sent, and what it never collects.">
+<meta name="theme-color" content="#eceee8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1640" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ptix.sume.uk/privacy/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pocket Tickets">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Privacy policy · Pocket Tickets">
+<meta property="og:description" content="What data Pocket Tickets stores on your phone, where it is sent, and what it never collects.">
+<meta property="og:url" content="https://ptix.sume.uk/privacy/">
+<meta property="og:image" content="https://ptix.sume.uk/assets/icon.png">
+<meta property="og:image:width" content="192">
+<meta property="og:image:height" content="192">
+<meta property="og:image:alt" content="The Pocket Tickets app icon: a ticket with a check mark in a pocket.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Privacy policy · Pocket Tickets">
+<meta name="twitter:description" content="What data Pocket Tickets stores on your phone, where it is sent, and what it never collects.">
+<link rel="icon" type="image/png" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/guide/">User guide</a>
+      <a href="/privacy/" aria-current="page">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="https://github.com/sm32d/pocket-tickets">Source</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <h1>Privacy policy</h1>
+    <p>Pocket Tickets has no server and collects nothing about you. This page explains what the app keeps on your phone and where it sends data.</p>
+    <p class="meta">Last updated 9 December 2026. Applies to the Pocket Tickets Android app and this website.</p>
+  </div>
+
+  <div class="doc">
+    <nav class="toc" aria-label="On this page">
+      <strong>On this page</strong>
+      <ol>
+        <li><a href="#summary">In short</a></li>
+        <li><a href="#stored">What is stored on your phone</a></li>
+        <li><a href="#sent">Where data is sent</a></li>
+        <li><a href="#not-collected">What we never collect</a></li>
+        <li><a href="#files">Opened and shared files</a></li>
+        <li><a href="#permissions">Permissions</a></li>
+        <li><a href="#signing-out">Signing out and deleting data</a></li>
+        <li><a href="#website">This website</a></li>
+        <li><a href="#third-parties">Other services</a></li>
+        <li><a href="#children">Children</a></li>
+        <li><a href="#changes">Changes</a></li>
+        <li><a href="#contact">Contact</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <h2 id="summary">In short</h2>
+      <ul>
+        <li>The developer of Pocket Tickets does not receive, collect, store or sell any of your data. The app has no server of its own.</li>
+        <li>Your Jira site address, email and API token are saved only on your phone, in encrypted storage.</li>
+        <li>Your tickets are fetched directly from your own Jira site and shown on screen. They are not saved to the phone's storage.</li>
+        <li>The app contains no analytics, advertising or crash reporting.</li>
+      </ul>
+
+      <h2 id="stored">What is stored on your phone</h2>
+      <p>Values are saved with Android's secure storage. They are encrypted, and the key that protects them is held in the Android Keystore.</p>
+      <div class="tablewrap">
+        <table>
+          <thead><tr><th scope="col">What</th><th scope="col">Why</th><th scope="col">Removed on sign out</th></tr></thead>
+          <tbody>
+            <tr><td>API token</td><td>To sign in to your Jira</td><td>Yes</td></tr>
+            <tr><td>Jira site address</td><td>To know where to send requests</td><td>Yes</td></tr>
+            <tr><td>Email address</td><td>To sign in to your Jira</td><td>Yes</td></tr>
+            <tr><td>Last six searches</td><td>The Recent list</td><td>Yes</td></tr>
+            <tr><td>Whether the introduction was shown</td><td>To show it once</td><td>Yes</td></tr>
+            <tr><td>Fields you switched off and their order</td><td>Your Customise fields choice</td><td>Custom field names only</td></tr>
+            <tr><td>Theme (System, Light or Dark)</td><td>Your appearance choice</td><td>No</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Tickets, picture previews and comments you have not yet posted are held in memory only and are gone when the app closes.</p>
+
+      <h2 id="sent">Where data is sent</h2>
+      <p>When you sign in, the app sends requests over HTTPS to the Jira site address you typed. Each request carries your email and API token in a Basic Auth header. This is how Jira knows who you are. It is the only place your credentials go.</p>
+      <p>The app does not check that the address ends in <code>atlassian.net</code>. Whatever host you enter receives your token, so type the address carefully.</p>
+      <p>The tickets, comments and files you view come from that Jira site, and changes you make, such as a new status or comment, are sent to it. Jira's own privacy policy and your organisation's rules govern that data.</p>
+      <p>Links inside ticket text open in your browser or email app only when you tap them.</p>
+      <p>Sample tickets are made up and are never sent anywhere.</p>
+
+      <h2 id="not-collected">What we never collect</h2>
+      <ul>
+        <li>No analytics, usage statistics or telemetry.</li>
+        <li>No advertising identifiers and no ads.</li>
+        <li>No crash reports. If something goes wrong, nothing is sent automatically.</li>
+        <li>No location, contacts, camera, microphone or files from your phone.</li>
+        <li>No accounts with us. There is nothing to register for.</li>
+      </ul>
+
+      <h2 id="files">Opened and shared files</h2>
+      <p>To open or share an attachment, the app writes a copy to its own cache folder and gives the receiving app permission to read that one file. Copies stay until you sign out or Android clears the cache. An app you shared a file with may keep its own copy, and its handling is covered by its own policy.</p>
+
+      <h2 id="permissions">Permissions</h2>
+      <p>The app asks for one Android permission: <code>INTERNET</code>, so it can reach your Jira site.</p>
+
+      <h2 id="signing-out">Signing out and deleting data</h2>
+      <p><strong>Sign out</strong> in Settings deletes the items marked above, unposted comments, picture previews and the cached attachment copies from your phone. Uninstalling the app removes everything it stored.</p>
+      <p>Signing out does not revoke your token with Atlassian. If you want to be sure it can no longer be used, delete it on the <a href="https://id.atlassian.com/manage-profile/security/api-tokens">API tokens page</a>. If you think a token has leaked, revoke it there straight away.</p>
+      <p>Because the developer holds none of your data, there is nothing on our side to access, correct or delete. If you believe that is wrong, contact us below.</p>
+
+      <h2 id="website">This website</h2>
+      <p>This website is static. It sets no cookies, runs no analytics and loads no third-party scripts, fonts or trackers. The company that hosts it may keep ordinary server logs, such as IP addresses and requested pages, for security and operation. We do not use those logs to identify visitors.</p>
+
+      <h2 id="third-parties">Other services</h2>
+      <ul>
+        <li><strong>Jira Cloud (Atlassian).</strong> Your tickets live there. Pocket Tickets is an unofficial app and is not affiliated with or endorsed by Atlassian.</li>
+        <li><strong>GitHub.</strong> The app's APK downloads, source code and issue tracker are hosted there. GitHub's privacy statement applies when you use it.</li>
+        <li><strong>Google Play.</strong> If you install through Google Play, Google handles that install under its own terms and privacy policy. Pocket Tickets does not receive that information.</li>
+      </ul>
+
+      <h2 id="children">Children</h2>
+      <p>Pocket Tickets is a work tool and is not directed at children. It does not knowingly collect any information from anyone.</p>
+
+      <h2 id="changes">Changes</h2>
+      <p>If this policy changes, the new version will be posted here with a new date. The full history is in the <a href="https://github.com/sm32d/pocket-tickets">public source repository</a>.</p>
+
+      <h2 id="contact">Contact</h2>
+      <p>Questions about privacy: <a href="mailto:ptix@sume.uk">ptix@sume.uk</a>, or <a href="https://github.com/sm32d/pocket-tickets/issues">open an issue on GitHub</a>. Please do not include your API token or private ticket contents.</p>
+    </article>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <div>
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <p>An unofficial app. It is not affiliated with, endorsed by or sponsored by Atlassian. Jira and Atlassian are trademarks of Atlassian.</p>
+  </div>
+  <div>
+    <h2>Read</h2>
+    <ul>
+      <li><a href="/guide/">User guide</a></li>
+      <li><a href="/privacy/">Privacy policy</a></li>
+      <li><a href="/terms/">Terms of use</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>Help and source</h2>
+    <ul>
+      <li><a href="https://github.com/sm32d/pocket-tickets/issues">Report a problem on GitHub</a></li>
+      <li><a href="mailto:ptix@sume.uk">ptix@sume.uk</a></li>
+      <li><a href="https://github.com/sm32d/pocket-tickets">Source code</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
+
