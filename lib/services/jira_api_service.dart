@@ -585,6 +585,73 @@ class JiraApiService {
     ].take(8).toList();
   }
 
+  /// People this ticket can be assigned to, from
+  /// GET /rest/api/3/user/assignable/search. Sample mode offers everyone
+  /// who appears on the sample tickets.
+  Future<List<JiraUser>> searchAssignable(Issue issue, String query) async {
+    if (_connection == null) return [];
+    final typed = query.trim();
+    if (isMock) {
+      final people = <String, JiraUser>{
+        for (final ticket in _mockIssues ?? [issue])
+          for (final user in [
+            ticket.assignee,
+            ticket.reporter,
+            for (final comment in ticket.comments) comment.author,
+          ])
+            if (user.accountId.isNotEmpty) user.accountId: user,
+      };
+      return people.values
+          .where(
+            (user) =>
+                user.displayName.toLowerCase().contains(typed.toLowerCase()),
+          )
+          .toList();
+    }
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/user/assignable/search?issueKey=${issue.key}'
+      '&query=${Uri.encodeQueryComponent(typed)}&maxResults=30',
+    );
+    _check(response);
+    Object? data;
+    try {
+      data = jsonDecode(response.body);
+    } on FormatException {
+      // Reported below.
+    }
+    if (data is! List) {
+      throw const JiraApiException('Could not look up people.');
+    }
+    return [
+      for (final user in data.whereType<Map<String, dynamic>>())
+        // Leaves out apps and closed accounts.
+        if ((user['accountType'] ?? 'atlassian') == 'atlassian' &&
+            user['active'] != false)
+          JiraUser.fromJson(user),
+    ];
+  }
+
+  /// Give the ticket to [person], or to no one when null, with
+  /// PUT /rest/api/3/issue/{key}/assignee.
+  Future<Issue> assignIssue(Issue issue, JiraUser? person) async {
+    if (_connection == null) return issue;
+    final updated = issue.copyWith(assignee: person ?? JiraUser.unassigned);
+    if (isMock) {
+      _replaceMockIssue(updated);
+      return updated;
+    }
+    final response = await _put(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}/assignee',
+      {'accountId': person?.accountId},
+    );
+    _check(response);
+    return updated;
+  }
+
   /// Add a comment. Live mode posts ADF to
   /// POST /rest/api/3/issue/{key}/comment. [mentions] maps each '@Name' in
   /// [text] that should notify someone to their account id.
@@ -801,6 +868,22 @@ class JiraApiService {
           body: jsonEncode(body),
         ),
         // The request may have arrived, so do not invite a blind resend.
+        onTimeout: 'Jira did not answer in time. Your change may have been '
+            'saved. Reopen the ticket to check.',
+      );
+
+  Future<http.Response> _put(
+    JiraConnection connection,
+    String apiToken,
+    String path,
+    Map<String, dynamic> body,
+  ) =>
+      _send(
+        () => _client.put(
+          Uri.parse('${connection.baseUrl}$path'),
+          headers: _headers(connection.email, apiToken),
+          body: jsonEncode(body),
+        ),
         onTimeout: 'Jira did not answer in time. Your change may have been '
             'saved. Reopen the ticket to check.',
       );

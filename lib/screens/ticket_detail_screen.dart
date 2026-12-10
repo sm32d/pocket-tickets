@@ -6,6 +6,7 @@ import '../models/issue.dart';
 import '../services/device_files.dart';
 import '../services/field_prefs.dart';
 import '../services/jira_api_service.dart';
+import '../widgets/assignee_picker.dart';
 import '../widgets/attachments.dart';
 import '../widgets/error_view.dart';
 import '../widgets/field_picker.dart';
@@ -49,6 +50,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _moving = false;
   final _togglingSubtasks = <String>{};
   bool _openingLink = false;
+  bool _assigning = false;
 
   /// Not yet offered the choice of fields. Off until preferences are read,
   /// so the card never flashes up.
@@ -306,6 +308,50 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  Future<void> _chooseAssignee() async {
+    final choice = await showModalBottomSheet<AssigneeChoice>(
+      context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => AssigneePicker(service: widget.service, issue: _issue),
+    );
+    if (choice == null || !mounted) return;
+    await _setAssignee(choice.person);
+  }
+
+  Future<void> _setAssignee(JiraUser? person, {bool offerUndo = true}) async {
+    final previous = _issue.assignee;
+    final target = person ?? JiraUser.unassigned;
+    if (target.accountId == previous.accountId || _assigning) return;
+    setState(() => _assigning = true);
+    try {
+      final updated = await widget.service.assignIssue(_issue, person);
+      if (!mounted) return;
+      setState(() => _issue = updated);
+      _say(
+        person == null ? 'Unassigned' : 'Assigned to ${person.displayName}',
+        action: offerUndo
+            ? SnackBarAction(
+                label: 'Undo',
+                onPressed: () {
+                  if (mounted) {
+                    _setAssignee(
+                      previous.accountId.isEmpty ? null : previous,
+                      offerUndo: false,
+                    );
+                  }
+                },
+              )
+            : null,
+      );
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _assigning = false);
+    }
+  }
+
   Future<void> _addComment() async {
     final text = _commentController.text;
     if (text.trim().isEmpty) return;
@@ -415,6 +461,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 _PersonRow(
                   label: 'Assignee',
                   user: _issue.assignee,
+                  onTap: _assigning ? null : _chooseAssignee,
                 ),
                 const SizedBox(height: 8),
                 _PersonRow(
@@ -942,28 +989,45 @@ class _Section extends StatelessWidget {
 }
 
 class _PersonRow extends StatelessWidget {
-  const _PersonRow({required this.label, required this.user});
+  const _PersonRow({required this.label, required this.user, this.onTap});
 
   final String label;
   final JiraUser user;
 
+  /// Set where the person can be changed.
+  final VoidCallback? onTap;
+
   @override
   Widget build(BuildContext context) {
-    return Row(
+    final scheme = Theme.of(context).colorScheme;
+    final row = Row(
       children: [
         SizedBox(
           width: MediaQuery.textScalerOf(context).scale(80),
           child: Text(
             label,
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
+            style: TextStyle(color: scheme.onSurfaceVariant),
           ),
         ),
         AssigneeAvatar(user: user, radius: 14),
         const SizedBox(width: 8),
         Expanded(child: Text(user.displayName)),
+        if (onTap != null)
+          Icon(Icons.edit_outlined, size: 20, color: scheme.onSurfaceVariant),
       ],
+    );
+    if (onTap == null) return row;
+    return Semantics(
+      button: true,
+      hint: 'Change $label',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(8),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Align(alignment: Alignment.centerLeft, child: row),
+        ),
+      ),
     );
   }
 }

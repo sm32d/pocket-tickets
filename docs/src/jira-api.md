@@ -16,6 +16,8 @@ your permissions.
 | `GET /issue/{key}?fields=*all&expand=names,schema,renderedFields` | One ticket, including custom fields and linked issues (`issuelinks`) |
 | `GET /issue/{key}/transitions` | Available status moves (`expand=transitions.fields` for required fields) |
 | `POST /issue/{key}/transitions` | Changing status, with a resolution if required. Also ticking a subtask: the subtask moves to a done status, or to To Do when unticked |
+| `GET /user/assignable/search` | People a ticket can be assigned to (`issueKey`, `query`) |
+| `PUT /issue/{key}/assignee` | Changing the assignee; `accountId` null unassigns |
 | `POST /issue/{key}/comment` | Adding a comment as ADF |
 | `GET /user/viewissue/search` | People to mention |
 | `GET /attachment/content/{id}?redirect=false` | Downloading a file |

@@ -50,6 +50,14 @@ Tap the status and choose where to move the ticket.
   **Open in Jira**.
 - **Undo** appears when the workflow allows a direct move back.
 
+### Change assignee
+
+Tap the assignee in **People** and choose who should have the ticket, or
+**Unassigned**. Search narrows the list to people Jira says can be assigned
+that ticket. **Undo** puts it back. If you do not have permission to assign
+tickets, Jira's message is shown and nothing changes. The reporter cannot be
+changed from the app.
+
 ### Comment
 
 Tap **Comment** to jump to the comment box. The newest comment is listed

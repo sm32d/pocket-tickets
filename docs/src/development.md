@@ -38,6 +38,7 @@ Lints come from `flutter_lints`, with `prefer_const_constructors` turned off.
 | `test/rich_body_test.dart` | Code blocks in rich text |
 | `test/rich_text_test.dart` | Bold, italics, headings, quotes, panels, rules, dates and expand titles |
 | `test/subtasks_test.dart` | Ticking subtasks on live Jira and in sample mode |
+| `test/assignee_test.dart` | Changing the assignee: requests, refusals, picker and undo |
 | `test/links_test.dart` | Linked issues: parsing and opening |
 | `test/field_tip_test.dart` | The one-time card offering to choose fields |
 | `test/attachments_test.dart` | Attachments |
