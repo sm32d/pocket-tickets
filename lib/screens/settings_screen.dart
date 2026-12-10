@@ -349,6 +349,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   context: context,
                   applicationName: 'Pocket Tickets',
                   applicationVersion: appVersion,
+                  applicationLegalese: 'Licensed under the GNU GPL v3.0.',
                 ),
               ),
             ],
