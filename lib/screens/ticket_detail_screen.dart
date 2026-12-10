@@ -402,9 +402,12 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Future<void> _addLabel() async {
-    final typed = await showDialog<String>(
+    final typed = await showModalBottomSheet<String>(
       context: context,
-      builder: (_) => _LabelDialog(
+      isScrollControlled: true,
+      useSafeArea: true,
+      showDragHandle: true,
+      builder: (_) => _LabelSheet(
         existing: _issue.labels,
         suggest: widget.service.searchLabels,
       ),
@@ -1218,26 +1221,30 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Asks for one label, suggesting ones that already exist in Jira. Jira
-/// labels cannot contain spaces.
-class _LabelDialog extends StatefulWidget {
-  const _LabelDialog({required this.existing, required this.suggest});
+/// Asks for one label, suggesting ones already used in Jira. Jira labels
+/// cannot contain spaces, so a typed space becomes a hyphen.
+class _LabelSheet extends StatefulWidget {
+  const _LabelSheet({required this.existing, required this.suggest});
 
   final List<String> existing;
   final Future<List<String>> Function(String typed) suggest;
 
   @override
-  State<_LabelDialog> createState() => _LabelDialogState();
+  State<_LabelSheet> createState() => _LabelSheetState();
 }
 
-class _LabelDialogState extends State<_LabelDialog> {
+class _LabelSheetState extends State<_LabelSheet> {
   final _controller = TextEditingController();
   Timer? _wait;
   List<String> _suggestions = [];
-  String? _problem;
+  bool _searching = false;
 
   /// Only the latest search may show its answer.
   int _round = 0;
+
+  String get _label => _controller.text.trim();
+  bool get _duplicate => widget.existing.contains(_label);
+  bool get _canAdd => _label.isNotEmpty && !_duplicate;
 
   @override
   void dispose() {
@@ -1247,84 +1254,140 @@ class _LabelDialogState extends State<_LabelDialog> {
   }
 
   void _typed(String text) {
-    if (_problem != null) setState(() => _problem = null);
     _wait?.cancel();
     final round = ++_round;
-    if (text.trim().isEmpty) {
-      setState(() => _suggestions = []);
+    final query = text.trim();
+    if (query.isEmpty) {
+      setState(() {
+        _suggestions = [];
+        _searching = false;
+      });
       return;
     }
+    setState(() => _searching = true);
     _wait = Timer(const Duration(milliseconds: 250), () async {
-      final found = await widget.suggest(text);
+      final found = await widget.suggest(query);
       if (!mounted || round != _round) return;
       setState(() {
         _suggestions = [
           for (final label in found)
             if (!widget.existing.contains(label)) label,
         ];
+        _searching = false;
       });
     });
   }
 
-  void _submit() {
-    final label = _controller.text.trim();
-    String? problem;
-    if (label.isEmpty) {
-      problem = 'Type a label.';
-    } else if (RegExp(r'\s').hasMatch(label)) {
-      problem = 'A label cannot contain spaces. Try ${label.replaceAll(
-        RegExp(r'\s+'),
-        '-',
-      )}.';
-    } else if (widget.existing.contains(label)) {
-      problem = 'This ticket already has that label.';
-    }
-    if (problem != null) {
-      setState(() => _problem = problem);
-      return;
-    }
-    Navigator.of(context).pop(label);
+  void _add() {
+    if (_canAdd) Navigator.of(context).pop(_label);
   }
 
   @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: const Text('Add label'),
-      scrollable: true,
-      content: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          TextField(
-            controller: _controller,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => _submit(),
-            onChanged: _typed,
-            decoration: InputDecoration(
-              labelText: 'Label',
-              errorText: _problem,
-              errorMaxLines: 3,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final quiet = theme.textTheme.bodyMedium?.copyWith(
+      color: scheme.onSurfaceVariant,
+    );
+    final keyboard = MediaQuery.viewInsetsOf(context).bottom;
+    final typed = _label.isNotEmpty;
+
+    return Padding(
+      // Keeps the button above the keyboard.
+      padding: EdgeInsets.only(bottom: keyboard),
+      child: FractionallySizedBox(
+        heightFactor: keyboard > 0 ? 1 : 0.7,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 12),
+              child: Semantics(
+                header: true,
+                child: Text('Add label', style: theme.textTheme.titleLarge),
+              ),
             ),
-          ),
-          for (final label in _suggestions)
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              minVerticalPadding: 12,
-              leading: const Icon(Icons.sell_outlined, size: 20),
-              title: Text(label),
-              onTap: () => Navigator.of(context).pop(label),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: TextField(
+                controller: _controller,
+                autofocus: true,
+                autocorrect: false,
+                enableSuggestions: false,
+                textInputAction: TextInputAction.done,
+                inputFormatters: [
+                  TextInputFormatter.withFunction(
+                    (before, after) => after.copyWith(
+                      text: after.text.replaceAll(RegExp(r'\s'), '-'),
+                    ),
+                  ),
+                ],
+                onChanged: _typed,
+                onSubmitted: (_) => _add(),
+                decoration: InputDecoration(
+                  labelText: 'Label',
+                  helperText: 'No spaces. A space becomes a hyphen.',
+                  errorText: _duplicate ? 'Already on this ticket.' : null,
+                  prefixIcon: const Icon(Icons.sell_outlined),
+                ),
+              ),
             ),
-        ],
-      ),
-      actions: [
-        TextButton(
-          onPressed: () => Navigator.of(context).pop(),
-          child: const Text('Cancel'),
+            if (_searching)
+              const LinearProgressIndicator(minHeight: 2)
+            else
+              const SizedBox(height: 2),
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.only(top: 8, bottom: 8),
+                children: [
+                  if (_suggestions.isNotEmpty) ...[
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 4),
+                      child: Text('Already used in Jira', style: quiet),
+                    ),
+                    for (final label in _suggestions)
+                      ListTile(
+                        minVerticalPadding: 12,
+                        leading: const Icon(Icons.sell_outlined),
+                        title: Text(label),
+                        onTap: () => Navigator.of(context).pop(label),
+                      ),
+                  ] else if (!typed)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Text(
+                        'Start typing to see labels already used in Jira.',
+                        style: quiet,
+                      ),
+                    )
+                  else if (!_searching && !_duplicate)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 8, 24, 0),
+                      child: Text(
+                        'No label like this yet. Adding it creates it.',
+                        style: quiet,
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: _canAdd ? _add : null,
+                  child: Text(
+                    typed ? 'Add “$_label”' : 'Add label',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
-        FilledButton(onPressed: _submit, child: const Text('Add')),
-      ],
+      ),
     );
   }
 }

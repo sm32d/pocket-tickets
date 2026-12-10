@@ -126,7 +126,7 @@ void main() {
     );
   });
 
-  testWidgets('a label can be added, then undone', (tester) async {
+  Future<JiraApiService> sample() async {
     final service = JiraApiService();
     await service.connect(
       siteUrl: '',
@@ -134,15 +134,26 @@ void main() {
       apiToken: '',
       useSampleData: true,
     );
-    await _open(tester, service);
+    return service;
+  }
 
+  final sheet = find.byType(BottomSheet);
+  final field = find.descendant(of: sheet, matching: find.byType(TextField));
+
+  Future<void> typeLabel(WidgetTester tester, String text) async {
     await tester.tap(find.text('Add label'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-        find.descendant(
-            of: find.byType(AlertDialog), matching: find.byType(TextField)),
-        'urgent');
-    await tester.tap(find.text('Add'));
+    await tester.enterText(field, text);
+    // Past the pause before suggestions are looked up.
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets('a label can be added, then undone', (tester) async {
+    await _open(tester, await sample());
+
+    await typeLabel(tester, 'urgent');
+    await tester.tap(find.text('Add “urgent”'));
     await tester.pumpAndSettle();
 
     expect(find.text('urgent'), findsOneWidget);
@@ -156,62 +167,61 @@ void main() {
 
   testWidgets('typing offers labels that already exist, and one can be picked',
       (tester) async {
-    final service = JiraApiService();
-    await service.connect(
-      siteUrl: '',
-      email: '',
-      apiToken: '',
-      useSampleData: true,
-    );
-    await _open(tester, service);
+    await _open(tester, await sample());
 
-    await tester.tap(find.text('Add label'));
-    await tester.pumpAndSettle();
-    await tester.enterText(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.byType(TextField),
-      ),
-      'por',
-    );
-    await tester.pump(const Duration(milliseconds: 400));
-    await tester.pumpAndSettle();
+    await typeLabel(tester, 'por');
+    expect(find.text('Already used in Jira'), findsOneWidget);
 
     // 'portal' is on another sample ticket.
-    await tester.tap(
-      find.descendant(
-        of: find.byType(AlertDialog),
-        matching: find.text('portal'),
-      ),
-    );
+    await tester.tap(find.descendant(of: sheet, matching: find.text('portal')));
     await tester.pumpAndSettle();
 
     expect(find.text('Added label portal'), findsOneWidget);
   });
 
-  testWidgets('a label with a space is refused, with a suggestion', (
-    tester,
-  ) async {
-    final service = JiraApiService();
-    await service.connect(
-      siteUrl: '',
-      email: '',
-      apiToken: '',
-      useSampleData: true,
+  testWidgets('a space becomes a hyphen as it is typed', (tester) async {
+    await _open(tester, await sample());
+
+    await typeLabel(tester, 'needs review');
+
+    expect(find.text('needs-review'), findsOneWidget);
+    await tester.tap(find.text('Add “needs-review”'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Added label needs-review'), findsOneWidget);
+  });
+
+  testWidgets('a label the ticket already has cannot be added again',
+      (tester) async {
+    await _open(tester, await sample());
+
+    await typeLabel(tester, issue.labels.first);
+
+    expect(find.text('Already on this ticket.'), findsOneWidget);
+    final button = tester.widget<FilledButton>(
+      find.descendant(of: sheet, matching: find.byType(FilledButton)),
     );
-    await _open(tester, service);
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('a new label says that adding it creates it', (tester) async {
+    await _open(tester, await sample());
 
     await tester.tap(find.text('Add label'));
     await tester.pumpAndSettle();
-    await tester.enterText(
-        find.descendant(
-            of: find.byType(AlertDialog), matching: find.byType(TextField)),
-        'needs review');
-    await tester.tap(find.text('Add'));
+    expect(
+      find.text('Start typing to see labels already used in Jira.'),
+      findsOneWidget,
+    );
+
+    await tester.enterText(field, 'zzzz');
+    await tester.pump(const Duration(milliseconds: 400));
     await tester.pumpAndSettle();
 
-    expect(find.textContaining('Try needs-review'), findsOneWidget);
-    expect(find.text('needs review'), findsOneWidget);
+    expect(
+      find.text('No label like this yet. Adding it creates it.'),
+      findsOneWidget,
+    );
   });
 
   testWidgets('a label can be removed, then undone', (tester) async {
