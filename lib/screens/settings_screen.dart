@@ -15,8 +15,7 @@ import 'onboarding_screen.dart';
 /// Must match `version` in pubspec.yaml; a test checks that it does.
 const appVersion = '0.1.0';
 
-const _guidePage =
-    'https://github.com/sm32d/pocket-tickets/blob/main/docs/src/user-guide.md';
+const _guidePage = 'https://ptix.sume.uk/guide/';
 const _tokenPage =
     'https://id.atlassian.com/manage-profile/security/api-tokens';
 
