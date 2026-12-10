@@ -26,6 +26,10 @@ your permissions.
 | `GET /attachment/content/{id}?redirect=false` | Downloading a file |
 | `GET /attachment/thumbnail/{id}?redirect=false` | Picture previews |
 
+A comment's author carries `accountType`. `app` marks an app or automation
+account, which the app shows more quietly and leaves out of assignee and
+mention suggestions. It comes with the comment, so there is no extra request.
+
 ## Queries the app builds
 
 My Tickets:

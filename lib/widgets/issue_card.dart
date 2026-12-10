@@ -361,14 +361,19 @@ class AssigneeAvatar extends StatelessWidget {
     return ExcludeSemantics(
       child: CircleAvatar(
         radius: radius,
-        backgroundColor: scheme.primaryContainer,
+        // An app account is not a person, so it is not the accent colour.
+        backgroundColor: user.isApp
+            ? scheme.surfaceContainerHighest
+            : scheme.primaryContainer,
         child: Text(
           user.initials,
           textScaler: TextScaler.noScaling,
           style: TextStyle(
             fontSize: radius * 0.75,
             fontWeight: FontWeight.w700,
-            color: scheme.onPrimaryContainer,
+            color: user.isApp
+                ? scheme.onSurfaceVariant
+                : scheme.onPrimaryContainer,
           ),
         ),
       ),

@@ -10,6 +10,11 @@ const _me = JiraUser(accountId: 'sample-me', displayName: 'Alex Kim');
 const _priya = JiraUser(accountId: 'sample-priya', displayName: 'Priya Nair');
 const _ahmad = JiraUser(accountId: 'sample-ahmad', displayName: 'Ahmad Tan');
 const _mei = JiraUser(accountId: 'sample-mei', displayName: 'Mei Chen');
+const _bot = JiraUser(
+  accountId: 'sample-automation',
+  displayName: 'Automation for Jira',
+  isApp: true,
+);
 
 DateTime _days(int offset) {
   final now = DateTime.now();
@@ -57,6 +62,16 @@ List<Issue> sampleIssues() {
           body:
               'Reproduced on Slow 3G. Session token expires at 30s, OTP SMS takes ~45s. Raising login-flow timeout to 120s and adding a loading state.',
           created: _days(-1),
+        ),
+        IssueComment(
+          id: 'c3',
+          author: _bot,
+          body: 'Rule: Branch created\n'
+              'Branch: feature/WEB-123-login-timeout\n'
+              'Moved from To Do to In Progress.\n'
+              'Build 482 passed and was deployed to staging.\n'
+              'No action needed.',
+          created: _days(0),
         ),
       ],
       subtasks: const [

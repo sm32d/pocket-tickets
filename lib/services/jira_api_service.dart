@@ -562,7 +562,7 @@ class JiraApiService {
             ticket.reporter,
             for (final comment in ticket.comments) comment.author,
           ])
-            if (user.accountId.isNotEmpty) user.accountId: user,
+            if (user.accountId.isNotEmpty && !user.isApp) user.accountId: user,
       };
       return people.values
           .where((user) => user.displayName.toLowerCase().contains(typed))
@@ -751,7 +751,7 @@ class JiraApiService {
             ticket.reporter,
             for (final comment in ticket.comments) comment.author,
           ])
-            if (user.accountId.isNotEmpty) user.accountId: user,
+            if (user.accountId.isNotEmpty && !user.isApp) user.accountId: user,
       };
       return people.values
           .where(

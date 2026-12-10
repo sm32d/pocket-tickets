@@ -85,6 +85,13 @@ Tap **Comment** to jump to the comment box. The button shrinks to an icon
 while you scroll down, so it does not cover what you are reading. The newest comment is listed
 first.
 
+Each comment is its own block, with who wrote it and how long ago ("3 days
+ago") above the text. Tap that line to see the exact date and time. Long
+comments fold after a few lines: tap **Show more** to read the rest and
+**Show less** to fold it again. Comments from apps and automation, such as
+Automation for Jira, are quieter and fold sooner, so they do not bury what
+people wrote.
+
 To mention someone, type `@`. People already on the ticket are suggested;
 keep typing to search for others who can see it. Only names you pick from the
 suggestions notify anyone.

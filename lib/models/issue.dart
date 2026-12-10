@@ -13,10 +13,15 @@ class JiraUser {
   final String displayName;
   final String? emailAddress;
 
+  /// An app or automation account, not a person. Jira says so in
+  /// `accountType`.
+  final bool isApp;
+
   const JiraUser({
     required this.accountId,
     required this.displayName,
     this.emailAddress,
+    this.isApp = false,
   });
 
   factory JiraUser.fromJson(Map<String, dynamic> json) {
@@ -24,6 +29,7 @@ class JiraUser {
       accountId: json['accountId'] as String? ?? '',
       displayName: json['displayName'] as String? ?? 'Unassigned',
       emailAddress: json['emailAddress'] as String?,
+      isApp: json['accountType'] == 'app',
     );
   }
 

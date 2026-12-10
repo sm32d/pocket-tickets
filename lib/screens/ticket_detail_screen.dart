@@ -9,6 +9,7 @@ import '../models/issue.dart';
 import '../services/device_files.dart';
 import '../services/field_prefs.dart';
 import '../services/jira_api_service.dart';
+import '../theme.dart' show groupGap, groupShape;
 import '../widgets/assignee_picker.dart';
 import '../widgets/attachments.dart';
 import '../widgets/error_view.dart';
@@ -803,86 +804,86 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             ),
         ];
       case 'Comments':
+        // One grouped list: the composer, then a block per comment. Where a
+        // comment ends is shape and spacing, not a line, and the blocks
+        // fold when long.
+        final blocks = _issue.comments.length + 1;
+        final newestFirst = _issue.comments.reversed.toList();
         return [
-          _Section(
-            title: 'Comments (${_issue.comments.length})',
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                TextField(
-                  key: _composer,
-                  focusNode: _composerFocus,
-                  controller: _commentController,
-                  minLines: 1,
-                  maxLines: 5,
-                  textCapitalization: TextCapitalization.sentences,
-                  // Keeps "Post comment" above the keyboard too.
-                  scrollPadding: const EdgeInsets.fromLTRB(20, 20, 20, 96),
-                  decoration: const InputDecoration(
-                    hintText: 'Add a comment, @ to mention',
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Align(
-                  alignment: Alignment.centerRight,
-                  child: ValueListenableBuilder<TextEditingValue>(
-                    valueListenable: _commentController,
-                    builder: (context, value, _) => FilledButton.icon(
-                      onPressed: _busy || value.text.trim().isEmpty
-                          ? null
-                          : _addComment,
-                      icon: _busy
-                          ? const SizedBox.square(
-                              dimension: 18,
-                              child: CircularProgressIndicator(strokeWidth: 2),
-                            )
-                          : const Icon(Icons.send_outlined),
-                      label: Text(_busy ? 'Posting' : 'Post comment'),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                if (_issue.comments.isEmpty) const Text('No comments yet.'),
-                for (final comment in _issue.comments.reversed)
-                  Padding(
-                    padding: const EdgeInsets.only(bottom: 16),
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        AssigneeAvatar(user: comment.author, radius: 16),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      comment.author.displayName,
-                                      style: const TextStyle(
-                                        fontWeight: FontWeight.w700,
-                                      ),
+                _CommentSegment(
+                  shape: groupShape(0, blocks),
+                  color: scheme.surfaceContainer,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Comments (${_issue.comments.length})',
+                        style: Theme.of(context)
+                            .textTheme
+                            .titleSmall
+                            ?.copyWith(color: scheme.primary),
+                      ),
+                      const SizedBox(height: 8),
+                      TextField(
+                        key: _composer,
+                        focusNode: _composerFocus,
+                        controller: _commentController,
+                        minLines: 1,
+                        maxLines: 5,
+                        textCapitalization: TextCapitalization.sentences,
+                        // Keeps "Post comment" above the keyboard too.
+                        scrollPadding:
+                            const EdgeInsets.fromLTRB(20, 20, 20, 96),
+                        decoration: const InputDecoration(
+                          hintText: 'Add a comment, @ to mention',
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      Align(
+                        alignment: Alignment.centerRight,
+                        child: ValueListenableBuilder<TextEditingValue>(
+                          valueListenable: _commentController,
+                          builder: (context, value, _) => FilledButton.icon(
+                            onPressed: _busy || value.text.trim().isEmpty
+                                ? null
+                                : _addComment,
+                            icon: _busy
+                                ? const SizedBox.square(
+                                    dimension: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
                                     ),
-                                  ),
-                                  Text(
-                                    DateFormat('d MMM, HH:mm')
-                                        .format(comment.created.toLocal()),
-                                    style: TextStyle(
-                                      fontSize: 12,
-                                      color: scheme.onSurfaceVariant,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                              const SizedBox(height: 4),
-                              _body(comment.body, height: 1.45),
-                            ],
+                                  )
+                                : const Icon(Icons.send_outlined),
+                            label: Text(_busy ? 'Posting' : 'Post comment'),
                           ),
                         ),
+                      ),
+                      if (newestFirst.isEmpty) ...[
+                        const SizedBox(height: 16),
+                        const Text('No comments yet.'),
                       ],
-                    ),
+                    ],
                   ),
+                ),
+                for (var i = 0; i < newestFirst.length; i++) ...[
+                  const SizedBox(height: groupGap),
+                  _CommentBlock(
+                    // Keeps a folded or unfolded block as it was when a new
+                    // comment is added above it.
+                    key: ValueKey(
+                      '${newestFirst[i].id}|${newestFirst[i].created}',
+                    ),
+                    comment: newestFirst[i],
+                    shape: groupShape(i + 1, blocks),
+                    body: (text, height) => _body(text, height: height),
+                  ),
+                ],
               ],
             ),
           ),
@@ -1259,6 +1260,213 @@ class _InlineSection extends StatelessWidget {
       margin: const EdgeInsets.only(bottom: 12),
       color: theme.colorScheme.surfaceContainer,
       child: line,
+    );
+  }
+}
+
+/// How long ago a comment was made, for its header. Tapping the header shows
+/// the exact time, so nothing is lost by saying "3 days ago".
+String commentAge(DateTime created, DateTime now) {
+  final gap = now.difference(created);
+  if (gap.inMinutes < 1) return 'just now';
+  if (gap.inMinutes < 60) return '${gap.inMinutes} min ago';
+  if (gap.inHours < 24) {
+    return gap.inHours == 1 ? '1 hour ago' : '${gap.inHours} hours ago';
+  }
+  if (gap.inDays < 7) {
+    return gap.inDays == 1 ? '1 day ago' : '${gap.inDays} days ago';
+  }
+  return DateFormat(created.year == now.year ? 'd MMM' : 'd MMM yyyy')
+      .format(created);
+}
+
+/// A rough count of the lines [text] takes on a phone, to decide whether a
+/// comment is long enough to fold.
+int _lineEstimate(String text) => [
+      for (final line in text.split('\n'))
+        (line.length / 40).ceil().clamp(1, 999),
+    ].fold(0, (a, b) => a + b);
+
+/// One block of the comments list: a tonal surface with a grouped-list
+/// shape.
+class _CommentSegment extends StatelessWidget {
+  const _CommentSegment({
+    required this.shape,
+    required this.color,
+    required this.child,
+  });
+
+  final BorderRadius shape;
+  final Color color;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      shape: RoundedRectangleBorder(borderRadius: shape),
+      clipBehavior: Clip.antiAlias,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// One comment. Its header (who, and how long ago) runs the full width, so
+/// the text under it does too. Long comments fold, and those from app
+/// accounts, which are mostly notifications, are quieter and fold sooner.
+class _CommentBlock extends StatefulWidget {
+  const _CommentBlock({
+    super.key,
+    required this.comment,
+    required this.shape,
+    required this.body,
+  });
+
+  final IssueComment comment;
+  final BorderRadius shape;
+  final Widget Function(String text, double height) body;
+
+  @override
+  State<_CommentBlock> createState() => _CommentBlockState();
+}
+
+class _CommentBlockState extends State<_CommentBlock> {
+  static const _lineHeight = 1.45;
+
+  bool _open = false;
+  bool _exact = false;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final comment = widget.comment;
+    final app = comment.author.isApp;
+    final limit = app ? 3 : 6;
+    final fontSize = theme.textTheme.bodyMedium?.fontSize ?? 14;
+    final foldHeight =
+        limit * MediaQuery.textScalerOf(context).scale(fontSize) * _lineHeight;
+    final long = _lineEstimate(comment.body) > limit + 1;
+    final created = comment.created.toLocal();
+    final time = _exact
+        ? DateFormat('d MMM yyyy, HH:mm').format(created)
+        : commentAge(created, DateTime.now());
+    final body = widget.body(comment.body, _lineHeight);
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+
+    return _CommentSegment(
+      shape: widget.shape,
+      color: app ? scheme.surfaceContainerLow : scheme.surfaceContainer,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Semantics(
+            button: true,
+            hint: _exact ? 'Show how long ago' : 'Show exact time',
+            child: InkWell(
+              borderRadius: BorderRadius.circular(8),
+              onTap: () => setState(() => _exact = !_exact),
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
+                child: Row(
+                  children: [
+                    AssigneeAvatar(
+                      user: comment.author,
+                      radius: app ? 12 : 14,
+                    ),
+                    const SizedBox(width: 10),
+                    // One text, so with large type it wraps instead of
+                    // running off the edge.
+                    Expanded(
+                      child: Text.rich(
+                        TextSpan(
+                          children: [
+                            TextSpan(
+                              text: comment.author.displayName,
+                              style: TextStyle(
+                                fontWeight:
+                                    app ? FontWeight.w600 : FontWeight.w700,
+                                color: app ? scheme.onSurfaceVariant : null,
+                              ),
+                            ),
+                            TextSpan(
+                              text: ' · $time',
+                              style: TextStyle(
+                                fontSize: 12,
+                                color: scheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ],
+                        ),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (!long)
+            body
+          else ...[
+            AnimatedSize(
+              duration: reduceMotion
+                  ? Duration.zero
+                  : const Duration(milliseconds: 320),
+              // A little overshoot, then settle.
+              curve: const Cubic(0.34, 1.25, 0.64, 1),
+              alignment: Alignment.topCenter,
+              child: _open
+                  ? SizedBox(width: double.infinity, child: body)
+                  : _Folded(height: foldHeight, child: body),
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: () => setState(() => _open = !_open),
+                child: Text(_open ? 'Show less' : 'Show more'),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+/// [child] cut off at [height], fading out at the cut.
+class _Folded extends StatelessWidget {
+  const _Folded({required this.height, required this.child});
+
+  final double height;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return ShaderMask(
+      blendMode: BlendMode.dstIn,
+      shaderCallback: (rect) => LinearGradient(
+        begin: Alignment.topCenter,
+        end: Alignment.bottomCenter,
+        colors: const [Colors.white, Colors.white, Colors.transparent],
+        stops: [0, (1 - 28 / rect.height).clamp(0.0, 1.0), 1],
+      ).createShader(rect),
+      child: ClipRect(
+        child: SizedBox(
+          width: double.infinity,
+          height: height,
+          child: OverflowBox(
+            alignment: Alignment.topLeft,
+            minHeight: 0,
+            maxHeight: double.infinity,
+            child: child,
+          ),
+        ),
+      ),
     );
   }
 }
