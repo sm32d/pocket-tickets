@@ -1,5 +1,8 @@
 name: jira_mobile
-description: "Third-party Jira Cloud client for mobile — Jira Cloud REST API via email + API token. Mock-first, live-ready."
+description: "A free, open source, third-party Android client for Jira Cloud."
+homepage: https://ptix.sume.uk
+repository: https://github.com/sm32d/pocket-tickets
+issue_tracker: https://github.com/sm32d/pocket-tickets/issues
 publish_to: 'none'
 version: 0.3.0+3
 
