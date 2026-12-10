@@ -111,24 +111,60 @@ class _SettingsScreenState extends State<SettingsScreen> {
   Future<void> _signOut() async {
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text(
-          'This deletes your API token from this device, along with unposted '
-          'comments, recent searches, custom field choices and opened files.\n\n'
-          'To sign in again you will need your site URL, email and token.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(context).pop(false),
-            child: const Text('Cancel'),
+      builder: (context) {
+        final theme = Theme.of(context);
+        final scheme = theme.colorScheme;
+        Widget gone(IconData icon, String text) => Padding(
+              padding: const EdgeInsets.symmetric(vertical: 6),
+              child: Row(
+                children: [
+                  Icon(icon, size: 20, color: scheme.onSurfaceVariant),
+                  const SizedBox(width: 16),
+                  Expanded(child: Text(text)),
+                ],
+              ),
+            );
+        return AlertDialog(
+          icon: const Icon(Icons.logout),
+          title: const Text('Sign out?'),
+          scrollable: true,
+          content: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Removed from this phone:',
+                style: theme.textTheme.bodyLarge,
+              ),
+              const SizedBox(height: 8),
+              gone(Icons.key_outlined, 'Your API token'),
+              gone(Icons.history, 'Recent searches and unposted comments'),
+              gone(Icons.tune, 'Field choices and opened files'),
+              const SizedBox(height: 16),
+              Text(
+                'Signing in again needs your site URL, email and token. '
+                'The token stays valid in Jira until you revoke it.',
+                style: theme.textTheme.bodyMedium
+                    ?.copyWith(color: scheme.onSurfaceVariant),
+              ),
+            ],
           ),
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(true),
-            child: const Text('Sign out'),
-          ),
-        ],
-      ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(false),
+              child: const Text('Cancel'),
+            ),
+            // Destructive, so it takes the error colours.
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: scheme.error,
+                foregroundColor: scheme.onError,
+              ),
+              onPressed: () => Navigator.of(context).pop(true),
+              child: const Text('Sign out'),
+            ),
+          ],
+        );
+      },
     );
     if (confirmed == true) await _leave();
   }
