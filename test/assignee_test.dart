@@ -134,7 +134,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(first.assignee.displayName), findsWidgets);
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
     await tester.pumpAndSettle();
     expect(find.text('Assignee'), findsWidgets);
     await tester.tap(find.text('Mei Chen').last);
@@ -167,7 +167,7 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    await tester.tap(find.byIcon(Icons.edit_outlined));
+    await tester.tap(find.byIcon(Icons.edit_outlined).first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Unassigned'));
     await tester.pumpAndSettle();

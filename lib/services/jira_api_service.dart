@@ -6,6 +6,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
+import 'package:intl/intl.dart';
 
 import '../data/sample_issues.dart';
 import '../models/issue.dart';
@@ -591,6 +592,30 @@ class JiraApiService {
             user['active'] != false)
           JiraUser.fromJson(user),
     ].take(8).toList();
+  }
+
+  /// Set the due date, or clear it with null, with
+  /// PUT /rest/api/3/issue/{key}. Jira takes a plain date, `yyyy-MM-dd`.
+  Future<Issue> setDueDate(Issue issue, DateTime? date) async {
+    if (_connection == null) return issue;
+    final day = date == null ? null : DateTime(date.year, date.month, date.day);
+    final updated = issue.copyWith(dueDate: day, clearDueDate: day == null);
+    if (isMock) {
+      _replaceMockIssue(updated);
+      return updated;
+    }
+    final response = await _put(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}',
+      {
+        'fields': {
+          'duedate': day == null ? null : DateFormat('yyyy-MM-dd').format(day),
+        },
+      },
+    );
+    _check(response);
+    return updated;
   }
 
   /// Add or remove one label, with PUT /rest/api/3/issue/{key} and an

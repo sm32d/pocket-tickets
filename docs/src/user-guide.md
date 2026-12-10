@@ -64,6 +64,11 @@ Tap the priority and choose a new one. Only the priorities Jira allows for that
 ticket are listed. **Undo** puts it back. If Jira does not let you edit the
 priority of a ticket, the app says so.
 
+### Change the due date
+
+**Due date** is always shown. Tap it to pick a date, which can be in the past,
+or tap the cross to clear it. **Undo** puts it back.
+
 ### Add or remove labels
 
 **Labels** is always shown. Tap **Add label** and type one (labels cannot

@@ -53,6 +53,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _assigning = false;
   bool _changingPriority = false;
   bool _changingLabel = false;
+  bool _changingDue = false;
 
   /// Not yet offered the choice of fields. Off until preferences are read,
   /// so the card never flashes up.
@@ -354,6 +355,50 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  Future<void> _chooseDueDate() async {
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final current = _issue.dueDate;
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: current ?? today,
+      // Past dates are allowed: a ticket can be overdue.
+      firstDate: DateTime(2000),
+      lastDate: DateTime(2100),
+      helpText: 'Due date',
+    );
+    if (picked == null || !mounted) return;
+    await _setDue(picked);
+  }
+
+  Future<void> _setDue(DateTime? date, {bool offerUndo = true}) async {
+    if (_changingDue) return;
+    final previous = _issue.dueDate;
+    setState(() => _changingDue = true);
+    try {
+      final updated = await widget.service.setDueDate(_issue, date);
+      if (!mounted) return;
+      setState(() => _issue = updated);
+      _say(
+        date == null
+            ? 'Due date cleared'
+            : 'Due ${DateFormat('d MMM yyyy').format(date)}',
+        action: offerUndo
+            ? SnackBarAction(
+                label: 'Undo',
+                onPressed: () {
+                  if (mounted) _setDue(previous, offerUndo: false);
+                },
+              )
+            : null,
+      );
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _changingDue = false);
+    }
+  }
+
   Future<void> _addLabel() async {
     final typed = await showDialog<String>(
       context: context,
@@ -597,13 +642,55 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         ];
       case 'Due date':
         return [
-          if (_issue.dueDate != null)
-            _Section(
-              title: 'Due date',
-              child: Text(
-                DateFormat('EEEE, d MMMM yyyy').format(_issue.dueDate!),
-              ),
+          // Always shown, so a ticket without a due date can be given one.
+          _Section(
+            title: 'Due date',
+            child: Row(
+              children: [
+                Expanded(
+                  child: Semantics(
+                    button: true,
+                    hint: 'Change due date',
+                    child: InkWell(
+                      onTap: _changingDue ? null : _chooseDueDate,
+                      borderRadius: BorderRadius.circular(8),
+                      child: ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 48),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                _issue.dueDate == null
+                                    ? 'No due date'
+                                    : DateFormat('EEEE, d MMMM yyyy')
+                                        .format(_issue.dueDate!),
+                                style: _issue.dueDate == null
+                                    ? TextStyle(color: scheme.onSurfaceVariant)
+                                    : null,
+                              ),
+                            ),
+                            Icon(
+                              _issue.dueDate == null
+                                  ? Icons.add
+                                  : Icons.edit_outlined,
+                              size: 20,
+                              color: scheme.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                if (_issue.dueDate != null)
+                  IconButton(
+                    tooltip: 'Clear due date',
+                    icon: const Icon(Icons.close),
+                    onPressed: _changingDue ? null : () => _setDue(null),
+                  ),
+              ],
             ),
+          ),
         ];
       case 'Labels':
         return [

@@ -443,6 +443,8 @@ class Issue {
     String? priority,
     JiraUser? assignee,
     List<String>? labels,
+    DateTime? dueDate,
+    bool clearDueDate = false,
     List<IssueComment>? comments,
     List<Subtask>? subtasks,
   }) {
@@ -458,7 +460,7 @@ class Issue {
       projectKey: projectKey,
       assignee: assignee ?? this.assignee,
       reporter: reporter,
-      dueDate: dueDate,
+      dueDate: clearDueDate ? null : dueDate ?? this.dueDate,
       created: created,
       updated: updated,
       labels: labels ?? this.labels,

@@ -19,7 +19,7 @@ your permissions.
 | `GET /user/assignable/search` | People a ticket can be assigned to (`issueKey`, `query`) |
 | `PUT /issue/{key}/assignee` | Changing the assignee; `accountId` null unassigns |
 | `GET /issue/{key}/editmeta` | The priorities a ticket allows (`fields.priority.allowedValues`) |
-| `PUT /issue/{key}` | Changing priority (`fields.priority.id`) and adding or removing one label (`update.labels`) |
+| `PUT /issue/{key}` | Changing priority (`fields.priority.id`) and due date (`fields.duedate`, `yyyy-MM-dd` or null), and adding or removing one label (`update.labels`) |
 | `POST /issue/{key}/comment` | Adding a comment as ADF |
 | `GET /user/viewissue/search` | People to mention |
 | `GET /attachment/content/{id}?redirect=false` | Downloading a file |
