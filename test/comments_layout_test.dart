@@ -165,4 +165,19 @@ void main() {
 
     expect(find.text('Expand all'), findsNothing);
   });
+
+  testWidgets('Show more lines up with the comment text above it', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    final text = tester.getTopLeft(find.textContaining('Rule: Branch created'));
+    final button = tester.getTopLeft(find.text('Show more'));
+    expect(button.dx, closeTo(text.dx, 1));
+    // Still a full-size target.
+    expect(
+      tester.getSize(find.widgetWithText(TextButton, 'Show more')).height,
+      greaterThanOrEqualTo(48),
+    );
+  });
 }

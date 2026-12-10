@@ -1491,6 +1491,13 @@ class _CommentBlockState extends State<_CommentBlock> {
               alignment: Alignment.centerLeft,
               child: TextButton(
                 onPressed: widget.onToggle,
+                // No side padding, so the word lines up with the text above
+                // it. The height stays 48 dp to tap.
+                style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: const Size(48, 48),
+                  alignment: Alignment.centerLeft,
+                ),
                 child: Text(open ? 'Show less' : 'Show more'),
               ),
             ),
