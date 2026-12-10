@@ -242,26 +242,6 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Issue type, as plain text. It cannot be tapped, so unlike the status and
-/// priority chips it has no outline or fill to suggest that it can.
-class TypeBadge extends StatelessWidget {
-  const TypeBadge({super.key, required this.type});
-
-  final String type;
-
-  @override
-  Widget build(BuildContext context) {
-    return Text(
-      type,
-      style: TextStyle(
-        fontSize: 12,
-        fontWeight: FontWeight.w600,
-        color: Theme.of(context).colorScheme.onSurfaceVariant,
-      ),
-    );
-  }
-}
-
 /// A priority name with an arrow for high or low.
 class PriorityChip extends StatelessWidget {
   const PriorityChip({super.key, required this.priority, this.onTap});

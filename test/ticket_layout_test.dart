@@ -3,7 +3,6 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jira_mobile/screens/ticket_detail_screen.dart';
 import 'package:jira_mobile/services/jira_api_service.dart';
-import 'package:jira_mobile/widgets/issue_card.dart';
 
 Future<void> _open(WidgetTester tester) async {
   tester.view.physicalSize = const Size(800, 1600);
@@ -88,17 +87,15 @@ void main() {
     expect(find.byTooltip('Change priority'), findsOneWidget);
   });
 
-  testWidgets('the type is plain text; priority is a chip like the status', (
+  testWidgets('the type sits with the dates, not between the chips', (
     tester,
   ) async {
     await _open(tester);
 
+    final facts = tester.widget<Text>(find.textContaining('Created'));
     expect(
-      find.descendant(
-        of: find.byType(TypeBadge),
-        matching: find.byType(DecoratedBox),
-      ),
-      findsNothing,
+      facts.data,
+      matches(RegExp(r'^\S.* · Created .* · Updated ')),
     );
     expect(find.byTooltip('Change priority'), findsOneWidget);
     expect(find.byTooltip('Change status'), findsOneWidget);

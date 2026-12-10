@@ -1183,7 +1183,6 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _statusControl(context),
-                    TypeBadge(type: _issue.issueType),
                     PriorityChip(
                       priority: _issue.priority,
                       // Always set, or the chip turns to plain text while the
@@ -1197,8 +1196,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   ],
                 ),
                 const SizedBox(height: 10),
+                // Facts about the ticket, apart from the chips above, which
+                // are its state. One flowing line, so it wraps by itself.
                 Text(
-                  'Created ${_dateTime(_issue.created)}\n'
+                  '${_issue.issueType} · '
+                  'Created ${_dateTime(_issue.created)} · '
                   'Updated ${_dateTime(_issue.updated)}',
                   style: TextStyle(
                     fontSize: 12,
