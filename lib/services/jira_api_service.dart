@@ -103,6 +103,14 @@ class Transition {
   bool get closes => category == 'done';
 }
 
+/// A priority a ticket can be given.
+class PriorityChoice {
+  const PriorityChoice(this.id, this.name);
+
+  final String id;
+  final String name;
+}
+
 /// One page of tickets. [more] fetches the next, and is null on the last.
 class IssuePage extends UnmodifiableListView<Issue> {
   IssuePage(super.source, {this.more});
@@ -583,6 +591,91 @@ class JiraApiService {
             user['active'] != false)
           JiraUser.fromJson(user),
     ].take(8).toList();
+  }
+
+  /// Add or remove one label, with PUT /rest/api/3/issue/{key} and an
+  /// `update` operation, so labels others changed meanwhile are kept.
+  Future<Issue> changeLabel(
+    Issue issue,
+    String label, {
+    required bool add,
+  }) async {
+    if (_connection == null) return issue;
+    final labels = [
+      for (final existing in issue.labels)
+        if (existing != label) existing,
+      if (add) label,
+    ];
+    final updated = issue.copyWith(labels: labels);
+    if (isMock) {
+      _replaceMockIssue(updated);
+      return updated;
+    }
+    final response = await _put(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}',
+      {
+        'update': {
+          'labels': [
+            {add ? 'add' : 'remove': label},
+          ],
+        },
+      },
+    );
+    _check(response);
+    return updated;
+  }
+
+  /// The priorities this ticket allows, from
+  /// GET /rest/api/3/issue/{key}/editmeta. Empty where the priority is not
+  /// on the ticket's edit screen, so it cannot be changed from here.
+  Future<List<PriorityChoice>> fetchPriorities(Issue issue) async {
+    if (_connection == null) return [];
+    if (isMock) {
+      return [
+        for (final name in const ['Highest', 'High', 'Medium', 'Low', 'Lowest'])
+          PriorityChoice(name, name),
+      ];
+    }
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}/editmeta',
+    );
+    _check(response);
+    final fields = _decode(response)['fields'];
+    final priority = fields is Map ? fields['priority'] : null;
+    final allowed = priority is Map ? priority['allowedValues'] : null;
+    return [
+      if (allowed is List)
+        for (final value in allowed.whereType<Map<String, dynamic>>())
+          if (value['id'] != null && value['name'] != null)
+            PriorityChoice('${value['id']}', '${value['name']}'),
+    ];
+  }
+
+  /// Give the ticket [choice] as its priority, with
+  /// PUT /rest/api/3/issue/{key}.
+  Future<Issue> setPriority(Issue issue, PriorityChoice choice) async {
+    if (_connection == null) return issue;
+    final updated = issue.copyWith(priority: choice.name);
+    if (isMock) {
+      _replaceMockIssue(updated);
+      return updated;
+    }
+    final response = await _put(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/issue/${issue.key}',
+      {
+        'fields': {
+          'priority': {'id': choice.id},
+        },
+      },
+    );
+    _check(response);
+    return updated;
   }
 
   /// People this ticket can be assigned to, from

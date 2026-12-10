@@ -58,6 +58,18 @@ that ticket. **Undo** puts it back. If you do not have permission to assign
 tickets, Jira's message is shown and nothing changes. The reporter cannot be
 changed from the app.
 
+### Change priority
+
+Tap the priority and choose a new one. Only the priorities Jira allows for that
+ticket are listed. **Undo** puts it back. If Jira does not let you edit the
+priority of a ticket, the app says so.
+
+### Add or remove labels
+
+**Labels** is always shown. Tap **Add label** and type one (labels cannot
+contain spaces), or tap the cross on a label to remove it. **Undo** reverses
+either.
+
 ### Comment
 
 Tap **Comment** to jump to the comment box. The newest comment is listed

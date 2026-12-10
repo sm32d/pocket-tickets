@@ -6,7 +6,7 @@ Flutter. It is not affiliated with or endorsed by Atlassian.
 It is for four jobs:
 
 - see the tickets assigned to you, and which are overdue;
-- change a ticket's status or assignee and comment on it;
+- change a ticket's status, assignee, priority or labels and comment on it;
 - read a ticket in full, including its custom fields;
 - find any ticket by key, words, label or JQL.
 

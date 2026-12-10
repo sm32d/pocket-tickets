@@ -51,6 +51,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   final _togglingSubtasks = <String>{};
   bool _openingLink = false;
   bool _assigning = false;
+  bool _changingPriority = false;
+  bool _changingLabel = false;
 
   /// Not yet offered the choice of fields. Off until preferences are read,
   /// so the card never flashes up.
@@ -352,6 +354,127 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  Future<void> _addLabel() async {
+    final typed = await showDialog<String>(
+      context: context,
+      builder: (_) => _LabelDialog(existing: _issue.labels),
+    );
+    if (typed == null || !mounted) return;
+    await _changeLabel(typed, add: true);
+  }
+
+  Future<void> _removeLabel(String label) => _changeLabel(label, add: false);
+
+  Future<void> _changeLabel(
+    String label, {
+    required bool add,
+    bool offerUndo = true,
+  }) async {
+    if (_changingLabel) return;
+    setState(() => _changingLabel = true);
+    try {
+      final updated = await widget.service.changeLabel(
+        _issue,
+        label,
+        add: add,
+      );
+      if (!mounted) return;
+      setState(() => _issue = updated);
+      _say(
+        add ? 'Added label $label' : 'Removed label $label',
+        action: offerUndo
+            ? SnackBarAction(
+                label: 'Undo',
+                onPressed: () {
+                  if (!mounted) return;
+                  // The guard above has cleared by the time Undo is tapped.
+                  _changeLabel(label, add: !add, offerUndo: false);
+                },
+              )
+            : null,
+      );
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _changingLabel = false);
+    }
+  }
+
+  /// Asks Jira which priorities this ticket allows, then offers them.
+  Future<void> _choosePriority() async {
+    setState(() => _changingPriority = true);
+    try {
+      final choices = await widget.service.fetchPriorities(_issue);
+      if (!mounted) return;
+      if (choices.isEmpty) {
+        _say('Jira does not let you change the priority of this ticket.');
+        return;
+      }
+      final choice = await showModalBottomSheet<PriorityChoice>(
+        context: context,
+        useSafeArea: true,
+        showDragHandle: true,
+        builder: (context) => ListView(
+          shrinkWrap: true,
+          children: [
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
+              child: Semantics(
+                header: true,
+                child: Text(
+                  'Priority',
+                  style: Theme.of(context).textTheme.titleLarge,
+                ),
+              ),
+            ),
+            for (final option in choices)
+              ListTile(
+                minVerticalPadding: 12,
+                title: Text(option.name),
+                selected: option.name == _issue.priority,
+                trailing: option.name == _issue.priority
+                    ? Icon(
+                        Icons.check,
+                        color: Theme.of(context).colorScheme.primary,
+                        semanticLabel: 'Current',
+                      )
+                    : null,
+                onTap: () => Navigator.of(context).pop(option),
+              ),
+            const SizedBox(height: 16),
+          ],
+        ),
+      );
+      if (choice == null || !mounted || choice.name == _issue.priority) return;
+      final previous =
+          choices.where((option) => option.name == _issue.priority).firstOrNull;
+      final updated = await widget.service.setPriority(_issue, choice);
+      if (!mounted) return;
+      setState(() => _issue = updated);
+      _say(
+        'Priority set to ${choice.name}',
+        action: previous == null
+            ? null
+            : SnackBarAction(
+                label: 'Undo',
+                onPressed: () async {
+                  try {
+                    final back =
+                        await widget.service.setPriority(_issue, previous);
+                    if (mounted) setState(() => _issue = back);
+                  } on JiraApiException catch (e) {
+                    if (mounted) _say(e.message);
+                  }
+                },
+              ),
+      );
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _changingPriority = false);
+    }
+  }
+
   Future<void> _addComment() async {
     final text = _commentController.text;
     if (text.trim().isEmpty) return;
@@ -484,15 +607,27 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         ];
       case 'Labels':
         return [
-          if (_issue.labels.isNotEmpty)
-            _Section(
-              title: 'Labels',
-              child: Wrap(
-                spacing: 8,
-                children:
-                    _issue.labels.map((l) => Chip(label: Text(l))).toList(),
-              ),
+          // Always shown, so a ticket without labels can be given one.
+          _Section(
+            title: 'Labels',
+            child: Wrap(
+              spacing: 8,
+              children: [
+                for (final label in _issue.labels)
+                  InputChip(
+                    label: Text(label),
+                    deleteButtonTooltipMessage: 'Remove label $label',
+                    onDeleted:
+                        _changingLabel ? null : () => _removeLabel(label),
+                  ),
+                TextButton.icon(
+                  icon: const Icon(Icons.add, size: 18),
+                  label: const Text('Add label'),
+                  onPressed: _changingLabel ? null : _addLabel,
+                ),
+              ],
             ),
+          ),
         ];
       case 'Description':
         return [
@@ -914,7 +1049,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 children: [
                   _statusControl(context),
                   TypeBadge(type: _issue.issueType),
-                  PriorityChip(priority: _issue.priority),
+                  PriorityChip(
+                    priority: _issue.priority,
+                    onTap: _changingPriority ? null : _choosePriority,
+                  ),
                   // Left out when empty, to avoid a double gap.
                   if (_issue.dueDate != null) DueChip(issue: _issue),
                   // Not in the app bar: it squeezed the key.
@@ -984,6 +1122,75 @@ class _Section extends StatelessWidget {
           ),
         ),
       ),
+    );
+  }
+}
+
+/// Asks for one label. Jira labels cannot contain spaces.
+class _LabelDialog extends StatefulWidget {
+  const _LabelDialog({required this.existing});
+
+  final List<String> existing;
+
+  @override
+  State<_LabelDialog> createState() => _LabelDialogState();
+}
+
+class _LabelDialogState extends State<_LabelDialog> {
+  final _controller = TextEditingController();
+  String? _problem;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _submit() {
+    final label = _controller.text.trim();
+    String? problem;
+    if (label.isEmpty) {
+      problem = 'Type a label.';
+    } else if (RegExp(r'\s').hasMatch(label)) {
+      problem = 'A label cannot contain spaces. Try ${label.replaceAll(
+        RegExp(r'\s+'),
+        '-',
+      )}.';
+    } else if (widget.existing.contains(label)) {
+      problem = 'This ticket already has that label.';
+    }
+    if (problem != null) {
+      setState(() => _problem = problem);
+      return;
+    }
+    Navigator.of(context).pop(label);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Add label'),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        textInputAction: TextInputAction.done,
+        onSubmitted: (_) => _submit(),
+        onChanged: (_) {
+          if (_problem != null) setState(() => _problem = null);
+        },
+        decoration: InputDecoration(
+          labelText: 'Label',
+          errorText: _problem,
+          errorMaxLines: 3,
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.of(context).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(onPressed: _submit, child: const Text('Add')),
+      ],
     );
   }
 }

@@ -440,7 +440,9 @@ class Issue {
   Issue copyWith({
     String? status,
     String? statusCategory,
+    String? priority,
     JiraUser? assignee,
+    List<String>? labels,
     List<IssueComment>? comments,
     List<Subtask>? subtasks,
   }) {
@@ -451,7 +453,7 @@ class Issue {
       description: description,
       status: status ?? this.status,
       statusCategory: statusCategory ?? this.statusCategory,
-      priority: priority,
+      priority: priority ?? this.priority,
       issueType: issueType,
       projectKey: projectKey,
       assignee: assignee ?? this.assignee,
@@ -459,7 +461,7 @@ class Issue {
       dueDate: dueDate,
       created: created,
       updated: updated,
-      labels: labels,
+      labels: labels ?? this.labels,
       comments: comments ?? this.comments,
       subtasks: subtasks ?? this.subtasks,
       attachments: attachments,

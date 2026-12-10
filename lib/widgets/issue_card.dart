@@ -271,9 +271,12 @@ class TypeBadge extends StatelessWidget {
 
 /// A priority name with an arrow for high or low.
 class PriorityChip extends StatelessWidget {
-  const PriorityChip({super.key, required this.priority});
+  const PriorityChip({super.key, required this.priority, this.onTap});
 
   final String priority;
+
+  /// Set where the priority can be changed.
+  final VoidCallback? onTap;
 
   @override
   Widget build(BuildContext context) {
@@ -294,13 +297,35 @@ class PriorityChip extends StatelessWidget {
         icon = Icons.drag_handle;
         color = Theme.of(context).colorScheme.onSurfaceVariant;
     }
-    return Row(
+    final chip = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
         Icon(icon, size: 16, color: color),
         const SizedBox(width: 2),
         Text(priority, style: const TextStyle(fontSize: 12)),
+        if (onTap != null)
+          Icon(
+            Icons.arrow_drop_down,
+            size: 20,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
       ],
+    );
+    if (onTap == null) return chip;
+    return Semantics(
+      button: true,
+      hint: 'Change priority',
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(minHeight: 48),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6),
+            child: Center(widthFactor: 1, child: chip),
+          ),
+        ),
+      ),
     );
   }
 }
