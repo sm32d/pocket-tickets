@@ -90,6 +90,10 @@ Tap **Customise fields** in the top bar. You can switch fields off, drag them
 into a new order, search them, sort them A–Z or reset the order. The choice
 applies to every ticket and is saved on your phone.
 
+The first time you open a long ticket, a card offers to choose fields for you.
+Tap **Choose fields** to open the same list, or **Not now** to leave it. It
+does not come back until you sign out.
+
 Custom fields appear when they have a value and are rich text, one of Jira's
 standard types (text, number, date, choice, user, group, version, project,
 labels, URL, team), or a field from Jira Software, Service Management or a

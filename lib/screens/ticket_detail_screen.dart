@@ -49,6 +49,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _moving = false;
   final _togglingSubtasks = <String>{};
   bool _openingLink = false;
+
+  /// Not yet offered the choice of fields. Off until preferences are read,
+  /// so the card never flashes up.
+  bool _showTip = false;
   JiraApiException? _error;
   late final _commentController = MentionController(
     text: widget.service.drafts[widget.issueKey],
@@ -138,9 +142,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       // Read before the ticket draws, so hidden fields never flash up.
       final hidden = await FieldPrefs.load();
       final order = await FieldPrefs.loadOrder();
+      final tipSeen = await FieldPrefs.tipSeen();
       if (mounted) {
         _hidden = hidden;
         _order = order;
+        _showTip = !tipSeen;
       }
       final results = await Future.wait([
         widget.service.fetchIssue(widget.issueKey),
@@ -633,6 +639,75 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  /// Sections this ticket shows, when it is long enough to be worth trimming
+  /// and the person has not yet arranged anything.
+  int get _tipSections {
+    if (!_showTip || _hidden.isNotEmpty || _order.isNotEmpty) return 0;
+    final count = [
+      for (final id in _fieldIds)
+        if (_section(context, id).isNotEmpty) id,
+    ].length;
+    return count >= 6 ? count : 0;
+  }
+
+  Future<void> _closeTip({bool choose = false}) async {
+    setState(() => _showTip = false);
+    await FieldPrefs.markTipSeen();
+    if (choose && mounted) _chooseFields();
+  }
+
+  /// A one-time offer to choose fields, since the list can be long and the
+  /// button for it is easy to miss.
+  Widget _tipCard(BuildContext context, int sections) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: scheme.secondaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Show only what you need',
+              style: theme.textTheme.titleMedium
+                  ?.copyWith(color: scheme.onSecondaryContainer),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'This ticket has $sections sections. Pick the ones you want and '
+              'put them in your order. It applies to every ticket, and the '
+              'sliders icon in the top bar changes it any time.',
+              style: theme.textTheme.bodyMedium
+                  ?.copyWith(color: scheme.onSecondaryContainer),
+            ),
+            const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerRight,
+              child: Wrap(
+                spacing: 8,
+                children: [
+                  TextButton(
+                    style: TextButton.styleFrom(
+                      foregroundColor: scheme.onSecondaryContainer,
+                    ),
+                    onPressed: _closeTip,
+                    child: const Text('Not now'),
+                  ),
+                  FilledButton(
+                    onPressed: () => _closeTip(choose: true),
+                    child: const Text('Choose fields'),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   /// Says what this ticket has that is switched off, so it never just
   /// looks missing.
   Widget _hiddenNote(BuildContext context) {
@@ -817,6 +892,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     semanticsLabel: 'Changing status',
                   ),
                 ),
+              if (!_loading && _error == null && _tipSections > 0)
+                _tipCard(context, _tipSections),
               for (final id in FieldPrefs.arrange(_fieldIds, _order))
                 if (_shows(id)) ..._section(context, id),
               _hiddenNote(context),

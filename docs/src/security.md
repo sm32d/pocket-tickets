@@ -40,6 +40,7 @@ Android Keystore.
 | `hidden_ticket_fields` | Fields switched off | Custom field names only |
 | `ticket_field_order` | Field order | Custom field names only |
 | `onboarding_seen:v1` | Whether the introduction was shown | Yes |
+| `field_tip_seen:v1` | Whether the "choose fields" card was dealt with | Yes |
 | `theme_mode` | Dark, light or system | No |
 
 Held in memory only, and gone when the app closes: tickets, picture previews

@@ -10,6 +10,7 @@ import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 class FieldPrefs {
   static const _hiddenKey = 'hidden_ticket_fields';
   static const _orderKey = 'ticket_field_order';
+  static const _tipKey = 'field_tip_seen:v1';
   static const _storage = FlutterSecureStorage();
   static const _customPrefix = 'custom:';
 
@@ -60,6 +61,16 @@ class FieldPrefs {
 
   static Future<void> save(Set<String> hidden) =>
       _write(_hiddenKey, hidden.toList());
+
+  /// Whether the card offering to choose fields has been dealt with. It is
+  /// shown once, and again after signing out.
+  static Future<bool> tipSeen() async =>
+      await _storage.read(key: _tipKey) != null;
+
+  static Future<void> markTipSeen() =>
+      _storage.write(key: _tipKey, value: 'yes');
+
+  static Future<void> resetTip() => _storage.delete(key: _tipKey);
 
   static Future<List<String>> loadOrder() => _read(_orderKey);
 

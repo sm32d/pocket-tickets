@@ -242,6 +242,7 @@ class JiraApiService {
     draftMentions.clear();
     await SearchHistory.clear();
     await FieldPrefs.forgetCustom();
+    await FieldPrefs.resetTip();
     await _storage.delete(key: _siteUrlKey);
     await _storage.delete(key: _emailKey);
     await _storage.delete(key: _tokenKey);
