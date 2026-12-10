@@ -74,10 +74,20 @@ flattens it to a string, marking structure with private-use characters:
 | `U+E005`–`U+E007` | Link text and address |
 | `U+E008`–`U+E00B` | Table, rows and cells |
 | `U+E00C`–`U+E00D` | Mention |
+| `U+E010`–`U+E019` | Bold, italic, strikethrough, underline and inline code, each an on and an off marker |
+| `U+E01A`–`U+E01B` | Heading; the level is the digit after the start marker |
+| `U+E01C`–`U+E01D` | Quotation |
+| `U+E01E` | Horizontal rule |
+| `U+E01F`–`U+E020` | Panel; its kind is the letter after the start marker |
+
+Text styles sit outside a link's markers, so the words inside a link stay
+plain. Dates are written out as text, and an expand section keeps its title as
+a bold line.
 
 `RichBody` reads the markers back into widgets. If you add a marker, update
 both sides, and the address pattern in `_ProseState`, which stops at the
-range.
+range. Block markers (tables, code, pictures, rules, panels) are split out
+first; the rest are read by `_ProseState` as styles switched on and off.
 
 Pictures in ADF often have no file name. When a ticket is fetched with
 `renderedFields`, the attachment ids in Jira's HTML are matched to the

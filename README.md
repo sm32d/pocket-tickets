@@ -90,8 +90,9 @@ Tap **Try sample tickets**, or connect your site with an
 
 - Complex custom fields, such as SLA timers and the Development panel, do not
   appear.
-- Rich text keeps links, mentions, lists, tables, code blocks and files; other
-  formatting shows as plain text.
+- Rich text keeps bold, italics, headings, links, mentions, lists, tables, code,
+  quotes, panels and files. Text colours, highlights and side-by-side columns
+  show as plain text.
 - Attachments over 30 MB that are not images must be opened in Jira.
 
 ## Licence

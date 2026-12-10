@@ -32,7 +32,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - Auth is email plus API token. No SSO or OAuth.
 - The token is kept only in secure storage on the device and sent only to the user's own Jira site over HTTPS.
 - Lists load 50 results at a time, with "Load more".
-- Rich text keeps links, lists, tables, code blocks, images and files; other formatting shows as plain text.
+- Rich text keeps bold, italics, headings, links, lists, tables, code, quotes, panels, images and files. Text colours, highlights and side-by-side columns show as plain text.
 - Complex custom fields, such as SLA timers and the Development panel, do not appear.
 
 ## Brand Commitments

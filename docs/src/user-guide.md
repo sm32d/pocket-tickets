@@ -133,7 +133,10 @@ The last six searches are listed under **Recent**.
 ## What text formatting shows
 
 Links, mentions, lists, tables, code blocks, pictures and files appear in
-place. Bold, italics, colours and other formatting show as plain text.
+place. So do bold, italic, underlined and struck-through words, inline code,
+headings, quotes, rules, dates and info, note, success, warning and error
+panels. Text colours, highlights, sub- and superscript and side-by-side columns
+are not kept: that text shows as plain text, one section after another.
 
 ## If something goes wrong
 

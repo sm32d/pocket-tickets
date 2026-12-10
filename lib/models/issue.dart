@@ -496,6 +496,67 @@ const cellBreak = '\u{E00B}';
 const mentionStart = '\u{E00C}';
 const mentionEnd = '\u{E00D}';
 
+/// Styled text. Each pair switches a style on and off around the words.
+const boldOn = '\u{E010}';
+const boldOff = '\u{E011}';
+const italicOn = '\u{E012}';
+const italicOff = '\u{E013}';
+const strikeOn = '\u{E014}';
+const strikeOff = '\u{E015}';
+const underlineOn = '\u{E016}';
+const underlineOff = '\u{E017}';
+const inlineCodeOn = '\u{E018}';
+const inlineCodeOff = '\u{E019}';
+
+/// A heading: its level (a digit) follows the start marker.
+const headingStart = '\u{E01A}';
+const headingEnd = '\u{E01B}';
+
+/// A quotation, set in quieter type.
+const quoteStart = '\u{E01C}';
+const quoteEnd = '\u{E01D}';
+
+/// A horizontal rule.
+const ruleMark = '\u{E01E}';
+
+/// A panel: its kind (one letter, such as `i` for info) follows the start.
+const panelStart = '\u{E01F}';
+const panelEnd = '\u{E020}';
+
+/// The marks on a piece of text that change how it looks, in the order their
+/// markers are written.
+const _textMarks = {
+  'strong': (boldOn, boldOff),
+  'em': (italicOn, italicOff),
+  'strike': (strikeOn, strikeOff),
+  'underline': (underlineOn, underlineOff),
+  'code': (inlineCodeOn, inlineCodeOff),
+};
+
+String _styled(Map<String, dynamic> node, String words) {
+  final kinds = {
+    for (final mark in node['marks'] as List? ?? [])
+      if (mark is Map) mark['type'],
+  };
+  final on = StringBuffer();
+  final off = StringBuffer();
+  for (final entry in _textMarks.entries) {
+    if (kinds.contains(entry.key)) {
+      on.write(entry.value.$1);
+      off.write(entry.value.$2);
+    }
+  }
+  return '$on$words$off';
+}
+
+/// A date node holds milliseconds since the epoch, as text or a number.
+String _dateText(Object? timestamp) {
+  final millis = int.tryParse('$timestamp');
+  if (millis == null) return '';
+  final date = DateTime.fromMillisecondsSinceEpoch(millis, isUtc: true);
+  return DateFormat('d MMM yyyy').format(date);
+}
+
 final _mediaMarker = RegExp('$mediaStart(.*?)$mediaEnd');
 final _attachmentLink = RegExp(
   r'/(?:attachment/(?:content|thumbnail)|secure/(?:attachment|thumbnail))/(\d+)',
@@ -585,15 +646,48 @@ void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
       ];
       buffer.write('$tableStart${rows.join(rowBreak)}$tableEnd');
       return;
+    case 'heading':
+      final level = attrs is Map ? attrs['level'] : null;
+      buffer.write('$headingStart${level is int ? level.clamp(1, 6) : 3}');
+      for (final child in children) {
+        _walkAdf(child, buffer);
+      }
+      buffer.write(headingEnd);
+      return;
+    case 'blockquote':
+      buffer.write('$quoteStart${_inner(children)}$quoteEnd');
+      return;
+    case 'panel':
+      final kind = attrs is Map ? '${attrs['panelType'] ?? ''}' : '';
+      buffer.write(
+        '$panelStart${kind.isEmpty ? 'i' : kind[0]}${_inner(children)}$panelEnd',
+      );
+      return;
+    case 'rule':
+      buffer.write(ruleMark);
+      return;
   }
 
   final text = node['text'];
   if (text is String) {
     final link = _linkOf(node);
-    buffer
-        .write(link == null ? text : '$linkStart$text$linkSplit$link$linkEnd');
+    buffer.write(
+      _styled(
+        node,
+        link == null ? text : '$linkStart$text$linkSplit$link$linkEnd',
+      ),
+    );
   }
   switch (type) {
+    case 'date':
+      if (attrs is Map) buffer.write(_dateText(attrs['timestamp']));
+    case 'expand':
+    case 'nestedExpand':
+      // The title is how the section is told apart, so keep it.
+      final title = attrs is Map ? attrs['title'] : null;
+      if (title is String && title.isNotEmpty) {
+        buffer.write('$boldOn$title$boldOff\n');
+      }
     case 'hardBreak':
       buffer.write('\n');
     case 'mention':
@@ -622,6 +716,9 @@ void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
         buffer.write(tight ? '\n' : '\n\n');
       case 'codeBlock':
       case 'table':
+      case 'blockquote':
+      case 'panel':
+      case 'rule':
         buffer.write('\n\n');
       case 'bulletList':
       case 'orderedList':
@@ -629,6 +726,19 @@ void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
         buffer.write('\n');
     }
   }
+}
+
+/// What [children] hold, as one run of text without trailing blank lines.
+String _inner(List<Map<String, dynamic>> children) {
+  final inner = StringBuffer();
+  for (final child in children) {
+    _walkAdf(child, inner);
+    if (const {'paragraph', 'heading', 'codeBlock', 'table', 'rule'}
+        .contains(child['type'])) {
+      inner.write('\n\n');
+    }
+  }
+  return inner.toString().trim();
 }
 
 /// [text] without blank lines, each line after [pad]. Code is left as typed.

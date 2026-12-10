@@ -27,10 +27,11 @@ class RichBody extends StatelessWidget {
   final List<Attachment> attachments;
   final double height;
 
-  // A table comes first: its cells may hold the other two.
+  // A table or panel comes first: its cells may hold the others.
   static final _blocks = RegExp(
     '$tableStart(.*?)$tableEnd|$codeStart(.*?)$codeEnd|'
-    '$mediaStart(.*?)$mediaEnd',
+    '$mediaStart(.*?)$mediaEnd|($ruleMark)|'
+    '$panelStart(.)(.*?)$panelEnd',
     dotAll: true,
   );
 
@@ -66,12 +67,17 @@ class RichBody extends StatelessWidget {
       prose(text.substring(end, match.start));
       final table = match.group(1);
       final code = match.group(2);
+      final media = match.group(3);
       parts.add(
         table != null
             ? _TableBlock(table, cell: _cell)
             : code != null
                 ? _CodeBlock(code)
-                : _media(match.group(3)!),
+                : media != null
+                    ? _media(media)
+                    : match.group(4) != null
+                        ? const Divider(height: 1)
+                        : _PanelBlock(match.group(5)!, match.group(6)!, _cell),
       );
       end = match.end;
     }
@@ -108,7 +114,9 @@ class _ProseState extends State<_Prose> {
   static final _marked = RegExp(
     '$linkStart(.*?)$linkSplit(.*?)$linkEnd|'
     '$mentionStart(.*?)$mentionEnd|'
-    'https?://[^\\s<>"$codeStart-$mentionEnd]+',
+    'https?://[^\\s<>"$codeStart-$panelEnd]+|'
+    '$headingStart(\\d)|'
+    '([$boldOn-$inlineCodeOff$headingEnd-$quoteEnd])',
     dotAll: true,
   );
 
@@ -139,11 +147,12 @@ class _ProseState extends State<_Prose> {
     }
   }
 
-  InlineSpan _link(String words, String url) {
+  /// [style] is how the words would look without the link.
+  InlineSpan _link(String words, String url, TextStyle? style) {
     final scheme = Uri.tryParse(url)?.scheme.toLowerCase();
     // Anything else (a page path, another app's scheme) stays as text.
     if (!const {'http', 'https', 'mailto'}.contains(scheme)) {
-      return TextSpan(text: words);
+      return TextSpan(text: words, style: style);
     }
     final tap = TapGestureRecognizer()..onTap = () => _open(url);
     _taps.add(tap);
@@ -151,9 +160,12 @@ class _ProseState extends State<_Prose> {
     return TextSpan(
       text: words,
       recognizer: tap,
-      style: TextStyle(
+      style: (style ?? const TextStyle()).copyWith(
         color: color,
-        decoration: TextDecoration.underline,
+        decoration: TextDecoration.combine([
+          TextDecoration.underline,
+          if (style?.decoration != null) style!.decoration!,
+        ]),
         decorationColor: color,
       ),
     );
@@ -175,25 +187,78 @@ class _ProseState extends State<_Prose> {
   @override
   Widget build(BuildContext context) {
     _clearTaps();
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     final text = widget.text;
     final spans = <InlineSpan>[];
+
+    // Which styles are switched on at this point in the text.
+    var bold = false, italic = false, strike = false, underline = false;
+    var code = false, quote = false;
+    int? heading;
+
+    TextStyle? style() {
+      if (!(bold || italic || strike || underline || code || quote) &&
+          heading == null) {
+        return null;
+      }
+      const sizes = {1: 24.0, 2: 21.0, 3: 18.0, 4: 16.0, 5: 15.0, 6: 14.0};
+      return TextStyle(
+        fontWeight: bold || heading != null ? FontWeight.w700 : null,
+        fontStyle: italic || quote ? FontStyle.italic : null,
+        decoration: TextDecoration.combine([
+          if (strike) TextDecoration.lineThrough,
+          if (underline) TextDecoration.underline,
+        ]),
+        color: quote ? scheme.onSurfaceVariant : null,
+        fontSize: heading == null ? (code ? 13 : null) : sizes[heading],
+        fontFamily: code ? 'monospace' : null,
+        backgroundColor: code ? scheme.surfaceContainerHighest : null,
+      );
+    }
+
+    void plain(String value) {
+      if (value.isNotEmpty) spans.add(TextSpan(text: value, style: style()));
+    }
+
     var end = 0;
     for (final match in _marked.allMatches(text)) {
-      spans.add(TextSpan(text: text.substring(end, match.start)));
+      plain(text.substring(end, match.start));
       final words = match.group(1);
       final name = match.group(3);
+      final level = match.group(4);
+      final switchMark = match.group(5);
       if (words != null) {
-        spans.add(_link(words, match.group(2)!));
+        spans.add(_link(words, match.group(2)!, style()));
       } else if (name != null) {
         spans.add(_mention(name));
+      } else if (level != null) {
+        heading = int.parse(level);
+      } else if (switchMark != null) {
+        switch (switchMark) {
+          case boldOn || boldOff:
+            bold = switchMark == boldOn;
+          case italicOn || italicOff:
+            italic = switchMark == italicOn;
+          case strikeOn || strikeOff:
+            strike = switchMark == strikeOn;
+          case underlineOn || underlineOff:
+            underline = switchMark == underlineOn;
+          case inlineCodeOn || inlineCodeOff:
+            code = switchMark == inlineCodeOn;
+          case headingEnd:
+            heading = null;
+          case quoteStart || quoteEnd:
+            quote = switchMark == quoteStart;
+        }
       } else {
         final url = match.group(0)!.replaceFirst(_trailing, '');
-        spans.add(_link(url, url));
-        spans.add(TextSpan(text: match.group(0)!.substring(url.length)));
+        spans.add(_link(url, url, style()));
+        plain(match.group(0)!.substring(url.length));
       }
       end = match.end;
     }
-    spans.add(TextSpan(text: text.substring(end)));
+    plain(text.substring(end));
     return Text.rich(
       TextSpan(children: spans),
       style: TextStyle(height: widget.height),
@@ -239,6 +304,74 @@ class _TableBlock extends StatelessWidget {
               ),
           ],
         ),
+      ),
+    );
+  }
+}
+
+/// An info, note, success, warning or error panel. The icon says which, so
+/// the colour is not left to carry it alone.
+class _PanelBlock extends StatelessWidget {
+  const _PanelBlock(this.kind, this.body, this.cell);
+
+  final String kind;
+  final String body;
+  final Widget Function(String) cell;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final (icon, label, background, foreground) = switch (kind) {
+      'n' => (
+          Icons.edit_note,
+          'Note',
+          scheme.tertiaryContainer,
+          scheme.onTertiaryContainer,
+        ),
+      's' => (
+          Icons.check_circle_outline,
+          'Success',
+          scheme.secondaryContainer,
+          scheme.onSecondaryContainer,
+        ),
+      'w' => (
+          Icons.warning_amber,
+          'Warning',
+          scheme.tertiaryContainer,
+          scheme.onTertiaryContainer,
+        ),
+      'e' => (
+          Icons.error_outline,
+          'Error',
+          scheme.errorContainer,
+          scheme.onErrorContainer,
+        ),
+      _ => (
+          Icons.info_outline,
+          'Info',
+          scheme.primaryContainer,
+          scheme.onPrimaryContainer,
+        ),
+    };
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(8),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(icon, size: 20, color: foreground, semanticLabel: label),
+          const SizedBox(width: 12),
+          Expanded(
+            child: DefaultTextStyle.merge(
+              style: TextStyle(color: foreground),
+              child: cell(body),
+            ),
+          ),
+        ],
       ),
     );
   }
