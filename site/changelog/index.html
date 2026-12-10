@@ -45,19 +45,41 @@
   <div class="page-head">
     <h1>Changelog</h1>
     <p>What changed in each release, newest first. Each version is tagged in the <a href="https://github.com/sm32d/pocket-tickets/tags">public repository</a>.</p>
-    <p class="meta">Last updated 10 December 2026.</p>
+    <p class="meta">Last updated 11 December 2026.</p>
   </div>
 
   <div class="doc">
     <nav class="toc" aria-label="On this page">
       <strong>Releases</strong>
       <ol>
+        <li><a href="#v0-3-0">0.3.0 · 11 December 2026</a></li>
         <li><a href="#v0-2-0">0.2.0 · 10 December 2026</a></li>
         <li><a href="#v0-1-0">0.1.0 · 9 December 2026</a></li>
       </ol>
     </nav>
 
     <article class="prose">
+      <h2 id="v0-3-0">0.3.0 · 11 December 2026</h2>
+      <p>You can now edit a ticket's assignee, priority, due date and labels, and comments are easier to read when there are many of them.</p>
+
+      <h3>Added</h3>
+      <ul>
+        <li><strong>Change the assignee.</strong> Tap the pencil in People to search for someone and assign the ticket to them, or unassign it.</li>
+        <li><strong>Change the priority.</strong> The priority chip opens a menu of the priorities Jira allows for that ticket, like the status chip does.</li>
+        <li><strong>Set, change or clear the due date.</strong> Pick a date from a calendar, or clear it. An empty due date shows a <strong>Set due date</strong> button.</li>
+        <li><strong>Add and remove labels.</strong> <strong>Add label</strong> opens a sheet that suggests labels already used in Jira and checks what you type as you go. Tap the × on a label to remove it.</li>
+        <li><strong>Expand all comments.</strong> When two or more comments are long, a button in the Comments heading opens or folds them all at once.</li>
+      </ul>
+
+      <h3>Changed</h3>
+      <ul>
+        <li><strong>Comments are easier to tell apart.</strong> Each comment is its own block, with how long ago it was posted (tap the time to see the exact date). Long comments fold after a few lines with a <strong>Show more</strong> button. Comments from apps such as Automation for Jira are quieter and fold sooner.</li>
+        <li><strong>Rich text shows more.</strong> Bold, italics, headings, quotes, panels, rules and dates in descriptions and comments now appear as they do in Jira.</li>
+        <li><strong>The Comment button</strong> shrinks to an icon while you scroll down and grows back, with a smooth transition.</li>
+        <li><strong>The ticket header is tidier.</strong> The type sits with the created and updated dates, and empty fields take less room.</li>
+        <li><strong>App accounts</strong> are left out of the assignee and @mention lists, since they cannot be assigned or mentioned.</li>
+      </ul>
+
       <h2 id="v0-2-0">0.2.0 · 10 December 2026</h2>
       <p>Subtasks can be ticked on live Jira, linked issues are shown, more custom fields appear, and a new card helps you choose what a ticket shows.</p>
 
