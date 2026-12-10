@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -402,7 +404,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Future<void> _addLabel() async {
     final typed = await showDialog<String>(
       context: context,
-      builder: (_) => _LabelDialog(existing: _issue.labels),
+      builder: (_) => _LabelDialog(
+        existing: _issue.labels,
+        suggest: widget.service.searchLabels,
+      ),
     );
     if (typed == null || !mounted) return;
     await _changeLabel(typed, add: true);
@@ -1213,11 +1218,13 @@ class _Section extends StatelessWidget {
   }
 }
 
-/// Asks for one label. Jira labels cannot contain spaces.
+/// Asks for one label, suggesting ones that already exist in Jira. Jira
+/// labels cannot contain spaces.
 class _LabelDialog extends StatefulWidget {
-  const _LabelDialog({required this.existing});
+  const _LabelDialog({required this.existing, required this.suggest});
 
   final List<String> existing;
+  final Future<List<String>> Function(String typed) suggest;
 
   @override
   State<_LabelDialog> createState() => _LabelDialogState();
@@ -1225,12 +1232,38 @@ class _LabelDialog extends StatefulWidget {
 
 class _LabelDialogState extends State<_LabelDialog> {
   final _controller = TextEditingController();
+  Timer? _wait;
+  List<String> _suggestions = [];
   String? _problem;
+
+  /// Only the latest search may show its answer.
+  int _round = 0;
 
   @override
   void dispose() {
+    _wait?.cancel();
     _controller.dispose();
     super.dispose();
+  }
+
+  void _typed(String text) {
+    if (_problem != null) setState(() => _problem = null);
+    _wait?.cancel();
+    final round = ++_round;
+    if (text.trim().isEmpty) {
+      setState(() => _suggestions = []);
+      return;
+    }
+    _wait = Timer(const Duration(milliseconds: 250), () async {
+      final found = await widget.suggest(text);
+      if (!mounted || round != _round) return;
+      setState(() {
+        _suggestions = [
+          for (final label in found)
+            if (!widget.existing.contains(label)) label,
+        ];
+      });
+    });
   }
 
   void _submit() {
@@ -1257,19 +1290,33 @@ class _LabelDialogState extends State<_LabelDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: const Text('Add label'),
-      content: TextField(
-        controller: _controller,
-        autofocus: true,
-        textInputAction: TextInputAction.done,
-        onSubmitted: (_) => _submit(),
-        onChanged: (_) {
-          if (_problem != null) setState(() => _problem = null);
-        },
-        decoration: InputDecoration(
-          labelText: 'Label',
-          errorText: _problem,
-          errorMaxLines: 3,
-        ),
+      scrollable: true,
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          TextField(
+            controller: _controller,
+            autofocus: true,
+            textInputAction: TextInputAction.done,
+            onSubmitted: (_) => _submit(),
+            onChanged: _typed,
+            decoration: InputDecoration(
+              labelText: 'Label',
+              errorText: _problem,
+              errorMaxLines: 3,
+            ),
+          ),
+          for (final label in _suggestions)
+            ListTile(
+              dense: true,
+              contentPadding: EdgeInsets.zero,
+              minVerticalPadding: 12,
+              leading: const Icon(Icons.sell_outlined, size: 20),
+              title: Text(label),
+              onTap: () => Navigator.of(context).pop(label),
+            ),
+        ],
       ),
       actions: [
         TextButton(

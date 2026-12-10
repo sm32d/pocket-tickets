@@ -80,6 +80,36 @@ void main() {
     expect(removed.labels, issue.labels);
   });
 
+  test('label suggestions come from Jira, and failures give none', () async {
+    Uri? asked;
+    var fail = false;
+    final service = await _live((request) {
+      asked = request.url;
+      if (fail) return http.Response('{}', 500);
+      return http.Response(
+        jsonEncode({
+          'results': [
+            {'value': 'urgent', 'displayName': '<b>ur</b>gent'},
+            {'value': 'urban', 'displayName': '<b>ur</b>ban'},
+          ],
+        }),
+        200,
+      );
+    });
+
+    expect(await service.searchLabels('ur'), ['urgent', 'urban']);
+    expect(
+      asked?.path,
+      '/rest/api/3/jql/autocompletedata/suggestions',
+    );
+    expect(asked?.queryParameters['fieldName'], 'labels');
+    expect(asked?.queryParameters['fieldValue'], 'ur');
+
+    fail = true;
+    expect(await service.searchLabels('ur'), isEmpty);
+    expect(await service.searchLabels('  '), isEmpty);
+  });
+
   test('a refusal from Jira is reported', () async {
     final service = await _live(
       (request) => http.Response(
@@ -122,6 +152,41 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('urgent'), findsNothing);
+  });
+
+  testWidgets('typing offers labels that already exist, and one can be picked',
+      (tester) async {
+    final service = JiraApiService();
+    await service.connect(
+      siteUrl: '',
+      email: '',
+      apiToken: '',
+      useSampleData: true,
+    );
+    await _open(tester, service);
+
+    await tester.tap(find.text('Add label'));
+    await tester.pumpAndSettle();
+    await tester.enterText(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.byType(TextField),
+      ),
+      'por',
+    );
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
+
+    // 'portal' is on another sample ticket.
+    await tester.tap(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.text('portal'),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Added label portal'), findsOneWidget);
   });
 
   testWidgets('a label with a space is refused, with a suggestion', (

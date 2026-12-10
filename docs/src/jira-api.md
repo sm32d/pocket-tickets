@@ -18,6 +18,7 @@ your permissions.
 | `POST /issue/{key}/transitions` | Changing status, with a resolution if required. Also ticking a subtask: the subtask moves to a done status, or to To Do when unticked |
 | `GET /user/assignable/search` | People a ticket can be assigned to (`issueKey`, `query`) |
 | `PUT /issue/{key}/assignee` | Changing the assignee; `accountId` null unassigns |
+| `GET /jql/autocompletedata/suggestions` | Existing labels starting with what is typed (`fieldName=labels`, `fieldValue`); site-wide |
 | `GET /issue/{key}/editmeta` | The priorities a ticket allows (`fields.priority.allowedValues`) |
 | `PUT /issue/{key}` | Changing priority (`fields.priority.id`) and due date (`fields.duedate`, `yyyy-MM-dd` or null), and adding or removing one label (`update.labels`) |
 | `POST /issue/{key}/comment` | Adding a comment as ADF |

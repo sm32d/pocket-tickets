@@ -618,6 +618,40 @@ class JiraApiService {
     return updated;
   }
 
+  /// Existing labels starting with [typed], for suggestions. Jira offers
+  /// them across the whole site, from
+  /// GET /rest/api/3/jql/autocompletedata/suggestions. Failures give none,
+  /// since a label can always be typed in full.
+  Future<List<String>> searchLabels(String typed) async {
+    final query = typed.trim();
+    if (_connection == null || query.isEmpty) return [];
+    if (isMock) {
+      final lower = query.toLowerCase();
+      return {
+        for (final ticket in _mockIssues ?? const <Issue>[])
+          for (final label in ticket.labels)
+            if (label.toLowerCase().startsWith(lower)) label,
+      }.take(8).toList();
+    }
+    try {
+      final response = await _get(
+        _connection!,
+        _apiToken!,
+        '/rest/api/3/jql/autocompletedata/suggestions?fieldName=labels'
+        '&fieldValue=${Uri.encodeQueryComponent(query)}',
+      );
+      _check(response);
+      final results = _decode(response)['results'];
+      if (results is! List) return [];
+      return [
+        for (final item in results.whereType<Map<String, dynamic>>())
+          if (item['value'] is String) item['value'] as String,
+      ].take(8).toList();
+    } on JiraApiException {
+      return [];
+    }
+  }
+
   /// Add or remove one label, with PUT /rest/api/3/issue/{key} and an
   /// `update` operation, so labels others changed meanwhile are kept.
   Future<Issue> changeLabel(

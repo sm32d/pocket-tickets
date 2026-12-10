@@ -72,7 +72,9 @@ or tap the cross to clear it. **Undo** puts it back.
 ### Add or remove labels
 
 **Labels** is always shown. Tap **Add label** and type one (labels cannot
-contain spaces), or tap the cross on a label to remove it. **Undo** reverses
+contain spaces). Labels that already exist in your Jira, starting with what you
+type, are suggested; tap one to use it. Suggestions cover the whole site, not
+just the project. Tap the cross on a label to remove it. **Undo** reverses
 either.
 
 ### Comment
