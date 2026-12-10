@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 
@@ -56,6 +57,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _changingPriority = false;
   bool _changingLabel = false;
   bool _changingDue = false;
+  bool _fabExtended = true;
 
   /// Not yet offered the choice of fields. Off until preferences are read,
   /// so the card never flashes up.
@@ -649,8 +651,28 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           ),
         ];
       case 'Due date':
+        // Always shown, so a ticket without a due date can be given one.
+        if (_issue.dueDate == null) {
+          return [
+            _InlineSection(
+              title: 'Due date',
+              hint: 'Set due date',
+              onTap: _changingDue ? null : _chooseDueDate,
+              trailing: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Not set',
+                    style: TextStyle(color: scheme.onSurfaceVariant),
+                  ),
+                  const SizedBox(width: 8),
+                  Icon(Icons.add, size: 20, color: scheme.onSurfaceVariant),
+                ],
+              ),
+            ),
+          ];
+        }
         return [
-          // Always shown, so a ticket without a due date can be given one.
           _Section(
             title: 'Due date',
             child: Row(
@@ -668,19 +690,12 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                           children: [
                             Expanded(
                               child: Text(
-                                _issue.dueDate == null
-                                    ? 'No due date'
-                                    : DateFormat('EEEE, d MMMM yyyy')
-                                        .format(_issue.dueDate!),
-                                style: _issue.dueDate == null
-                                    ? TextStyle(color: scheme.onSurfaceVariant)
-                                    : null,
+                                DateFormat('EEEE, d MMMM yyyy')
+                                    .format(_issue.dueDate!),
                               ),
                             ),
                             Icon(
-                              _issue.dueDate == null
-                                  ? Icons.add
-                                  : Icons.edit_outlined,
+                              Icons.edit_outlined,
                               size: 20,
                               color: scheme.onSurfaceVariant,
                             ),
@@ -690,19 +705,28 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     ),
                   ),
                 ),
-                if (_issue.dueDate != null)
-                  IconButton(
-                    tooltip: 'Clear due date',
-                    icon: const Icon(Icons.close),
-                    onPressed: _changingDue ? null : () => _setDue(null),
-                  ),
+                IconButton(
+                  tooltip: 'Clear due date',
+                  icon: const Icon(Icons.close),
+                  onPressed: _changingDue ? null : () => _setDue(null),
+                ),
               ],
             ),
           ),
         ];
       case 'Labels':
+        final addLabel = TextButton.icon(
+          icon: const Icon(Icons.add, size: 18),
+          label: const Text('Add label'),
+          onPressed: _changingLabel ? null : _addLabel,
+        );
+        // Always shown, so a ticket without labels can be given one.
+        if (_issue.labels.isEmpty) {
+          return [
+            _InlineSection(title: 'Labels', trailing: addLabel),
+          ];
+        }
         return [
-          // Always shown, so a ticket without labels can be given one.
           _Section(
             title: 'Labels',
             child: Wrap(
@@ -715,11 +739,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     onDeleted:
                         _changingLabel ? null : () => _removeLabel(label),
                   ),
-                TextButton.icon(
-                  icon: const Icon(Icons.add, size: 18),
-                  label: const Text('Add label'),
-                  onPressed: _changingLabel ? null : _addLabel,
-                ),
+                addLabel,
               ],
             ),
           ),
@@ -1092,6 +1112,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 MediaQuery.viewInsetsOf(context).bottom == 0
             ? FloatingActionButton.extended(
                 onPressed: _jumpToComment,
+                tooltip: 'Add a comment',
+                // Shrinks to its icon while reading on, so it stops
+                // covering the text.
+                isExtended: _fabExtended,
                 icon: const Icon(Icons.add_comment_outlined),
                 label: const Text('Comment'),
               )
@@ -1119,70 +1143,140 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     if (_error != null) {
       return ErrorView(error: _error!, onRetry: _load, onSignIn: _signIn);
     }
-    return RefreshIndicator(
-      onRefresh: () => _load(refresh: true),
-      // Not a lazy list: Comment scrolls to the composer.
-      child: SingleChildScrollView(
-        physics: const AlwaysScrollableScrollPhysics(),
-        padding: const EdgeInsets.all(16),
-        child: SelectionArea(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(
-                _issue.summary,
-                style: Theme.of(context)
-                    .textTheme
-                    .titleLarge
-                    ?.copyWith(fontWeight: FontWeight.w800),
-              ),
-              const SizedBox(height: 12),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  _statusControl(context),
-                  TypeBadge(type: _issue.issueType),
-                  PriorityChip(
-                    priority: _issue.priority,
-                    onTap: _changingPriority ? null : _choosePriority,
-                  ),
-                  // Left out when empty, to avoid a double gap.
-                  if (_issue.dueDate != null) DueChip(issue: _issue),
-                  // Not in the app bar: it squeezed the key.
-                  if (_issue.isSample) const Chip(label: Text('SAMPLE')),
-                ],
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Created ${_dateTime(_issue.created)}\n'
-                'Updated ${_dateTime(_issue.updated)}',
-                style: TextStyle(
-                  fontSize: 12,
-                  height: 1.5,
-                  color: scheme.onSurfaceVariant,
+    return NotificationListener<UserScrollNotification>(
+      onNotification: (scroll) {
+        // Reading on shrinks it; scrolling back, or being at the top,
+        // restores it.
+        final bool? extend = switch (scroll.direction) {
+          ScrollDirection.reverse => false,
+          ScrollDirection.forward => true,
+          ScrollDirection.idle =>
+            scroll.metrics.extentBefore == 0 ? true : null,
+        };
+        if (extend != null && extend != _fabExtended) {
+          setState(() => _fabExtended = extend);
+        }
+        return false;
+      },
+      child: RefreshIndicator(
+        onRefresh: () => _load(refresh: true),
+        // Not a lazy list: Comment scrolls to the composer.
+        child: SingleChildScrollView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.all(16),
+          child: SelectionArea(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  _issue.summary,
+                  style: Theme.of(context)
+                      .textTheme
+                      .titleLarge
+                      ?.copyWith(fontWeight: FontWeight.w800),
                 ),
-              ),
-              const SizedBox(height: 16),
-              if (_moving)
-                const Padding(
-                  padding: EdgeInsets.only(bottom: 12),
-                  child: LinearProgressIndicator(
-                    semanticsLabel: 'Changing status',
+                const SizedBox(height: 12),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    _statusControl(context),
+                    TypeBadge(type: _issue.issueType),
+                    PriorityChip(
+                      priority: _issue.priority,
+                      onTap: _changingPriority ? null : _choosePriority,
+                    ),
+                    // Left out when empty, to avoid a double gap.
+                    if (_issue.dueDate != null) DueChip(issue: _issue),
+                    // Not in the app bar: it squeezed the key.
+                    if (_issue.isSample) const Chip(label: Text('SAMPLE')),
+                  ],
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  'Created ${_dateTime(_issue.created)}\n'
+                  'Updated ${_dateTime(_issue.updated)}',
+                  style: TextStyle(
+                    fontSize: 12,
+                    height: 1.5,
+                    color: scheme.onSurfaceVariant,
                   ),
                 ),
-              if (!_loading && _error == null && _tipSections > 0)
-                _tipCard(context, _tipSections),
-              for (final id in FieldPrefs.arrange(_fieldIds, _order))
-                if (_shows(id)) ..._section(context, id),
-              _hiddenNote(context),
-              // Room for the Comment button.
-              const SizedBox(height: 80),
-            ],
+                const SizedBox(height: 16),
+                if (_moving)
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 12),
+                    child: LinearProgressIndicator(
+                      semanticsLabel: 'Changing status',
+                    ),
+                  ),
+                if (!_loading && _error == null && _tipSections > 0)
+                  _tipCard(context, _tipSections),
+                for (final id in FieldPrefs.arrange(_fieldIds, _order))
+                  if (_shows(id)) ..._section(context, id),
+                _hiddenNote(context),
+                // Room for the Comment button.
+                const SizedBox(height: 80),
+              ],
+            ),
           ),
         ),
       ),
+    );
+  }
+}
+
+/// A one-line section for a field with no value yet: the title, and what
+/// can be done about it. Keeps an empty field from taking a whole card.
+class _InlineSection extends StatelessWidget {
+  const _InlineSection({
+    required this.title,
+    required this.trailing,
+    this.onTap,
+    this.hint,
+  });
+
+  final String title;
+  final Widget trailing;
+
+  /// Set when the whole line is the control.
+  final VoidCallback? onTap;
+  final String? hint;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final line = ConstrainedBox(
+      constraints: const BoxConstraints(minHeight: 56),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 16),
+        child: Row(
+          children: [
+            Text(
+              title,
+              style: theme.textTheme.titleSmall
+                  ?.copyWith(color: theme.colorScheme.primary),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Align(alignment: Alignment.centerRight, child: trailing),
+            ),
+          ],
+        ),
+      ),
+    );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: theme.colorScheme.surfaceContainer,
+      clipBehavior: Clip.antiAlias,
+      child: onTap == null
+          ? line
+          : Semantics(
+              button: true,
+              hint: hint,
+              child: InkWell(onTap: onTap, child: line),
+            ),
     );
   }
 }

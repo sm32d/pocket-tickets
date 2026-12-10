@@ -66,12 +66,12 @@ priority of a ticket, the app says so.
 
 ### Change the due date
 
-**Due date** is always shown. Tap it to pick a date, which can be in the past,
+**Due date** is always shown (a single line when none is set). Tap it to pick a date, which can be in the past,
 or tap the cross to clear it. **Undo** puts it back.
 
 ### Add or remove labels
 
-**Labels** is always shown. Tap **Add label** and type one (labels cannot
+**Labels** is always shown (a single line when there are none). Tap **Add label** and type one (labels cannot
 contain spaces, so a space you type becomes a hyphen). Labels that already
 exist in your Jira, starting with what you type, are suggested; tap one to use
 it. A label the ticket already has cannot be added twice. Suggestions cover the whole site, not
@@ -80,7 +80,8 @@ either.
 
 ### Comment
 
-Tap **Comment** to jump to the comment box. The newest comment is listed
+Tap **Comment** to jump to the comment box. The button shrinks to an icon
+while you scroll down, so it does not cover what you are reading. The newest comment is listed
 first.
 
 To mention someone, type `@`. People already on the ticket are suggested;

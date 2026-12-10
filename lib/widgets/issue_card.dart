@@ -242,7 +242,8 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
-/// Issue type, sized to match [StatusBadge].
+/// Issue type, as plain text. It cannot be tapped, so unlike the status and
+/// priority chips it has no outline or fill to suggest that it can.
 class TypeBadge extends StatelessWidget {
   const TypeBadge({super.key, required this.type});
 
@@ -250,20 +251,12 @@ class TypeBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
-      decoration: BoxDecoration(
-        border: Border.all(color: scheme.outlineVariant),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Text(
-        type,
-        style: TextStyle(
-          fontSize: 12,
-          fontWeight: FontWeight.w600,
-          color: scheme.onSurfaceVariant,
-        ),
+    return Text(
+      type,
+      style: TextStyle(
+        fontSize: 12,
+        fontWeight: FontWeight.w600,
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
       ),
     );
   }
@@ -297,35 +290,35 @@ class PriorityChip extends StatelessWidget {
         icon = Icons.drag_handle;
         color = Theme.of(context).colorScheme.onSurfaceVariant;
     }
-    final chip = Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Icon(icon, size: 16, color: color),
-        const SizedBox(width: 2),
-        Text(priority, style: const TextStyle(fontSize: 12)),
-        if (onTap != null)
+    if (onTap == null) {
+      return Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: color),
+          const SizedBox(width: 2),
+          Text(priority, style: const TextStyle(fontSize: 12)),
+        ],
+      );
+    }
+    // Where it can be changed it is a chip, like the status beside it.
+    return RawChip(
+      tooltip: 'Change priority',
+      backgroundColor: Theme.of(context).colorScheme.surfaceContainerHighest,
+      labelStyle: const TextStyle(fontWeight: FontWeight.w700),
+      label: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 18, color: color),
+          const SizedBox(width: 4),
+          Text(priority),
           Icon(
             Icons.arrow_drop_down,
             size: 20,
             color: Theme.of(context).colorScheme.onSurfaceVariant,
           ),
-      ],
-    );
-    if (onTap == null) return chip;
-    return Semantics(
-      button: true,
-      hint: 'Change priority',
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(minHeight: 48),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6),
-            child: Center(widthFactor: 1, child: chip),
-          ),
-        ),
+        ],
       ),
+      onPressed: onTap,
     );
   }
 }
