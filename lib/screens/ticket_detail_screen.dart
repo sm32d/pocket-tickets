@@ -457,6 +457,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 
   /// Asks Jira which priorities this ticket allows, then offers them.
   Future<void> _choosePriority() async {
+    if (_changingPriority) return;
     setState(() => _changingPriority = true);
     try {
       final choices = await widget.service.fetchPriorities(_issue);
@@ -1185,7 +1186,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     TypeBadge(type: _issue.issueType),
                     PriorityChip(
                       priority: _issue.priority,
-                      onTap: _changingPriority ? null : _choosePriority,
+                      // Always set, or the chip turns to plain text while the
+                      // list is open. The busy check is in the handler.
+                      onTap: _choosePriority,
                     ),
                     // Left out when empty, to avoid a double gap.
                     if (_issue.dueDate != null) DueChip(issue: _issue),

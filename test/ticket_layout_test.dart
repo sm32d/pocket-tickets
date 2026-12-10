@@ -74,6 +74,20 @@ void main() {
     expect(button().isExtended, isTrue);
   });
 
+  testWidgets('the priority stays a chip while its list is open', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    await tester.tap(find.byTooltip('Change priority'));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+
+    // The list is up, and the chip behind it has not turned to text.
+    expect(find.text('Priority'), findsOneWidget);
+    expect(find.byTooltip('Change priority'), findsOneWidget);
+  });
+
   testWidgets('the type is plain text; priority is a chip like the status', (
     tester,
   ) async {
