@@ -5,7 +5,7 @@ import 'package:jira_mobile/models/issue.dart';
 import 'package:jira_mobile/screens/ticket_detail_screen.dart';
 import 'package:jira_mobile/services/jira_api_service.dart';
 
-Future<void> _open(WidgetTester tester) async {
+Future<void> _open(WidgetTester tester, {int longComments = 0}) async {
   tester.view.physicalSize = const Size(800, 2400);
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
@@ -19,7 +19,11 @@ Future<void> _open(WidgetTester tester) async {
   );
   // The first sample ticket has an automation comment as well as two from
   // people.
-  final first = (await service.fetchMyIssues()).first;
+  var first = (await service.fetchMyIssues()).first;
+  for (var i = 0; i < longComments; i++) {
+    first = await service.addComment(first,
+        List.filled(12, 'A long line of text for comment $i.').join('\n'));
+  }
   await tester.pumpWidget(
     MaterialApp(
       home: TicketDetailScreen(
@@ -130,5 +134,35 @@ void main() {
     // A small gap between the blocks, and no divider line between them.
     expect(older.top - newer.bottom, lessThanOrEqualTo(4));
     expect(find.byType(Divider), findsNothing);
+  });
+
+  testWidgets('Expand all opens every long comment, Collapse all folds them', (
+    tester,
+  ) async {
+    await _open(tester, longComments: 2);
+
+    // Two long comments from people and the folded automation one.
+    expect(find.text('Show more'), findsNWidgets(3));
+    expect(find.text('Expand all'), findsOneWidget);
+
+    await tester.tap(find.text('Expand all'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show less'), findsNWidgets(3));
+    expect(find.text('Collapse all'), findsOneWidget);
+
+    await tester.tap(find.text('Collapse all'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Show more'), findsNWidgets(3));
+    expect(find.text('Expand all'), findsOneWidget);
+  });
+
+  testWidgets('one long comment has no Expand all, only its Show more', (
+    tester,
+  ) async {
+    await _open(tester);
+
+    expect(find.text('Expand all'), findsNothing);
   });
 }

@@ -54,23 +54,37 @@ void main() {
     tester,
   ) async {
     await _open(tester);
-    FloatingActionButton button() =>
-        tester.widget<FloatingActionButton>(find.byType(FloatingActionButton));
-    expect(button().isExtended, isTrue);
+    double width() => tester.getSize(find.byType(FloatingActionButton)).width;
+    final wide = width();
+    expect(find.text('Comment'), findsOneWidget);
 
     await tester.drag(
       find.byType(SingleChildScrollView).first,
       const Offset(0, -500),
     );
+    // Part of the way: neither jumped to the icon nor still full.
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(width(), lessThan(wide));
+    expect(width(), greaterThan(60));
+
     await tester.pumpAndSettle();
-    expect(button().isExtended, isFalse);
+    expect(find.text('Comment'), findsNothing);
+    final narrow = width();
+    expect(narrow, lessThanOrEqualTo(60));
 
     await tester.drag(
       find.byType(SingleChildScrollView).first,
       const Offset(0, 500),
     );
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 90));
+    expect(width(), greaterThan(narrow));
+    expect(width(), lessThan(wide));
+
     await tester.pumpAndSettle();
-    expect(button().isExtended, isTrue);
+    expect(find.text('Comment'), findsOneWidget);
+    expect(width(), wide);
   });
 
   testWidgets('priority is a dropdown like the status, and stays a chip', (

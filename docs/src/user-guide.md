@@ -88,7 +88,8 @@ first.
 Each comment is its own block, with who wrote it and how long ago ("3 days
 ago") above the text. Tap that line to see the exact date and time. Long
 comments fold after a few lines: tap **Show more** to read the rest and
-**Show less** to fold it again. Comments from apps and automation, such as
+**Show less** to fold it again. When two or more are long, **Expand all** at
+the top of the comments opens them all, and **Collapse all** folds them. Comments from apps and automation, such as
 Automation for Jira, are quieter and fold sooner, so they do not bury what
 people wrote.
 

@@ -58,6 +58,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _moving = false;
   final _togglingSubtasks = <String>{};
   bool _openingLink = false;
+
+  /// Long comments shown in full, by [_commentKey].
+  final Set<String> _openComments = {};
   bool _assigning = false;
   bool _changingPriority = false;
   bool _changingLabel = false;
@@ -809,6 +812,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         // fold when long.
         final blocks = _issue.comments.length + 1;
         final newestFirst = _issue.comments.reversed.toList();
+        final long = {
+          for (final comment in newestFirst)
+            if (_folds(comment)) _commentKey(comment),
+        };
+        final allOpen = _openComments.containsAll(long);
         return [
           Padding(
             padding: const EdgeInsets.only(bottom: 12),
@@ -821,12 +829,32 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        'Comments (${_issue.comments.length})',
-                        style: Theme.of(context)
-                            .textTheme
-                            .titleSmall
-                            ?.copyWith(color: scheme.primary),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              'Comments (${_issue.comments.length})',
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .titleSmall
+                                  ?.copyWith(color: scheme.primary),
+                            ),
+                          ),
+                          // Only worth a button when there is more than one
+                          // long comment; one has its own Show more.
+                          if (long.length > 1)
+                            TextButton(
+                              onPressed: () => setState(() {
+                                if (allOpen) {
+                                  _openComments.removeAll(long);
+                                } else {
+                                  _openComments.addAll(long);
+                                }
+                              }),
+                              child:
+                                  Text(allOpen ? 'Collapse all' : 'Expand all'),
+                            ),
+                        ],
                       ),
                       const SizedBox(height: 8),
                       TextField(
@@ -876,12 +904,15 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   _CommentBlock(
                     // Keeps a folded or unfolded block as it was when a new
                     // comment is added above it.
-                    key: ValueKey(
-                      '${newestFirst[i].id}|${newestFirst[i].created}',
-                    ),
+                    key: ValueKey(_commentKey(newestFirst[i])),
                     comment: newestFirst[i],
                     shape: groupShape(i + 1, blocks),
                     body: (text, height) => _body(text, height: height),
+                    open: _openComments.contains(_commentKey(newestFirst[i])),
+                    onToggle: () => setState(() {
+                      final key = _commentKey(newestFirst[i]);
+                      if (!_openComments.remove(key)) _openComments.add(key);
+                    }),
                   ),
                 ],
               ],
@@ -1111,10 +1142,24 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 onPressed: _jumpToComment,
                 tooltip: 'Add a comment',
                 // Shrinks to its icon while reading on, so it stops
-                // covering the text.
-                isExtended: _fabExtended,
+                // covering the text. Always the extended kind, with the
+                // label sliding away, since swapping kinds is a jump.
+                extendedPadding: const EdgeInsets.symmetric(horizontal: 16),
+                extendedIconLabelSpacing: 0,
                 icon: const Icon(Icons.add_comment_outlined),
-                label: const Text('Comment'),
+                label: AnimatedSize(
+                  duration: MediaQuery.disableAnimationsOf(context)
+                      ? Duration.zero
+                      : const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  alignment: Alignment.centerLeft,
+                  child: _fabExtended
+                      ? const Padding(
+                          padding: EdgeInsets.only(left: 8, right: 4),
+                          child: Text('Comment', maxLines: 1, softWrap: false),
+                        )
+                      : const SizedBox(width: 0),
+                ),
               )
             : null,
         body: Column(
@@ -1287,6 +1332,17 @@ int _lineEstimate(String text) => [
         (line.length / 40).ceil().clamp(1, 999),
     ].fold(0, (a, b) => a + b);
 
+/// Lines a comment shows before it folds. App accounts are mostly
+/// notifications, so theirs fold sooner.
+int _foldLimit(IssueComment comment) => comment.author.isApp ? 3 : 6;
+
+bool _folds(IssueComment comment) =>
+    _lineEstimate(comment.body) > _foldLimit(comment) + 1;
+
+/// Identifies a comment while the screen is open, so a block keeps its
+/// folded state when another is added above it.
+String _commentKey(IssueComment comment) => '${comment.id}|${comment.created}';
+
 /// One block of the comments list: a tonal surface with a grouped-list
 /// shape.
 class _CommentSegment extends StatelessWidget {
@@ -1323,11 +1379,18 @@ class _CommentBlock extends StatefulWidget {
     required this.comment,
     required this.shape,
     required this.body,
+    required this.open,
+    required this.onToggle,
   });
 
   final IssueComment comment;
   final BorderRadius shape;
   final Widget Function(String text, double height) body;
+
+  /// Whether a long comment is showing in full. Kept by the screen, so one
+  /// button can open every comment.
+  final bool open;
+  final VoidCallback onToggle;
 
   @override
   State<_CommentBlock> createState() => _CommentBlockState();
@@ -1336,7 +1399,6 @@ class _CommentBlock extends StatefulWidget {
 class _CommentBlockState extends State<_CommentBlock> {
   static const _lineHeight = 1.45;
 
-  bool _open = false;
   bool _exact = false;
 
   @override
@@ -1345,11 +1407,12 @@ class _CommentBlockState extends State<_CommentBlock> {
     final scheme = theme.colorScheme;
     final comment = widget.comment;
     final app = comment.author.isApp;
-    final limit = app ? 3 : 6;
     final fontSize = theme.textTheme.bodyMedium?.fontSize ?? 14;
-    final foldHeight =
-        limit * MediaQuery.textScalerOf(context).scale(fontSize) * _lineHeight;
-    final long = _lineEstimate(comment.body) > limit + 1;
+    final foldHeight = _foldLimit(comment) *
+        MediaQuery.textScalerOf(context).scale(fontSize) *
+        _lineHeight;
+    final long = _folds(comment);
+    final open = widget.open;
     final created = comment.created.toLocal();
     final time = _exact
         ? DateFormat('d MMM yyyy, HH:mm').format(created)
@@ -1420,15 +1483,15 @@ class _CommentBlockState extends State<_CommentBlock> {
               // A little overshoot, then settle.
               curve: const Cubic(0.34, 1.25, 0.64, 1),
               alignment: Alignment.topCenter,
-              child: _open
+              child: open
                   ? SizedBox(width: double.infinity, child: body)
                   : _Folded(height: foldHeight, child: body),
             ),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
-                onPressed: () => setState(() => _open = !_open),
-                child: Text(_open ? 'Show less' : 'Show more'),
+                onPressed: widget.onToggle,
+                child: Text(open ? 'Show less' : 'Show more'),
               ),
             ),
           ],
