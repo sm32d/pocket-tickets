@@ -66,7 +66,7 @@ void main() {
       tester
           .widgetList<SwitchListTile>(find.byType(SwitchListTile))
           .map((tile) => (tile.title! as Text).data),
-      ['People', 'Labels'],
+      ['Linked issues', 'People', 'Labels'],
     );
   });
 
@@ -164,7 +164,11 @@ void main() {
 
   testWidgets('the ticket says what is hidden, and can still be commented on',
       (tester) async {
-    await openSheet(tester, hidden: {'Comments', 'custom:Elsewhere'});
+    await openSheet(
+      tester,
+      hidden: {'Comments', 'custom:Elsewhere'},
+      size: const Size(400, 1000),
+    );
     // A field hidden on another ticket can be brought back from here.
     expect(find.widgetWithText(SwitchListTile, 'Elsewhere'), findsOneWidget);
     expect(find.text('Not on this ticket'), findsWidgets);

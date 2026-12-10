@@ -48,6 +48,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _busy = false;
   bool _moving = false;
   final _togglingSubtasks = <String>{};
+  bool _openingLink = false;
   JiraApiException? _error;
   late final _commentController = MentionController(
     text: widget.service.drafts[widget.issueKey],
@@ -335,6 +336,29 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  /// Reads the linked ticket first, so it opens with its own details.
+  Future<void> _openLink(IssueLink link) async {
+    setState(() => _openingLink = true);
+    try {
+      final issue = await widget.service.fetchIssue(link.key);
+      if (!mounted) return;
+      await Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => TicketDetailScreen(
+            service: widget.service,
+            issueKey: link.key,
+            initialIssue: issue,
+            onSignIn: widget.onSignIn,
+          ),
+        ),
+      );
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _openingLink = false);
+    }
+  }
+
   RichBody _body(String text, {double height = 1.5}) => RichBody(
         text,
         service: widget.service,
@@ -456,6 +480,35 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         : (_) => _toggleSubtask(subtask),
                   );
                 }).toList(),
+              ),
+            ),
+        ];
+      case 'Linked issues':
+        return [
+          if (_issue.links.isNotEmpty)
+            _Section(
+              title: 'Linked issues (${_issue.links.length})',
+              child: Column(
+                children: [
+                  for (final link in _issue.links)
+                    ListTile(
+                      contentPadding: EdgeInsets.zero,
+                      title: Text(
+                        link.summary,
+                        style: link.isDone
+                            ? const TextStyle(
+                                decoration: TextDecoration.lineThrough,
+                              )
+                            : null,
+                      ),
+                      subtitle: Text(
+                        '${link.relation} · ${link.key}'
+                        '${link.status.isEmpty ? '' : ' · ${link.status}'}',
+                      ),
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: _openingLink ? null : () => _openLink(link),
+                    ),
+                ],
               ),
             ),
         ];

@@ -30,6 +30,7 @@ class FieldPrefs {
         ...{for (final name in customNames) custom(name)},
         'Description',
         'Subtasks',
+        'Linked issues',
         'Attachments',
         'Comments',
       ];

@@ -73,6 +73,23 @@ List<Issue> sampleIssues() {
             summary: 'Add "still working" loading state',
             done: false),
       ],
+      links: const [
+        IssueLink(
+          key: 'OPS-45',
+          summary:
+              'Booking portal: appointment slots not releasing after cancellation',
+          relation: 'relates to',
+          status: 'To Do',
+          statusCategory: 'new',
+        ),
+        IssueLink(
+          key: 'WEB-118',
+          summary: 'Add single sign-on audit logging for support triage',
+          relation: 'is blocked by',
+          status: 'In Review',
+          statusCategory: 'indeterminate',
+        ),
+      ],
       attachments: const [
         Attachment(
             id: 'a1', filename: 'login-timeout-log.txt', sizeBytes: 48210),
@@ -117,6 +134,15 @@ List<Issue> sampleIssues() {
             key: 'OPS-47',
             summary: 'Release slot on cancel, not nightly batch',
             done: false),
+      ],
+      links: const [
+        IssueLink(
+          key: 'WEB-123',
+          summary: 'Fix customer login timeout on slow connections',
+          relation: 'relates to',
+          status: 'In Progress',
+          statusCategory: 'indeterminate',
+        ),
       ],
       attachments: const [],
       isSample: true,

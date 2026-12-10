@@ -70,6 +70,12 @@ Subtasks show whether each is done. Tick one to move it to a done status in
 Jira, or untick it to move it back to To Do. If the subtask's workflow needs
 more than the app can fill in, it says so and you finish the move in Jira.
 
+### Linked issues
+
+Tickets linked to this one are listed with how they relate, such as "blocks"
+or "is blocked by", plus their status. Tap one to open it. Like any section,
+it can be hidden or moved with **Customise fields**.
+
 ### Attachments
 
 - Pictures open full screen with pinch to zoom, and can be shared or opened

@@ -100,6 +100,51 @@ class Subtask {
   }
 }
 
+/// Another ticket this one is linked to, reduced to what the parent lists.
+/// [relation] reads from this ticket's side, such as "blocks".
+class IssueLink {
+  final String key;
+  final String summary;
+  final String relation;
+  final String status;
+  final String statusCategory; // 'new' | 'indeterminate' | 'done'
+
+  const IssueLink({
+    required this.key,
+    required this.summary,
+    required this.relation,
+    required this.status,
+    required this.statusCategory,
+  });
+
+  /// Null where Jira sent a link with no ticket on the far end.
+  static IssueLink? tryParse(Map<String, dynamic> json) {
+    final outward = json['outwardIssue'];
+    final inward = json['inwardIssue'];
+    final other = outward is Map<String, dynamic>
+        ? outward
+        : inward is Map<String, dynamic>
+            ? inward
+            : null;
+    if (other == null) return null;
+    final type = json['type'] as Map<String, dynamic>? ?? {};
+    final words =
+        outward is Map<String, dynamic> ? type['outward'] : type['inward'];
+    final fields = other['fields'] as Map<String, dynamic>? ?? {};
+    final status = fields['status'] as Map<String, dynamic>?;
+    final category = status?['statusCategory'] as Map<String, dynamic>?;
+    return IssueLink(
+      key: other['key'] as String? ?? '',
+      summary: fields['summary'] as String? ?? '',
+      relation: (words ?? type['name'] ?? 'relates to').toString(),
+      status: status?['name'] as String? ?? '',
+      statusCategory: category?['key'] as String? ?? 'new',
+    );
+  }
+
+  bool get isDone => statusCategory == 'done';
+}
+
 /// A file on a ticket. Holds details only; the bytes are fetched on demand.
 class Attachment {
   final String id;
@@ -232,6 +277,9 @@ class Issue {
   final List<Subtask> subtasks;
   final List<Attachment> attachments;
 
+  /// Tickets linked to this one. Only a single-issue fetch provides these.
+  final List<IssueLink> links;
+
   /// Filled-in custom fields. Only a single-issue fetch (with
   /// `expand=names,schema`) provides these.
   final List<CustomField> customFields;
@@ -259,6 +307,7 @@ class Issue {
     required this.comments,
     required this.subtasks,
     required this.attachments,
+    this.links = const [],
     this.customFields = const [],
     this.isSample = false,
   });
@@ -345,6 +394,12 @@ class Issue {
           .whereType<Map<String, dynamic>>()
           .map(Attachment.fromJson)
           .toList(),
+      links: (fields['issuelinks'] as List<dynamic>? ?? [])
+          .whereType<Map<String, dynamic>>()
+          .map(IssueLink.tryParse)
+          .whereType<IssueLink>()
+          .where((link) => link.key.isNotEmpty)
+          .toList(),
     );
   }
 
@@ -388,6 +443,7 @@ class Issue {
       comments: comments ?? this.comments,
       subtasks: subtasks ?? this.subtasks,
       attachments: attachments,
+      links: links,
       customFields: customFields,
       isSample: isSample,
     );
