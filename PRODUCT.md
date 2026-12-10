@@ -33,7 +33,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - The token is kept only in secure storage on the device and sent only to the user's own Jira site over HTTPS.
 - Lists load 50 results at a time, with "Load more".
 - Rich text keeps links, lists, tables, code blocks, images and files; other formatting shows as plain text.
-- Some custom field types from Marketplace apps or Jira Service Management may not appear.
+- Complex custom fields, such as SLA timers and the Development panel, do not appear.
 
 ## Brand Commitments
 

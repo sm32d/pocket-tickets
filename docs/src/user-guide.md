@@ -90,10 +90,12 @@ Tap **Customise fields** in the top bar. You can switch fields off, drag them
 into a new order, search them, sort them A–Z or reset the order. The choice
 applies to every ticket and is saved on your phone.
 
-Custom fields appear when they have a value and are either rich text or one of
-Jira's standard types (text, number, date, choice, user, group, version,
-project, labels, URL). Other fields added by Marketplace apps or Jira Service
-Management may not appear.
+Custom fields appear when they have a value and are rich text, one of Jira's
+standard types (text, number, date, choice, user, group, version, project,
+labels, URL, team), or a field from Jira Software, Service Management or a
+Marketplace app that holds a plain value, such as sprint, epic link, request
+type or organisations. Complex fields, such as SLA timers and the Development
+panel, do not appear.
 
 ## Search
 

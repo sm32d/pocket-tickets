@@ -87,8 +87,8 @@ Tap **Try sample tickets**, or connect your site with an
 
 ## Known limitations
 
-- Some custom field types from Marketplace apps or Jira Service Management
-  may not appear.
+- Complex custom fields, such as SLA timers and the Development panel, do not
+  appear.
 - Rich text keeps links, mentions, lists, tables, code blocks and files; other
   formatting shows as plain text.
 - Attachments over 30 MB that are not images must be opened in Jira.

@@ -218,6 +218,7 @@ const _readableTypes = {
   'version',
   'multiversion',
   'project',
+  'atlassian-team',
 };
 
 String _customFieldText(dynamic value, dynamic schema) {
@@ -226,6 +227,11 @@ String _customFieldText(dynamic value, dynamic schema) {
   if (value is Map && value['type'] == 'doc') return extractText(value);
   final custom = schema is Map ? schema['custom']?.toString() ?? '' : '';
   const prefix = 'com.atlassian.jira.plugin.system.customfieldtypes:';
+  // Types from Jira Software, Service Management and Marketplace apps are
+  // not known one by one, so they show by their value where it is plain.
+  if (custom.isNotEmpty && !custom.startsWith(prefix)) {
+    return _appFieldText(value, custom);
+  }
   if (!custom.startsWith(prefix) ||
       !_readableTypes.contains(custom.substring(prefix.length))) {
     return '';
@@ -243,12 +249,25 @@ String _customFieldText(dynamic value, dynamic schema) {
   return _plainValue(value);
 }
 
+/// A field added by an app: its value as text, or nothing where it would
+/// be noise, such as ranking keys, internal records and long dumps.
+String _appFieldText(dynamic value, String type) {
+  if (value is bool || type.toLowerCase().contains('rank')) return '';
+  final text = _plainValue(value).trim();
+  if (text.isEmpty || text.length > 300) return '';
+  return text.startsWith('{') || text.startsWith('[') ? '' : text;
+}
+
 String _plainValue(dynamic value) {
   if (value is List) {
     return value.map(_plainValue).where((t) => t.isNotEmpty).join(', ');
   }
   if (value is Map) {
-    final label = value['value'] ?? value['displayName'] ?? value['name'];
+    final label = value['value'] ??
+        value['displayName'] ??
+        value['name'] ??
+        // A Service Management request type sits one level down.
+        (value['requestType'] is Map ? value['requestType']['name'] : null);
     final child = value['child'];
     return [if (label != null) '$label', if (child != null) _plainValue(child)]
         .join(' / ');
