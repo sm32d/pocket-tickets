@@ -60,9 +60,10 @@ changed from the app.
 
 ### Change priority
 
-Tap the priority and choose a new one. Only the priorities Jira allows for that
-ticket are listed. **Undo** puts it back. If Jira does not let you edit the
-priority of a ticket, the app says so.
+Tap the priority and choose a new one from the menu, as you do with the
+status. Only the priorities Jira allows for that ticket are listed. **Undo**
+puts it back. If Jira does not let you edit the priority of a ticket, it is
+shown as plain text with no menu.
 
 ### Change the due date
 

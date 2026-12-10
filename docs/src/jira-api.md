@@ -19,7 +19,7 @@ your permissions.
 | `GET /user/assignable/search` | People a ticket can be assigned to (`issueKey`, `query`) |
 | `PUT /issue/{key}/assignee` | Changing the assignee; `accountId` null unassigns |
 | `GET /jql/autocompletedata/suggestions` | Existing labels starting with what is typed (`fieldName=labels`, `fieldValue`); site-wide |
-| `GET /issue/{key}/editmeta` | The priorities a ticket allows (`fields.priority.allowedValues`) |
+| `GET /issue/{key}/editmeta` | The priorities a ticket allows (`fields.priority.allowedValues`), read with the ticket; if it fails or lists none, priority shows as text |
 | `PUT /issue/{key}` | Changing priority (`fields.priority.id`) and due date (`fields.duedate`, `yyyy-MM-dd` or null), and adding or removing one label (`update.labels`) |
 | `POST /issue/{key}/comment` | Adding a comment as ADF |
 | `GET /user/viewissue/search` | People to mention |

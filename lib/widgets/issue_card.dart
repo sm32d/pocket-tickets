@@ -242,6 +242,29 @@ class StatusBadge extends StatelessWidget {
   }
 }
 
+/// The arrow for a priority, and its colour: red for high, blue for low.
+(IconData, Color) priorityMark(BuildContext context, String priority) {
+  switch (priority) {
+    case 'Highest':
+    case 'High':
+      return (
+        Icons.keyboard_double_arrow_up,
+        Theme.of(context).colorScheme.error
+      );
+    case 'Low':
+    case 'Lowest':
+      return (
+        Icons.keyboard_double_arrow_down,
+        SignalColors.of(context).low.primary
+      );
+    default:
+      return (
+        Icons.drag_handle,
+        Theme.of(context).colorScheme.onSurfaceVariant
+      );
+  }
+}
+
 /// A priority name with an arrow for high or low.
 class PriorityChip extends StatelessWidget {
   const PriorityChip({super.key, required this.priority, this.onTap});
@@ -253,23 +276,7 @@ class PriorityChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final IconData icon;
-    final Color color;
-    switch (priority) {
-      case 'Highest':
-      case 'High':
-        icon = Icons.keyboard_double_arrow_up;
-        color = Theme.of(context).colorScheme.error;
-        break;
-      case 'Low':
-      case 'Lowest':
-        icon = Icons.keyboard_double_arrow_down;
-        color = SignalColors.of(context).low.primary;
-        break;
-      default:
-        icon = Icons.drag_handle;
-        color = Theme.of(context).colorScheme.onSurfaceVariant;
-    }
+    final (icon, color) = priorityMark(context, priority);
     if (onTap == null) {
       return Row(
         mainAxisSize: MainAxisSize.min,

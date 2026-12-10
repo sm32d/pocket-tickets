@@ -73,17 +73,17 @@ void main() {
     expect(button().isExtended, isTrue);
   });
 
-  testWidgets('the priority stays a chip while its list is open', (
+  testWidgets('priority is a dropdown like the status, and stays a chip', (
     tester,
   ) async {
     await _open(tester);
 
     await tester.tap(find.byTooltip('Change priority'));
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pumpAndSettle();
 
-    // The list is up, and the chip behind it has not turned to text.
-    expect(find.text('Priority'), findsOneWidget);
+    // A menu, not a sheet, and the chip behind it has not turned to text.
+    expect(find.byType(MenuItemButton), findsWidgets);
+    expect(find.byType(BottomSheet), findsNothing);
     expect(find.byTooltip('Change priority'), findsOneWidget);
   });
 

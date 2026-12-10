@@ -49,7 +49,7 @@ void main() {
       );
     });
 
-    final choices = await service.fetchPriorities(issue);
+    final choices = await service.fetchPriorities(issue.key);
 
     expect(asked?.path, '/rest/api/3/issue/${issue.key}/editmeta');
     expect(choices.map((c) => '${c.id}:${c.name}'), ['1:Highest', '3:Medium']);
@@ -60,7 +60,7 @@ void main() {
       (request) => http.Response(jsonEncode({'fields': {}}), 200),
     );
 
-    expect(await service.fetchPriorities(issue), isEmpty);
+    expect(await service.fetchPriorities(issue.key), isEmpty);
   });
 
   test('setting a priority sends its id', () async {

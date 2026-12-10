@@ -689,7 +689,7 @@ class JiraApiService {
   /// The priorities this ticket allows, from
   /// GET /rest/api/3/issue/{key}/editmeta. Empty where the priority is not
   /// on the ticket's edit screen, so it cannot be changed from here.
-  Future<List<PriorityChoice>> fetchPriorities(Issue issue) async {
+  Future<List<PriorityChoice>> fetchPriorities(String key) async {
     if (_connection == null) return [];
     if (isMock) {
       return [
@@ -700,7 +700,7 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/${issue.key}/editmeta',
+      '/rest/api/3/issue/$key/editmeta',
     );
     _check(response);
     final fields = _decode(response)['fields'];

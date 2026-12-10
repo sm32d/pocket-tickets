@@ -46,6 +46,10 @@ class TicketDetailScreen extends StatefulWidget {
 class _TicketDetailScreenState extends State<TicketDetailScreen> {
   late Issue _issue;
   List<Transition> _transitions = [];
+
+  /// What Jira lets this ticket's priority be changed to; empty if it does
+  /// not let it be changed.
+  List<PriorityChoice> _priorityChoices = [];
   final _composer = GlobalKey();
   final _composerFocus = FocusNode();
   bool _loading = true;
@@ -160,11 +164,17 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       final results = await Future.wait([
         widget.service.fetchIssue(widget.issueKey),
         widget.service.fetchTransitions(widget.issueKey),
+        // Not worth failing the ticket over: without it, priority is
+        // simply shown as text.
+        widget.service
+            .fetchPriorities(widget.issueKey)
+            .onError<JiraApiException>((_, __) => <PriorityChoice>[]),
       ]);
       if (mounted) {
         setState(() {
           _issue = results[0] as Issue;
           _transitions = results[1] as List<Transition>;
+          _priorityChoices = results[2] as List<PriorityChoice>;
         });
       }
     } on JiraApiException catch (e) {
@@ -455,55 +465,14 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
-  /// Asks Jira which priorities this ticket allows, then offers them.
-  Future<void> _choosePriority() async {
-    if (_changingPriority) return;
+  /// A tap in the priority menu.
+  Future<void> _changePriority(PriorityChoice choice) async {
+    if (_changingPriority || choice.name == _issue.priority) return;
+    final previous = _priorityChoices
+        .where((option) => option.name == _issue.priority)
+        .firstOrNull;
     setState(() => _changingPriority = true);
     try {
-      final choices = await widget.service.fetchPriorities(_issue);
-      if (!mounted) return;
-      if (choices.isEmpty) {
-        _say('Jira does not let you change the priority of this ticket.');
-        return;
-      }
-      final choice = await showModalBottomSheet<PriorityChoice>(
-        context: context,
-        useSafeArea: true,
-        showDragHandle: true,
-        builder: (context) => ListView(
-          shrinkWrap: true,
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 8),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  'Priority',
-                  style: Theme.of(context).textTheme.titleLarge,
-                ),
-              ),
-            ),
-            for (final option in choices)
-              ListTile(
-                minVerticalPadding: 12,
-                title: Text(option.name),
-                selected: option.name == _issue.priority,
-                trailing: option.name == _issue.priority
-                    ? Icon(
-                        Icons.check,
-                        color: Theme.of(context).colorScheme.primary,
-                        semanticLabel: 'Current',
-                      )
-                    : null,
-                onTap: () => Navigator.of(context).pop(option),
-              ),
-            const SizedBox(height: 16),
-          ],
-        ),
-      );
-      if (choice == null || !mounted || choice.name == _issue.priority) return;
-      final previous =
-          choices.where((option) => option.name == _issue.priority).firstOrNull;
       final updated = await widget.service.setPriority(_issue, choice);
       if (!mounted) return;
       setState(() => _issue = updated);
@@ -1022,6 +991,39 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     );
   }
 
+  /// The priority chip is also how it is changed, with a menu like the
+  /// status one. Plain text where Jira does not let it be changed.
+  Widget _priorityControl(BuildContext context) {
+    // One row per destination, and not the priority it already has.
+    final options = [
+      for (final option in _priorityChoices)
+        if (option.name != _issue.priority) option,
+    ];
+    if (options.isEmpty) return PriorityChip(priority: _issue.priority);
+    return MenuAnchor(
+      alignmentOffset: const Offset(0, 4),
+      menuChildren: [
+        for (final option in options)
+          MenuItemButton(
+            leadingIcon: Icon(
+              priorityMark(context, option.name).$1,
+              color: priorityMark(context, option.name).$2,
+            ),
+            onPressed: () => _changePriority(option),
+            child: Text(option.name),
+          ),
+      ],
+      builder: (context, menu, _) => PriorityChip(
+        priority: _issue.priority,
+        // Never null here, or the chip would turn to text while saving.
+        onTap: () {
+          if (_changingPriority) return;
+          menu.isOpen ? menu.close() : menu.open();
+        },
+      ),
+    );
+  }
+
   /// The status badge is also how it is changed.
   Widget _statusControl(BuildContext context) {
     // One row per destination, and not the status it is already in.
@@ -1176,12 +1178,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     _statusControl(context),
-                    PriorityChip(
-                      priority: _issue.priority,
-                      // Always set, or the chip turns to plain text while the
-                      // list is open. The busy check is in the handler.
-                      onTap: _choosePriority,
-                    ),
+                    _priorityControl(context),
                     // Left out when empty, to avoid a double gap.
                     if (_issue.dueDate != null) DueChip(issue: _issue),
                     // Not in the app bar: it squeezed the key.
