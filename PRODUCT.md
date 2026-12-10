@@ -34,7 +34,6 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - Lists load 50 results at a time, with "Load more".
 - Rich text keeps links, lists, tables, code blocks, images and files; other formatting shows as plain text.
 - Some custom field types from Marketplace apps or Jira Service Management may not appear.
-- Ticking a subtask only works with sample data.
 
 ## Brand Commitments
 

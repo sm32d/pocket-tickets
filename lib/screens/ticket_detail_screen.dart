@@ -47,6 +47,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _loading = true;
   bool _busy = false;
   bool _moving = false;
+  final _togglingSubtasks = <String>{};
   JiraApiException? _error;
   late final _commentController = MentionController(
     text: widget.service.drafts[widget.issueKey],
@@ -320,10 +321,18 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
-  void _toggleSubtask(Subtask subtask) {
-    setState(() {
-      _issue = widget.service.toggleSubtask(_issue, subtask);
-    });
+  Future<void> _toggleSubtask(Subtask subtask) async {
+    if (!_togglingSubtasks.add(subtask.key)) return;
+    setState(() {});
+    try {
+      final updated = await widget.service.toggleSubtask(_issue, subtask);
+      if (mounted) setState(() => _issue = updated);
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      _togglingSubtasks.remove(subtask.key);
+      if (mounted) setState(() {});
+    }
   }
 
   RichBody _body(String text, {double height = 1.5}) => RichBody(
@@ -437,26 +446,14 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                           )
                         : null,
                   );
-                  if (_issue.isSample) {
-                    return CheckboxListTile(
-                      contentPadding: EdgeInsets.zero,
-                      title: title,
-                      subtitle: Text(subtask.key),
-                      value: subtask.done,
-                      onChanged: (_) => _toggleSubtask(subtask),
-                    );
-                  }
-                  // Live ticks are not saved to Jira, so show state only.
-                  return ListTile(
+                  return CheckboxListTile(
                     contentPadding: EdgeInsets.zero,
-                    leading: Icon(
-                      subtask.done
-                          ? Icons.check_circle
-                          : Icons.radio_button_unchecked,
-                      semanticLabel: subtask.done ? 'Done' : 'Not done',
-                    ),
                     title: title,
                     subtitle: Text(subtask.key),
+                    value: subtask.done,
+                    onChanged: _togglingSubtasks.contains(subtask.key)
+                        ? null
+                        : (_) => _toggleSubtask(subtask),
                   );
                 }).toList(),
               ),
@@ -654,7 +651,12 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       },
       child: Scaffold(
         appBar: AppBar(
-          title: Text(widget.issueKey),
+          // Shrinks a long key to fit instead of cutting it off.
+          title: FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(widget.issueKey),
+          ),
           actions: [
             IconButton(
               icon: const Icon(Icons.copy_outlined),

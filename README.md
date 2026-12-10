@@ -92,7 +92,6 @@ Tap **Try sample tickets**, or connect your site with an
 - Rich text keeps links, mentions, lists, tables, code blocks and files; other
   formatting shows as plain text.
 - Attachments over 30 MB that are not images must be opened in Jira.
-- Ticking a subtask only works with sample data.
 
 ## Licence
 

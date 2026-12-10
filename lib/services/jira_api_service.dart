@@ -52,6 +52,7 @@ class JiraApiException implements Exception {
 class Transition {
   const Transition(
     this.name, {
+    this.id = '',
     this.category = 'indeterminate',
     this.needs = const [],
     this.resolutions = const {},
@@ -81,6 +82,7 @@ class Transition {
     }
     return Transition(
       to?['name'] as String? ?? '',
+      id: json['id']?.toString() ?? '',
       category:
           (to?['statusCategory'] as Map?)?['key'] as String? ?? 'indeterminate',
       needs: needs,
@@ -89,6 +91,7 @@ class Transition {
   }
 
   final String name;
+  final String id;
   final String category; // 'new' | 'indeterminate' | 'done'
 
   /// Required fields the app cannot fill in.
@@ -660,15 +663,57 @@ class JiraApiService {
     }
   }
 
-  /// Toggle a subtask's done state in mock mode only.
-  /// Live Jira subtasks are full issues — toggling one means calling
-  /// transitionIssue on the subtask key, which the detail screen can
-  /// do once the Done transition name is configurable.
-  Issue toggleSubtask(Issue issue, Subtask subtask) {
-    final updatedSubtasks = issue.subtasks
-        .map((s) => s.key == subtask.key ? s.copyWith(done: !s.done) : s)
-        .toList();
-    final updated = issue.copyWith(subtasks: updatedSubtasks);
+  /// Tick or untick a subtask. A live subtask is a ticket of its own, so
+  /// this moves it to a done status, or back to a not-done one, using a
+  /// transition that needs nothing the app cannot supply.
+  Future<Issue> toggleSubtask(Issue issue, Subtask subtask) async {
+    final done = !subtask.done;
+    if (_connection != null && !isMock) {
+      final moves = await fetchTransitions(subtask.key);
+      final fits = moves.where(
+        (t) => t.needs.isEmpty && t.id.isNotEmpty && t.closes == done,
+      );
+      // Unticking prefers To Do over any other open status.
+      final move = fits.isEmpty
+          ? null
+          : fits.firstWhere(
+              (t) => done || t.category == 'new',
+              orElse: () => fits.first,
+            );
+      if (move == null) {
+        throw JiraApiException(
+          '${subtask.key} cannot be ${done ? 'ticked' : 'unticked'} from '
+          'here. Open it in Jira.',
+        );
+      }
+      final resolutions = move.resolutions.entries;
+      final resolution = resolutions.isEmpty
+          ? null
+          : resolutions
+              .firstWhere(
+                (e) => e.value == 'Done',
+                orElse: () => resolutions.first,
+              )
+              .key;
+      final post = await _post(
+        _connection!,
+        _apiToken!,
+        '/rest/api/3/issue/${subtask.key}/transitions',
+        {
+          'transition': {'id': move.id},
+          if (resolution != null)
+            'fields': {
+              'resolution': {'id': resolution},
+            },
+        },
+      );
+      _check(post);
+    }
+    final updated = issue.copyWith(
+      subtasks: issue.subtasks
+          .map((s) => s.key == subtask.key ? s.copyWith(done: done) : s)
+          .toList(),
+    );
     if (isMock) _replaceMockIssue(updated);
     return updated;
   }

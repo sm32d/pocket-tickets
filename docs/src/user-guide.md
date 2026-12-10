@@ -66,8 +66,9 @@ before sending it again.
 
 ### Subtasks
 
-Subtasks show whether each is done. You can tick them only with sample
-tickets; with live Jira they are read-only.
+Subtasks show whether each is done. Tick one to move it to a done status in
+Jira, or untick it to move it back to To Do. If the subtask's workflow needs
+more than the app can fill in, it says so and you finish the move in Jira.
 
 ### Attachments
 
