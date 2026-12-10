@@ -493,17 +493,28 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                   for (final link in _issue.links)
                     ListTile(
                       contentPadding: EdgeInsets.zero,
+                      // A finished ticket reads quieter, but stays legible.
                       title: Text(
                         link.summary,
                         style: link.isDone
-                            ? const TextStyle(
-                                decoration: TextDecoration.lineThrough,
-                              )
+                            ? TextStyle(color: scheme.onSurfaceVariant)
                             : null,
                       ),
-                      subtitle: Text(
-                        '${link.relation} · ${link.key}'
-                        '${link.status.isEmpty ? '' : ' · ${link.status}'}',
+                      subtitle: Padding(
+                        padding: const EdgeInsets.only(top: 4),
+                        child: Wrap(
+                          spacing: 8,
+                          runSpacing: 4,
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            Text('${link.relation} · ${link.key}'),
+                            if (link.status.isNotEmpty)
+                              StatusBadge(
+                                status: link.status,
+                                category: link.statusCategory,
+                              ),
+                          ],
+                        ),
                       ),
                       trailing: const Icon(Icons.chevron_right),
                       onTap: _openingLink ? null : () => _openLink(link),
