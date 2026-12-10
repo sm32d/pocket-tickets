@@ -87,7 +87,6 @@ Tap **Try sample tickets**, or connect your site with an
 
 ## Known limitations
 
-- Lists load 50 tickets at a time.
 - Some custom field types from Marketplace apps or Jira Service Management
   may not appear.
 - Rich text keeps links, mentions, lists, tables, code blocks and files; other
