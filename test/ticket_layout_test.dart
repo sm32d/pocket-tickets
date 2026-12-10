@@ -43,7 +43,7 @@ void main() {
     await tester.tap(find.byTooltip('Clear due date'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Not set'), findsOneWidget);
+    expect(find.text('Set due date'), findsOneWidget);
     final line = tester.getSize(card.first).height;
     // The 56 dp line and the card's 12 dp margin below it.
     expect(line, lessThanOrEqualTo(68));

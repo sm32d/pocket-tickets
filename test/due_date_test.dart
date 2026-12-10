@@ -93,18 +93,18 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
-    expect(find.text('Not set'), findsNothing);
+    expect(find.text('Set due date'), findsNothing);
 
     await tester.tap(find.byTooltip('Clear due date'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Not set'), findsOneWidget);
+    expect(find.text('Set due date'), findsOneWidget);
     expect(find.text('Due date cleared'), findsOneWidget);
 
     await tester.tap(find.text('Undo'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Not set'), findsNothing);
+    expect(find.text('Set due date'), findsNothing);
     expect(find.byTooltip('Clear due date'), findsOneWidget);
   });
 
@@ -133,12 +133,12 @@ void main() {
 
     await tester.tap(find.byTooltip('Clear due date'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Not set'));
+    await tester.tap(find.text('Set due date'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Not set'), findsNothing);
+    expect(find.text('Set due date'), findsNothing);
     expect(find.byTooltip('Clear due date'), findsOneWidget);
   });
 }

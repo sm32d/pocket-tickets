@@ -655,20 +655,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         // Always shown, so a ticket without a due date can be given one.
         if (_issue.dueDate == null) {
           return [
+            // The same kind of action as Add label below it.
             _InlineSection(
               title: 'Due date',
-              hint: 'Set due date',
-              onTap: _changingDue ? null : _chooseDueDate,
-              trailing: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Not set',
-                    style: TextStyle(color: scheme.onSurfaceVariant),
-                  ),
-                  const SizedBox(width: 8),
-                  Icon(Icons.add, size: 20, color: scheme.onSurfaceVariant),
-                ],
+              trailing: TextButton.icon(
+                icon: const Icon(Icons.add, size: 18),
+                label: const Text('Set due date'),
+                onPressed: _changingDue ? null : _chooseDueDate,
               ),
             ),
           ];
@@ -1235,19 +1228,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 /// A one-line section for a field with no value yet: the title, and what
 /// can be done about it. Keeps an empty field from taking a whole card.
 class _InlineSection extends StatelessWidget {
-  const _InlineSection({
-    required this.title,
-    required this.trailing,
-    this.onTap,
-    this.hint,
-  });
+  const _InlineSection({required this.title, required this.trailing});
 
   final String title;
-  final Widget trailing;
 
-  /// Set when the whole line is the control.
-  final VoidCallback? onTap;
-  final String? hint;
+  /// The one action, a text button with a plus, so every empty field offers
+  /// it the same way.
+  final Widget trailing;
 
   @override
   Widget build(BuildContext context) {
@@ -1274,14 +1261,7 @@ class _InlineSection extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.only(bottom: 12),
       color: theme.colorScheme.surfaceContainer,
-      clipBehavior: Clip.antiAlias,
-      child: onTap == null
-          ? line
-          : Semantics(
-              button: true,
-              hint: hint,
-              child: InkWell(onTap: onTap, child: line),
-            ),
+      child: line,
     );
   }
 }
