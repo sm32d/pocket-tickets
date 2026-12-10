@@ -77,6 +77,7 @@ Tap **Try sample tickets**, or connect your site with an
 | | |
 | --- | --- |
 | [User guide](https://ptix.sume.uk/guide/) | Using the app and fixing common problems |
+| [Changelog](https://ptix.sume.uk/changelog/) | What changed in each release |
 | [Privacy policy](https://ptix.sume.uk/privacy/) | What the app and website collect (nothing) |
 | [Terms of use](https://ptix.sume.uk/terms/) | The terms for using the app |
 | [Data and security](docs/src/security.md) | What is stored and sent |

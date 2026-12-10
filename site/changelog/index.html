@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Changelog · Pocket Tickets</title>
+<meta name="description" content="What changed in each release of Pocket Tickets, the third-party, open source Jira Cloud client for Android.">
+<meta name="theme-color" content="#eceee8" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1640" media="(prefers-color-scheme: dark)">
+<link rel="canonical" href="https://ptix.sume.uk/changelog/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Pocket Tickets">
+<meta property="og:locale" content="en_GB">
+<meta property="og:title" content="Changelog · Pocket Tickets">
+<meta property="og:description" content="What changed in each release of Pocket Tickets, the third-party, open source Jira Cloud client for Android.">
+<meta property="og:url" content="https://ptix.sume.uk/changelog/">
+<meta property="og:image" content="https://ptix.sume.uk/assets/icon.png">
+<meta property="og:image:width" content="192">
+<meta property="og:image:height" content="192">
+<meta property="og:image:alt" content="The Pocket Tickets app icon: a ticket with a check mark in a pocket.">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="Changelog · Pocket Tickets">
+<meta name="twitter:description" content="What changed in each release of Pocket Tickets, the third-party, open source Jira Cloud client for Android.">
+<link rel="icon" type="image/png" href="/assets/icon.png">
+<link rel="preload" href="/assets/fonts/bricolage-grotesque-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <nav class="nav" aria-label="Main">
+      <a href="/guide/">User guide</a>
+      <a href="/changelog/" aria-current="page">Changelog</a>
+      <a href="/privacy/">Privacy</a>
+      <a href="/terms/">Terms</a>
+      <a href="https://github.com/sm32d/pocket-tickets">Source</a>
+    </nav>
+  </header>
+</div>
+
+<main id="main" class="wrap">
+  <div class="page-head">
+    <h1>Changelog</h1>
+    <p>What changed in each release, newest first. Each version is tagged in the <a href="https://github.com/sm32d/pocket-tickets/tags">public repository</a>.</p>
+    <p class="meta">Last updated 10 December 2026.</p>
+  </div>
+
+  <div class="doc">
+    <nav class="toc" aria-label="On this page">
+      <strong>Releases</strong>
+      <ol>
+        <li><a href="#v0-2-0">0.2.0 · 10 December 2026</a></li>
+        <li><a href="#v0-1-0">0.1.0 · 9 December 2026</a></li>
+      </ol>
+    </nav>
+
+    <article class="prose">
+      <h2 id="v0-2-0">0.2.0 · 10 December 2026</h2>
+      <p>Subtasks can be ticked on live Jira, linked issues are shown, more custom fields appear, and a new card helps you choose what a ticket shows.</p>
+
+      <h3>Added</h3>
+      <ul>
+        <li><strong>Tick subtasks on live Jira.</strong> Ticking a subtask moves it to a done status in Jira. Unticking moves it back to To Do. If the subtask's workflow needs more than the app can fill in, it says so and you finish the move in Jira. Before, this only worked with sample tickets.</li>
+        <li><strong>Linked issues.</strong> A new section lists the tickets linked to the one you are reading, with how they relate (such as “blocks” or “is blocked by”) and their status. Tap one to open it. Closed ones are dimmed, and statuses use the same colours as My Tickets.</li>
+        <li><strong>More custom fields.</strong> Fields from Jira Software, Service Management and Marketplace apps now appear when they hold a plain value, such as sprint, epic link, request type, organisations or team. Ranking keys, internal records, SLA timers and the Development panel are still left out.</li>
+        <li><strong>A card to choose fields.</strong> The first time you open a long ticket, a card offers to open Customise fields, so you do not have to find the button yourself. It shows once, and again after you sign out.</li>
+      </ul>
+
+      <h3>Changed</h3>
+      <ul>
+        <li><strong>Sign out is clearer.</strong> The confirmation lists what is removed from your phone and says that the token stays valid in Jira until you revoke it.</li>
+        <li><strong>The licences page</strong> now shows that Pocket Tickets is licensed under the GNU GPL v3.0.</li>
+        <li><strong>The User guide link in Settings</strong> opens this website's guide.</li>
+      </ul>
+
+      <h3>Fixed</h3>
+      <ul>
+        <li>A long ticket key is no longer cut off in the title bar. It shrinks to fit.</li>
+      </ul>
+
+      <h2 id="v0-1-0">0.1.0 · 9 December 2026</h2>
+      <p>The first public release.</p>
+
+      <h3>Included</h3>
+      <ul>
+        <li><strong>Check.</strong> Everything assigned to you, ordered by due date, with an overdue count. Filter by project, status or priority.</li>
+        <li><strong>Act.</strong> Change a ticket's status, and comment, typing <code>@</code> to mention someone.</li>
+        <li><strong>Read.</strong> The full ticket, with custom fields you can show and reorder, subtasks, attachments and comments.</li>
+        <li><strong>Find.</strong> Search by key, words or label, or switch on JQL mode for your own queries.</li>
+        <li><strong>Try first.</strong> Tap <strong>Try sample tickets</strong> to look around with no account.</li>
+        <li>Works with Jira Cloud (REST API v3), signed in with an email and API token. The token stays in secure storage on your phone and goes only to your own Jira site.</li>
+      </ul>
+    </article>
+  </div>
+</main>
+
+<footer class="wrap foot">
+  <div>
+    <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
+    <p>A third-party app. It is not affiliated with, endorsed by or sponsored by Atlassian. Jira and Atlassian are trademarks of Atlassian.</p>
+  </div>
+  <div>
+    <h2>Read</h2>
+    <ul>
+      <li><a href="/guide/">User guide</a></li>
+      <li><a href="/changelog/">Changelog</a></li>
+      <li><a href="/privacy/">Privacy policy</a></li>
+      <li><a href="/terms/">Terms of use</a></li>
+    </ul>
+  </div>
+  <div>
+    <h2>Help and source</h2>
+    <ul>
+      <li><a href="https://github.com/sm32d/pocket-tickets/issues">Report a problem on GitHub</a></li>
+      <li><a href="mailto:ptix@sume.uk">ptix@sume.uk</a></li>
+      <li><a href="https://github.com/sm32d/pocket-tickets">Source code</a></li>
+    </ul>
+  </div>
+</footer>
+</body>
+</html>
