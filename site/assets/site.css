@@ -739,6 +739,28 @@ h3 {
   padding-block: 6px;
 }
 
+/* The heart is two inks off register; their overlap makes the red on either stock. */
+.foot .made {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 16px;
+  font: 800 1.25rem/1 var(--display);
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.made svg {
+  flex: none;
+  isolation: isolate;
+}
+.made path {
+  fill: var(--yellow);
+  mix-blend-mode: multiply;
+}
+.made path + path {
+  fill: var(--pink);
+}
+
 /* ---------- Reading pages (guide, privacy, terms) ---------- */
 
 .page-head {

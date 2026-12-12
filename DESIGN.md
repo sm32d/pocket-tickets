@@ -226,6 +226,9 @@ Note: Pale Tint ground, 2px rule border, 16px radius, 18px 22px padding. Inline 
 ### Press Sheet (signature)
 The hero art: a speckled pink circle, a speckled tilted yellow rounded square and a blue bar overprinted with the blend variable, a halftone dot patch at 0.35 opacity, and two tilted real screenshots each with its own blue plate. On load the inks land in sequence (0.9s, staggered 0.12s) through a small translate and fade; this is the one authored motion.
 
+### Made in Singapore Line
+The footer's brand column ends, on every page, with "Made with [heart] in Singapore" in Bricolage 800 at 1.25rem. The heart is an inline SVG, never an emoji: a sunflower heart and a pink heart printed 2.4 units off register and multiplied into red. It multiplies on dark stock too, isolated from the page, so it stays red. It is the site's own mark, so it uses no flag, lion head or Merlion.
+
 ## Do's and Don'ts
 
 ### Do:
