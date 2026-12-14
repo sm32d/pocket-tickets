@@ -21,6 +21,22 @@ Future<Map<String, int>?> systemColors() async {
   }
 }
 
+/// See-through system bars, so the app's own colours reach the screen edges.
+/// Unless contrast enforcement is off, Android shades the three-button bar.
+SystemUiOverlayStyle systemBars(Brightness brightness) {
+  final icons =
+      brightness == Brightness.dark ? Brightness.light : Brightness.dark;
+  return SystemUiOverlayStyle(
+    statusBarColor: Colors.transparent,
+    statusBarBrightness: brightness,
+    statusBarIconBrightness: icons,
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarIconBrightness: icons,
+    systemNavigationBarContrastEnforced: false,
+  );
+}
+
 /// Outer and inner corners of a grouped list.
 const groupRadius = Radius.circular(24);
 const joinRadius = Radius.circular(6);

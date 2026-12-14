@@ -33,6 +33,17 @@ void main() {
     expect(light.primary, const Color(0xFF9C0054));
   });
 
+  test('system bars are see-through, with icons to suit the theme', () {
+    final dark = systemBars(Brightness.dark);
+    expect(dark.systemNavigationBarColor, Colors.transparent);
+    expect(dark.systemNavigationBarContrastEnforced, isFalse);
+    expect(dark.systemNavigationBarIconBrightness, Brightness.light);
+    expect(
+      systemBars(Brightness.light).systemNavigationBarIconBrightness,
+      Brightness.dark,
+    );
+  });
+
   test('the theme is dark until chosen, then remembered', () async {
     FlutterSecureStorage.setMockInitialValues({});
     await ThemePrefs.load();

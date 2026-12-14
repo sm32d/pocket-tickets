@@ -192,34 +192,29 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     // Back from sign-in goes to the app it was opened from; signed out, to
     // the pages.
     final back = cancel ?? _backToPages;
-    return AnnotatedRegion<SystemUiOverlayStyle>(
-      value: theme.brightness == Brightness.dark
-          ? SystemUiOverlayStyle.light
-          : SystemUiOverlayStyle.dark,
-      child: PopScope(
-        // Back steps back through the pages before it leaves.
-        canPop: !_signIn && _page == 0,
-        onPopInvokedWithResult: (didPop, _) {
-          if (didPop) return;
-          _signIn ? back() : _go(_page - 1);
-        },
-        child: ScreenReveal(
-          takeOrigin: _takeOrigin,
-          child: _signIn
-              ? SignInPage(
-                  service: widget.service!,
-                  onBack: back,
-                  onSample: cancel == null ? _sample : null,
-                  onConnected: (button) {
-                    widget.onLeaveFrom?.call(button);
-                    widget.onConnected?.call();
-                  },
-                )
-              : KeyedSubtree(
-                  key: const ValueKey('pages'),
-                  child: _tour(theme),
-                ),
-        ),
+    return PopScope(
+      // Back steps back through the pages before it leaves.
+      canPop: !_signIn && _page == 0,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop) return;
+        _signIn ? back() : _go(_page - 1);
+      },
+      child: ScreenReveal(
+        takeOrigin: _takeOrigin,
+        child: _signIn
+            ? SignInPage(
+                service: widget.service!,
+                onBack: back,
+                onSample: cancel == null ? _sample : null,
+                onConnected: (button) {
+                  widget.onLeaveFrom?.call(button);
+                  widget.onConnected?.call();
+                },
+              )
+            : KeyedSubtree(
+                key: const ValueKey('pages'),
+                child: _tour(theme),
+              ),
       ),
     );
   }

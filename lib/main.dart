@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 
 import 'screens/home_screen.dart';
 import 'screens/onboarding_screen.dart';
@@ -10,6 +11,9 @@ import 'theme.dart';
 import 'widgets/screen_reveal.dart';
 
 void main() {
+  WidgetsFlutterBinding.ensureInitialized();
+  // Android 15 does this by itself; older versions need asking.
+  SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
   runApp(const JiraMobileApp());
 }
 
@@ -151,6 +155,10 @@ class _JiraMobileAppState extends State<JiraMobileApp>
         themeMode: mode,
         theme: expressiveTheme(Brightness.light, _systemColors),
         darkTheme: expressiveTheme(Brightness.dark, _systemColors),
+        builder: (context, child) => AnnotatedRegion<SystemUiOverlayStyle>(
+          value: systemBars(Theme.of(context).brightness),
+          child: child!,
+        ),
         home: home,
       ),
       child: ScreenReveal(takeOrigin: _takeOrigin, child: _home()),
