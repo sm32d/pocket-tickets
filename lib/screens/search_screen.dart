@@ -446,69 +446,83 @@ class _SearchScreenState extends State<SearchScreen> {
       body: LayoutBuilder(
         builder: (context, body) => Column(
           children: [
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Column(
-                children: [
-                  TextField(
-                    controller: _controller,
-                    textInputAction: TextInputAction.search,
-                    onSubmitted: (_) => _search(),
-                    decoration: searchDecoration(
-                      context,
-                      hint: _useJql ? 'JQL query' : 'Key, words or label',
-                      suffixIcon: Row(
-                        mainAxisSize: MainAxisSize.min,
+            // Scrolls where large text and the keyboard leave too little room.
+            ConstrainedBox(
+              constraints: BoxConstraints(maxHeight: body.maxHeight),
+              child: SingleChildScrollView(
+                child: Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
                         children: [
-                          ValueListenableBuilder<TextEditingValue>(
-                            valueListenable: _controller,
-                            builder: (context, value, _) => value.text.isEmpty
-                                ? const SizedBox.shrink()
-                                : IconButton(
-                                    tooltip: 'Clear search',
-                                    icon: const Icon(Icons.close),
-                                    onPressed: _clear,
+                          TextField(
+                            controller: _controller,
+                            textInputAction: TextInputAction.search,
+                            onSubmitted: (_) => _search(),
+                            decoration: searchDecoration(
+                              context,
+                              hint:
+                                  _useJql ? 'JQL query' : 'Key, words or label',
+                              suffixIcon: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  ValueListenableBuilder<TextEditingValue>(
+                                    valueListenable: _controller,
+                                    builder: (context, value, _) =>
+                                        value.text.isEmpty
+                                            ? const SizedBox.shrink()
+                                            : IconButton(
+                                                tooltip: 'Clear search',
+                                                icon: const Icon(Icons.close),
+                                                onPressed: _clear,
+                                              ),
                                   ),
+                                  IconButton(
+                                    tooltip: 'Search',
+                                    icon: const Icon(
+                                        Icons.arrow_forward_outlined),
+                                    onPressed: _search,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                          IconButton(
-                            tooltip: 'Search',
-                            icon: const Icon(Icons.arrow_forward_outlined),
-                            onPressed: _search,
+                          const SizedBox(height: 8),
+                          Row(
+                            children: [
+                              const Text('JQL mode'),
+                              Switch(
+                                value: _useJql,
+                                onChanged: (value) =>
+                                    setState(() => _useJql = value),
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  !_useJql
+                                      ? 'Searches ticket keys, text and labels.'
+                                      : widget.service.isMock
+                                          ? 'Sample data cannot run JQL, so this searches text.'
+                                          : 'Field, operator, value. Join with AND or OR.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ],
                       ),
                     ),
-                  ),
-                  const SizedBox(height: 8),
-                  Row(
-                    children: [
-                      const Text('JQL mode'),
-                      Switch(
-                        value: _useJql,
-                        onChanged: (value) => setState(() => _useJql = value),
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          !_useJql
-                              ? 'Searches ticket keys, text and labels.'
-                              : widget.service.isMock
-                                  ? 'Sample data cannot run JQL, so this searches text.'
-                                  : 'Field, operator, value. Join with AND or OR.',
-                          style: TextStyle(
-                            fontSize: 12,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
+                    if (header != null) header,
+                  ],
+                ),
               ),
             ),
-            // Gives its room to the results where the keyboard leaves little.
-            if (header != null && body.maxHeight >= 340) header,
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
