@@ -21,7 +21,7 @@ A free, open source, third-party Android app for Jira Cloud.
 <img src="site/assets/screens/tickets.png" width="23%" alt="My Tickets list with overdue count and filters">
 <img src="site/assets/screens/ticket.png" width="23%" alt="A ticket with status, people and labels">
 <img src="site/assets/screens/read.png" width="23%" alt="Ticket description and subtasks">
-<img src="site/assets/screens/search.png" width="23%" alt="Search with JQL mode">
+<img src="site/assets/screens/search.png" width="23%" alt="Search with starred Jira filters">
 
 <sub>Screenshots use sample data.</sub>
 
