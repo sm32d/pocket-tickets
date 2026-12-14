@@ -40,10 +40,16 @@ class ErrorView extends StatelessWidget {
 
 /// The last row of a list that has another page.
 class LoadMore extends StatelessWidget {
-  const LoadMore({super.key, required this.busy, required this.onPressed});
+  const LoadMore({
+    super.key,
+    required this.busy,
+    required this.onPressed,
+    this.label = 'Load more tickets',
+  });
 
   final bool busy;
   final VoidCallback onPressed;
+  final String label;
 
   @override
   Widget build(BuildContext context) {
@@ -54,7 +60,7 @@ class LoadMore extends StatelessWidget {
             ? const CircularProgressIndicator()
             : TextButton(
                 onPressed: onPressed,
-                child: const Text('Load more tickets'),
+                child: Text(label),
               ),
       ),
     );

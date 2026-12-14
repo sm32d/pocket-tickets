@@ -43,8 +43,9 @@ Android Keystore.
 | `field_tip_seen:v1` | Whether the "choose fields" card was dealt with | Yes |
 | `theme_mode` | Dark, light or system | No |
 
-Held in memory only, and gone when the app closes: tickets, picture previews
-and unposted comments.
+Held in memory only, and gone when the app closes: tickets, saved filters,
+picture previews and unposted comments. Saving or starring a filter changes it
+in your Jira account.
 
 ## Opened and shared files
 

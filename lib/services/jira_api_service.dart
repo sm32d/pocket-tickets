@@ -11,6 +11,7 @@ import 'package:intl/intl.dart';
 import '../data/sample_issues.dart';
 import '../models/issue.dart';
 import '../models/mentions.dart';
+import '../models/saved_filter.dart';
 import 'device_files.dart';
 import 'field_prefs.dart';
 import 'search_history.dart';
@@ -119,6 +120,14 @@ class IssuePage extends UnmodifiableListView<Issue> {
   final Future<IssuePage> Function()? more;
 }
 
+/// One page of saved filters. [more] fetches the next, and is null on the
+/// last.
+class FilterPage extends UnmodifiableListView<SavedFilter> {
+  FilterPage(super.source, {this.more});
+
+  final Future<FilterPage> Function()? more;
+}
+
 /// Jira Cloud ONLY — REST API v3, host `xxx.atlassian.net`.
 ///
 /// Auth is Basic Auth: base64(email + ':' + apiToken). No SSO, no OAuth,
@@ -148,6 +157,9 @@ class JiraApiService {
   // made in mock mode stick around while the app is running.
   List<Issue>? _mockIssues;
 
+  /// Sample mode's saved filters, including any made while it runs.
+  List<({SavedFilter filter, bool Function(Issue)? matches})>? _mockFilters;
+
   /// Unsent comments by ticket key, so leaving a ticket does not lose one.
   final Map<String, String> drafts = {};
 
@@ -173,6 +185,7 @@ class JiraApiService {
 
     if (useSampleData) {
       _mockIssues = sampleIssues();
+      _mockFilters = null;
       _connection = JiraConnection(
         siteUrl: trimmedSite.isEmpty ? 'sample.atlassian.net' : trimmedSite,
         email: trimmedEmail.isEmpty ? 'sample@example.com' : trimmedEmail,
@@ -246,6 +259,7 @@ class JiraApiService {
     _connection = null;
     _apiToken = null;
     _mockIssues = null;
+    _mockFilters = null;
     _thumbnails.clear();
     drafts.clear();
     draftMentions.clear();
@@ -438,6 +452,149 @@ class JiraApiService {
       _issuesFrom(data),
       more: next == null ? null : () => searchIssuesByJql(jql, pageToken: next),
     );
+  }
+
+  // ------------------------------------------------------------------
+  // Saved filters
+  // ------------------------------------------------------------------
+  List<({SavedFilter filter, bool Function(Issue)? matches})> get _samples =>
+      _mockFilters ??= [...sampleFilters()];
+
+  /// The filters you have starred, by name.
+  Future<List<SavedFilter>> fetchStarredFilters() async {
+    if (_connection == null) return const [];
+    final List<SavedFilter> filters;
+    if (isMock) {
+      filters = [
+        for (final sample in _samples)
+          if (sample.filter.starred) sample.filter,
+      ];
+    } else {
+      final response = await _get(
+        _connection!,
+        _apiToken!,
+        '/rest/api/3/filter/favourite',
+      );
+      _check(response);
+      filters = [
+        for (final json in _decodeList(response))
+          if (json is Map<String, dynamic>) SavedFilter.fromJson(json),
+      ];
+    }
+    return filters
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  /// Every filter you are allowed to see whose name contains [name].
+  Future<FilterPage> searchFilters(String name, {int startAt = 0}) async {
+    if (_connection == null) return FilterPage(const []);
+    final typed = name.trim();
+    if (isMock) {
+      final lower = typed.toLowerCase();
+      return FilterPage([
+        for (final sample in _samples)
+          if (sample.filter.name.toLowerCase().contains(lower)) sample.filter,
+      ]);
+    }
+    final match = typed.isEmpty
+        ? ''
+        : '&filterName=${Uri.encodeQueryComponent(typed)}'
+            '&isSubstringMatch=true';
+    final response = await _get(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/filter/search?orderBy=name&maxResults=50'
+      '&startAt=$startAt&expand=jql,owner,favourite$match',
+    );
+    _check(response);
+    final data = _decode(response);
+    final values = (data['values'] as List<dynamic>? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
+    final next = startAt + values.length;
+    return FilterPage(
+      values.map(SavedFilter.fromJson),
+      more: data['isLast'] != false || values.isEmpty
+          ? null
+          : () => searchFilters(name, startAt: next),
+    );
+  }
+
+  /// Saves [jql] as a new filter in Jira and stars it. In sample mode [jql]
+  /// is what was typed, and lasts until the app closes.
+  Future<SavedFilter> saveFilter(String name, String jql) async {
+    if (_connection == null) {
+      throw const JiraApiException('Not connected.');
+    }
+    if (isMock) {
+      final taken = _samples.any(
+        (s) => s.filter.name.toLowerCase() == name.toLowerCase(),
+      );
+      if (taken) {
+        throw const JiraApiException('A filter with this name already exists.');
+      }
+      final filter = SavedFilter(
+        id: 'saved-${_samples.length + 1}',
+        name: name,
+        jql: jql,
+        starred: true,
+      );
+      _samples.add((filter: filter, matches: null));
+      return filter;
+    }
+    final response = await _post(
+      _connection!,
+      _apiToken!,
+      '/rest/api/3/filter',
+      {'name': name, 'jql': jql},
+      onTimeout: 'Jira did not answer in time. The filter may have been '
+          'saved. Check All filters.',
+    );
+    _check(response);
+    final saved = SavedFilter.fromJson(_decode(response));
+    // Jira saves filters unstarred. If only the star fails, the filter
+    // still exists, so report it as saved and let the star be tapped.
+    try {
+      return await setFilterStarred(saved, true);
+    } on JiraApiException {
+      return saved;
+    }
+  }
+
+  /// Stars or unstars a filter.
+  Future<SavedFilter> setFilterStarred(SavedFilter filter, bool starred) async {
+    if (_connection == null) {
+      throw const JiraApiException('Not connected.');
+    }
+    final changed = filter.copyWith(starred: starred);
+    if (isMock) {
+      final index = _samples.indexWhere((s) => s.filter.id == filter.id);
+      if (index >= 0) {
+        _samples[index] = (filter: changed, matches: _samples[index].matches);
+      }
+      return changed;
+    }
+    final path = '/rest/api/3/filter/${filter.id}/favourite';
+    _check(
+      starred
+          ? await _put(_connection!, _apiToken!, path, const {})
+          : await _delete(_connection!, _apiToken!, path),
+    );
+    return changed;
+  }
+
+  /// The tickets a saved filter finds.
+  Future<IssuePage> runFilter(SavedFilter filter) async {
+    if (!isMock) return searchIssuesByJql(filter.jql);
+    for (final sample in _samples) {
+      final matches = sample.matches;
+      if (sample.filter.id == filter.id && matches != null) {
+        return IssuePage(
+          (_mockIssues ?? sampleIssues()).where(matches).toList(),
+        );
+      }
+    }
+    return searchIssues(filter.jql);
   }
 
   /// Full detail for one issue, including comments / subtasks /
@@ -1011,17 +1168,31 @@ class JiraApiService {
     JiraConnection connection,
     String apiToken,
     String path,
-    Map<String, dynamic> body,
-  ) =>
+    Map<String, dynamic> body, {
+    // The request may have arrived, so do not invite a blind resend.
+    String onTimeout = 'Jira did not answer in time. Your change may have been '
+        'saved. Reopen the ticket to check.',
+  }) =>
       _send(
         () => _client.post(
           Uri.parse('${connection.baseUrl}$path'),
           headers: _headers(connection.email, apiToken),
           body: jsonEncode(body),
         ),
-        // The request may have arrived, so do not invite a blind resend.
-        onTimeout: 'Jira did not answer in time. Your change may have been '
-            'saved. Reopen the ticket to check.',
+        onTimeout: onTimeout,
+      );
+
+  Future<http.Response> _delete(
+    JiraConnection connection,
+    String apiToken,
+    String path,
+  ) =>
+      _send(
+        () => _client.delete(
+          Uri.parse('${connection.baseUrl}$path'),
+          headers: _headers(connection.email, apiToken),
+        ),
+        onTimeout: _unreachable,
       );
 
   Future<http.Response> _put(
@@ -1066,6 +1237,18 @@ class JiraApiService {
       if (data is Map<String, dynamic>) return data;
     } on FormatException {
       // Not JSON: usually a Wi-Fi sign-in page. Reported below.
+    }
+    throw const JiraApiException(
+      'Jira sent an unreadable reply. Check your connection and site URL.',
+    );
+  }
+
+  List<dynamic> _decodeList(http.Response response) {
+    try {
+      final data = jsonDecode(response.body);
+      if (data is List) return data;
+    } on FormatException {
+      // Not JSON, as in [_decode].
     }
     throw const JiraApiException(
       'Jira sent an unreadable reply. Check your connection and site URL.',

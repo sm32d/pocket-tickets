@@ -153,6 +153,22 @@ Searches all tickets you can see, not only yours.
 
 The last six searches are listed under **Recent**.
 
+### Saved filters
+
+These are Jira's own filters, so what you star or save also shows on the web.
+
+- Up to five **Starred filters** sit above Recent, by name. Tap one to run it.
+  Its JQL appears in the search box, to read or change.
+- **All filters** lists every filter you are allowed to see, starred ones
+  first, and finds them by name.
+- Tap the star on any filter to star or unstar it.
+- After a search, **Save filter** keeps it under a name you choose and stars
+  it. Who else can see it follows your default sharing setting in Jira.
+- Renaming, editing and deleting filters is done in Jira on the web.
+
+Sample data has a few made-up filters. Ones you save there last until you
+close the app.
+
 ## Settings
 
 - **Account** shows your site and email, and whether Jira still accepts your

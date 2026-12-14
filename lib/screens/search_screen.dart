@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../models/issue.dart';
+import '../models/saved_filter.dart';
 import '../services/jira_api_service.dart';
 import '../services/search_history.dart';
 import '../theme.dart';
 import '../widgets/error_view.dart';
+import '../widgets/filter_tile.dart';
 import '../widgets/issue_card.dart';
+import 'filters_screen.dart';
 import 'ticket_detail_screen.dart';
 
 /// Search tab: free-text search across key / summary / description /
 /// labels in mock mode, and Jira text search in live mode.
-/// A JQL mode is included for power use, with ready-made examples.
+/// A JQL mode is included for power use, with ready-made examples. Jira's
+/// saved filters run from here too, and any search can be saved as one.
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
@@ -46,12 +50,39 @@ class _SearchScreenState extends State<SearchScreen> {
   JiraApiException? _error;
   List<PastSearch> _recent = [];
 
+  /// How many starred filters sit on the tab; the rest are a tap further.
+  static const _shownStarred = 5;
+
+  List<SavedFilter>? _starred; // null until the first answer
+  JiraApiException? _starredError;
+
+  /// The saved filter whose results are showing.
+  SavedFilter? _filter;
+
+  /// The JQL that would save the search on screen.
+  String? _saveable;
+
   @override
   void initState() {
     super.initState();
     SearchHistory.load().then((recent) {
       if (mounted) setState(() => _recent = recent);
     });
+    _loadStarred();
+  }
+
+  Future<void> _loadStarred() async {
+    try {
+      final starred = await widget.service.fetchStarredFilters();
+      if (mounted) {
+        setState(() {
+          _starred = starred;
+          _starredError = null;
+        });
+      }
+    } on JiraApiException catch (e) {
+      if (mounted) setState(() => _starredError = e);
+    }
   }
 
   void _run(String query, {required bool jql}) {
@@ -70,7 +101,10 @@ class _SearchScreenState extends State<SearchScreen> {
       _searched = false;
       _loading = false;
       _error = null;
+      _filter = null;
+      _saveable = null;
     });
+    _loadStarred(); // stars may have changed, here or on the web
   }
 
   Future<void> _remember(String query) async {
@@ -92,9 +126,12 @@ class _SearchScreenState extends State<SearchScreen> {
     setState(() {
       _loading = true;
       _error = null;
+      _filter = null;
+      _saveable = null;
     });
+    final jql = _useJql && !widget.service.isMock;
     try {
-      final results = _useJql && !widget.service.isMock
+      final results = jql
           ? await widget.service.searchIssuesByJql(query)
           : await widget.service.searchIssues(query);
       if (mounted && search == _searches) {
@@ -102,6 +139,12 @@ class _SearchScreenState extends State<SearchScreen> {
           _results = results;
           _more = results.more;
           _searched = true;
+          // Sample data keeps what was typed; Jira needs it as JQL.
+          _saveable = query.isEmpty
+              ? null
+              : jql || widget.service.isMock
+                  ? query
+                  : JiraApiService.textSearchJql(query);
         });
         _remember(query);
       }
@@ -110,6 +153,84 @@ class _SearchScreenState extends State<SearchScreen> {
     } finally {
       if (mounted && search == _searches) setState(() => _loading = false);
     }
+  }
+
+  Future<void> _openFilter(SavedFilter filter) async {
+    final search = ++_searches;
+    FocusScope.of(context).unfocus();
+    // The query is there to be read and changed. Sample data cannot run
+    // it, so there it stays out of the way.
+    final live = !widget.service.isMock;
+    _controller.text = live ? filter.jql : '';
+    setState(() {
+      _useJql = live;
+      _filter = filter;
+      _saveable = null;
+      _loading = true;
+      _searched = false;
+      _error = null;
+    });
+    try {
+      final results = await widget.service.runFilter(filter);
+      if (mounted && search == _searches) {
+        setState(() {
+          _results = results;
+          _more = results.more;
+          _searched = true;
+        });
+      }
+    } on JiraApiException catch (e) {
+      if (mounted && search == _searches) setState(() => _error = e);
+    } finally {
+      if (mounted && search == _searches) setState(() => _loading = false);
+    }
+  }
+
+  Future<void> _allFilters() async {
+    final chosen = await Navigator.of(context).push(
+      MaterialPageRoute<SavedFilter>(
+        builder: (_) => FiltersScreen(
+          service: widget.service,
+          onSignIn: widget.onSignIn,
+        ),
+      ),
+    );
+    if (!mounted) return;
+    _loadStarred();
+    if (chosen != null) _openFilter(chosen);
+  }
+
+  Future<void> _star(SavedFilter filter) async {
+    final changed = await toggleStar(context, widget.service, filter);
+    if (!mounted) return;
+    setState(() {
+      if (_filter?.id == changed.id) _filter = changed;
+    });
+    await _loadStarred();
+  }
+
+  Future<void> _save() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final saved = await showSaveFilterDialog(
+      context,
+      widget.service,
+      _saveable!,
+    );
+    if (saved == null || !mounted) return;
+    setState(() {
+      _filter = saved;
+      _saveable = null;
+    });
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          widget.service.isMock
+              ? 'Filter saved until you close the app'
+              : 'Saved to your Jira filters',
+        ),
+      ),
+    );
+    await _loadStarred();
   }
 
   Future<void> _loadMore() async {
@@ -162,7 +283,101 @@ class _SearchScreenState extends State<SearchScreen> {
     }
   }
 
-  /// Before a search: recent ones, and JQL examples in JQL mode.
+  /// The first few starred filters, and the way to the rest.
+  List<Widget> _filters(BuildContext context) {
+    final theme = Theme.of(context);
+    final starred = _starred;
+    final error = _starredError;
+    final shown = starred?.take(_shownStarred).toList() ?? const [];
+    final hint = theme.textTheme.bodyMedium
+        ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
+    return [
+      Text('Starred filters', style: theme.textTheme.titleSmall),
+      const SizedBox(height: 8),
+      if (error != null)
+        Row(
+          children: [
+            Expanded(child: Text(error.message, style: hint)),
+            TextButton(
+              onPressed:
+                  error.statusCode == 401 ? widget.onSignIn : _loadStarred,
+              child: Text(error.statusCode == 401 ? 'Sign in again' : 'Retry'),
+            ),
+          ],
+        )
+      else if (starred == null)
+        const LinearProgressIndicator()
+      else if (starred.isEmpty)
+        Text('Star a filter to keep it here.', style: hint),
+      if (error == null)
+        for (var i = 0; i < shown.length; i++)
+          FilterTile(
+            key: ValueKey(shown[i].id),
+            filter: shown[i],
+            index: i,
+            count: shown.length,
+            onTap: () => _openFilter(shown[i]),
+            onStar: () => _star(shown[i]),
+          ),
+      const SizedBox(height: 8),
+      FilledButton.tonalIcon(
+        style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+        onPressed: _allFilters,
+        icon: const Icon(Icons.filter_list_rounded),
+        label: const Text('All filters'),
+      ),
+      const SizedBox(height: 24),
+    ];
+  }
+
+  /// Above the results: the filter they came from, or the offer to make one.
+  Widget? _resultsHeader(BuildContext context) {
+    final filter = _filter;
+    if (filter != null) {
+      return Padding(
+        padding: const EdgeInsets.fromLTRB(24, 0, 8, 8),
+        child: Row(
+          children: [
+            Expanded(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  filter.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context).textTheme.titleMedium,
+                ),
+              ),
+            ),
+            StarButton(filter: filter, onPressed: () => _star(filter)),
+            // With a query showing, the field's own clear button does this.
+            if (_controller.text.isEmpty)
+              IconButton(
+                tooltip: 'Close filter',
+                icon: const Icon(Icons.close),
+                onPressed: _clear,
+              ),
+          ],
+        ),
+      );
+    }
+    if (_saveable == null || _loading || _error != null) return null;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+      child: Align(
+        alignment: Alignment.centerRight,
+        child: FilledButton.tonalIcon(
+          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+          onPressed: _save,
+          icon: const Icon(Icons.bookmark_add_outlined),
+          label: const Text('Save filter'),
+        ),
+      ),
+    );
+  }
+
+  /// Before a search: starred filters, recent searches, and JQL examples in
+  /// JQL mode.
   Widget _start(BuildContext context) {
     final heading = Theme.of(context).textTheme.titleSmall;
     return ListView(
@@ -184,9 +399,10 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           const SizedBox(height: 16),
         ],
+        ..._filters(context),
         if (_recent.isEmpty)
           const Padding(
-            padding: EdgeInsets.only(top: 32),
+            padding: EdgeInsets.only(top: 8),
             child: Text(
               'Search all tickets, not just yours.',
               textAlign: TextAlign.center,
@@ -224,6 +440,7 @@ class _SearchScreenState extends State<SearchScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final header = _resultsHeader(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
       body: Column(
@@ -288,22 +505,27 @@ class _SearchScreenState extends State<SearchScreen> {
               ],
             ),
           ),
+          if (header != null) header,
           Expanded(
             child: _loading
                 ? const Center(child: CircularProgressIndicator())
                 : _error != null
                     ? ErrorView(
                         error: _error!,
-                        onRetry: _search,
+                        onRetry: _filter == null
+                            ? _search
+                            : () => _openFilter(_filter!),
                         onSignIn: widget.onSignIn,
                       )
-                    : !_searched
+                    : !_searched && _filter == null
                         ? _start(context)
                         : _results.isEmpty
-                            ? const Center(
+                            ? Center(
                                 child: Text(
-                                  'No tickets found.\n'
-                                  'Try fewer words, or a ticket key.',
+                                  _filter == null
+                                      ? 'No tickets found.\n'
+                                          'Try fewer words, or a ticket key.'
+                                      : 'No tickets match this filter.',
                                   textAlign: TextAlign.center,
                                 ),
                               )

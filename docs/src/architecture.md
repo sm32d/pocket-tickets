@@ -10,6 +10,7 @@ main.dart (JiraMobileApp)
 └── HomeScreen
     ├── TicketsScreen ──┐
     ├── SearchScreen ───┴── TicketDetailScreen ── ImageViewerScreen
+    │   └── FiltersScreen
     └── SettingsScreen
 
 screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
@@ -24,8 +25,9 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 | `main.dart` | Root widget, session restore, which screen shows |
 | `theme.dart` | Themes, wallpaper colour, shared shapes and colours |
 | `models/issue.dart` | `Issue` and related types, Jira JSON parsing, rich text extraction |
+| `models/saved_filter.dart` | `SavedFilter`, a filter saved in Jira |
 | `models/mentions.dart` | Splitting comment text at mentions |
-| `data/sample_issues.dart` | Made-up tickets and statuses |
+| `data/sample_issues.dart` | Made-up tickets, statuses and saved filters |
 | `services/jira_api_service.dart` | Session, requests, sample mode |
 | `services/*_prefs.dart`, `search_history.dart` | Saved choices |
 | `services/device_files.dart` | Calls into Android for files and links |
@@ -60,7 +62,10 @@ Screens show it with `ErrorView` or a snack bar. A `statusCode` of 401 offers
 ## Paging
 
 Searches return an `IssuePage`: a read-only list with a `more` callback, null
-on the last page.
+on the last page. Saved filters page the same way, as a `FilterPage`.
+
+A sample filter carries its own test of a ticket, as sample data cannot run
+JQL. One saved in sample mode searches for the words that were typed.
 
 ## Rich text
 

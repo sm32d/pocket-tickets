@@ -17,7 +17,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - Check my tickets: what is assigned, open and overdue.
 - Act on a ticket: change status, assignee, priority, due date or labels and add comments.
 - Read full details, including custom fields and linked issues.
-- Find any ticket by text or JQL.
+- Find any ticket by text, JQL or a saved Jira filter, and save or star filters.
 
 ## Operating Context
 

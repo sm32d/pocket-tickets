@@ -13,6 +13,10 @@ your permissions.
 | --- | --- |
 | `GET /myself` | Checking the credentials |
 | `GET /search/jql` | My Tickets and Search, 50 per page, with `nextPageToken` |
+| `GET /filter/favourite` | Starred filters on the Search tab |
+| `GET /filter/search?expand=jql,owner,favourite` | All filters, 50 per page (`startAt`), by name (`filterName`, `isSubstringMatch`) |
+| `POST /filter` | Saving a search as a filter (`name`, `jql`), then starred |
+| `PUT` / `DELETE /filter/{id}/favourite` | Starring and unstarring |
 | `GET /issue/{key}?fields=*all&expand=names,schema,renderedFields` | One ticket, including custom fields and linked issues (`issuelinks`) |
 | `GET /issue/{key}/transitions` | Available status moves (`expand=transitions.fields` for required fields) |
 | `POST /issue/{key}/transitions` | Changing status, with a resolution if required. Also ticking a subtask: the subtask moves to a done status, or to To Do when unticked |

@@ -1,4 +1,5 @@
 import '../models/issue.dart';
+import '../models/saved_filter.dart';
 
 /// SAMPLE DATA ONLY — clearly labelled in the UI, never real tickets.
 ///
@@ -385,3 +386,84 @@ const List<String> sampleTransitions = [
   'Blocked',
   'Done',
 ];
+
+/// Made-up saved filters. Sample data cannot run JQL, so each one carries
+/// its own test of a ticket.
+List<({SavedFilter filter, bool Function(Issue) matches})> sampleFilters() {
+  ({SavedFilter filter, bool Function(Issue) matches}) entry(
+    String id,
+    String name,
+    String jql,
+    bool Function(Issue) matches, {
+    JiraUser owner = _me,
+    bool starred = true,
+  }) =>
+      (
+        filter: SavedFilter(
+          id: id,
+          name: name,
+          jql: jql,
+          owner: owner.displayName,
+          starred: starred,
+        ),
+        matches: matches,
+      );
+
+  return [
+    entry(
+      'f1',
+      'My unfinished',
+      'assignee = currentUser() AND statusCategory != Done',
+      (i) => i.assignee.accountId == _me.accountId && !i.isDone,
+    ),
+    entry(
+      'f2',
+      'Overdue across projects',
+      'duedate < now() AND statusCategory != Done',
+      (i) => i.isOverdue,
+    ),
+    entry(
+      'f3',
+      'High priority',
+      'priority in (Highest, High) AND statusCategory != Done',
+      (i) => (i.priority == 'Highest' || i.priority == 'High') && !i.isDone,
+      owner: _priya,
+    ),
+    entry(
+      'f4',
+      'Website',
+      'project = WEB ORDER BY updated DESC',
+      (i) => i.projectKey == 'WEB',
+    ),
+    entry(
+      'f5',
+      'Open bugs',
+      'issuetype = Bug AND statusCategory != Done',
+      (i) => i.issueType == 'Bug' && !i.isDone,
+      owner: _ahmad,
+    ),
+    entry(
+      'f6',
+      'Waiting for review',
+      'status = "In Review"',
+      (i) => i.status == 'In Review',
+      owner: _mei,
+    ),
+    entry(
+      'f7',
+      'Support queue',
+      'project = SUP AND statusCategory != Done',
+      (i) => i.projectKey == 'SUP' && !i.isDone,
+      owner: _ahmad,
+      starred: false,
+    ),
+    entry(
+      'f8',
+      'Recently done',
+      'statusCategory = Done AND updated >= -14d',
+      (i) => i.isDone,
+      owner: _priya,
+      starred: false,
+    ),
+  ];
+}
