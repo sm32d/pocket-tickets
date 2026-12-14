@@ -162,7 +162,8 @@ The last six searches are listed under **Recent**.
 These are Jira's own filters, so what you star or save also shows on the web.
 
 - Up to five **Starred filters** sit above Recent, by name. Tap one to run it.
-  Its JQL appears in the search box, to read or change.
+  Its JQL appears in the search box, to read or change. The cross beside
+  the filter's name closes it.
 - **All filters** lists every filter you are allowed to see, starred ones
   first, and finds them by name.
 - Tap the star on any filter to star or unstar it.
