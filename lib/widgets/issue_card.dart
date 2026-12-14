@@ -337,10 +337,13 @@ class DueChip extends StatelessWidget {
       children: [
         Icon(Icons.event_outlined, size: 15, color: color),
         const SizedBox(width: 4),
-        Text(
-          text,
-          style: TextStyle(
-              fontSize: 12, color: color, fontWeight: FontWeight.w600),
+        // Wraps where large text leaves too little width for one line.
+        Flexible(
+          child: Text(
+            text,
+            style: TextStyle(
+                fontSize: 12, color: color, fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     );
