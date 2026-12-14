@@ -54,6 +54,7 @@ Docs are part of the change, not a follow-up. In the same commit as the code, up
 | Terms, licence, support contact | `site/terms/index.html`, `README.md` |
 | Release (with approval) | version and download links in `README.md` and `site/index.html`, store listing text in `store-assets/`, and a new entry at the top of `site/changelog/index.html` (also its contents list and "Last updated" date) |
 
+- **User guide:** any change to what someone can see or do in the app goes into both `docs/src/user-guide.md` and `site/guide/index.html` in the same commit. Before finishing, check every new button, screen and message against both, and add or retake the guide's screenshots where they help.
 - New or renamed doc pages must be added to `docs/src/SUMMARY.md` and linked from `README.md` where relevant.
 - The public guide, README and website must agree with each other and with the app. Check that screenshots and sample-data captions still match the UI; flag any that are stale rather than silently leaving them.
 - Never claim in public docs something the code does not do (especially privacy and security statements).
