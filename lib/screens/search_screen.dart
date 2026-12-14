@@ -443,113 +443,117 @@ class _SearchScreenState extends State<SearchScreen> {
     final header = _resultsHeader(context);
     return Scaffold(
       appBar: AppBar(title: const Text('Search')),
-      body: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: Column(
-              children: [
-                TextField(
-                  controller: _controller,
-                  textInputAction: TextInputAction.search,
-                  onSubmitted: (_) => _search(),
-                  decoration: searchDecoration(
-                    context,
-                    hint: _useJql ? 'JQL query' : 'Key, words or label',
-                    suffixIcon: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _controller,
-                          builder: (context, value, _) => value.text.isEmpty
-                              ? const SizedBox.shrink()
-                              : IconButton(
-                                  tooltip: 'Clear search',
-                                  icon: const Icon(Icons.close),
-                                  onPressed: _clear,
-                                ),
-                        ),
-                        IconButton(
-                          tooltip: 'Search',
-                          icon: const Icon(Icons.arrow_forward_outlined),
-                          onPressed: _search,
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Row(
-                  children: [
-                    const Text('JQL mode'),
-                    Switch(
-                      value: _useJql,
-                      onChanged: (value) => setState(() => _useJql = value),
-                    ),
-                    const SizedBox(width: 8),
-                    Expanded(
-                      child: Text(
-                        !_useJql
-                            ? 'Searches ticket keys, text and labels.'
-                            : widget.service.isMock
-                                ? 'Sample data cannot run JQL, so this searches text.'
-                                : 'Field, operator, value. Join with AND or OR.',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+      body: LayoutBuilder(
+        builder: (context, body) => Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(
+                children: [
+                  TextField(
+                    controller: _controller,
+                    textInputAction: TextInputAction.search,
+                    onSubmitted: (_) => _search(),
+                    decoration: searchDecoration(
+                      context,
+                      hint: _useJql ? 'JQL query' : 'Key, words or label',
+                      suffixIcon: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ValueListenableBuilder<TextEditingValue>(
+                            valueListenable: _controller,
+                            builder: (context, value, _) => value.text.isEmpty
+                                ? const SizedBox.shrink()
+                                : IconButton(
+                                    tooltip: 'Clear search',
+                                    icon: const Icon(Icons.close),
+                                    onPressed: _clear,
+                                  ),
+                          ),
+                          IconButton(
+                            tooltip: 'Search',
+                            icon: const Icon(Icons.arrow_forward_outlined),
+                            onPressed: _search,
+                          ),
+                        ],
                       ),
                     ),
-                  ],
-                ),
-              ],
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    children: [
+                      const Text('JQL mode'),
+                      Switch(
+                        value: _useJql,
+                        onChanged: (value) => setState(() => _useJql = value),
+                      ),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          !_useJql
+                              ? 'Searches ticket keys, text and labels.'
+                              : widget.service.isMock
+                                  ? 'Sample data cannot run JQL, so this searches text.'
+                                  : 'Field, operator, value. Join with AND or OR.',
+                          style: TextStyle(
+                            fontSize: 12,
+                            color:
+                                Theme.of(context).colorScheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
-          ),
-          if (header != null) header,
-          Expanded(
-            child: _loading
-                ? const Center(child: CircularProgressIndicator())
-                : _error != null
-                    ? ErrorView(
-                        error: _error!,
-                        onRetry: _filter == null
-                            ? _search
-                            : () => _openFilter(_filter!),
-                        onSignIn: widget.onSignIn,
-                      )
-                    : !_searched && _filter == null
-                        ? _start(context)
-                        : _results.isEmpty
-                            ? Center(
-                                child: Text(
-                                  _filter == null
-                                      ? 'No tickets found.\n'
-                                          'Try fewer words, or a ticket key.'
-                                      : 'No tickets match this filter.',
-                                  textAlign: TextAlign.center,
-                                ),
-                              )
-                            : ListView.builder(
-                                itemCount:
-                                    _results.length + (_more == null ? 0 : 1),
-                                itemBuilder: (context, index) {
-                                  if (index == _results.length) {
-                                    return LoadMore(
-                                      busy: _loadingMore,
-                                      onPressed: _loadMore,
+            // Gives its room to the results where the keyboard leaves little.
+            if (header != null && body.maxHeight >= 340) header,
+            Expanded(
+              child: _loading
+                  ? const Center(child: CircularProgressIndicator())
+                  : _error != null
+                      ? ErrorView(
+                          error: _error!,
+                          onRetry: _filter == null
+                              ? _search
+                              : () => _openFilter(_filter!),
+                          onSignIn: widget.onSignIn,
+                        )
+                      : !_searched && _filter == null
+                          ? _start(context)
+                          : _results.isEmpty
+                              ? Center(
+                                  child: Text(
+                                    _filter == null
+                                        ? 'No tickets found.\n'
+                                            'Try fewer words, or a ticket key.'
+                                        : 'No tickets match this filter.',
+                                    textAlign: TextAlign.center,
+                                  ),
+                                )
+                              : ListView.builder(
+                                  itemCount:
+                                      _results.length + (_more == null ? 0 : 1),
+                                  itemBuilder: (context, index) {
+                                    if (index == _results.length) {
+                                      return LoadMore(
+                                        busy: _loadingMore,
+                                        onPressed: _loadMore,
+                                      );
+                                    }
+                                    final issue = _results[index];
+                                    return IssueCard(
+                                      borderRadius:
+                                          groupShape(index, _results.length),
+                                      issue: issue,
+                                      onTap: () => _openDetail(issue),
                                     );
-                                  }
-                                  final issue = _results[index];
-                                  return IssueCard(
-                                    borderRadius:
-                                        groupShape(index, _results.length),
-                                    issue: issue,
-                                    onTap: () => _openDetail(issue),
-                                  );
-                                },
-                              ),
-          ),
-        ],
+                                  },
+                                ),
+            ),
+          ],
+        ),
       ),
     );
   }
