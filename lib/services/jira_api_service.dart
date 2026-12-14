@@ -983,7 +983,9 @@ class JiraApiService {
 
     if (isMock) {
       final comment = IssueComment(
-        id: 'mock-${DateTime.now().millisecondsSinceEpoch}',
+        // The count keeps two made within a millisecond apart.
+        id: 'mock-${issue.comments.length}-'
+            '${DateTime.now().millisecondsSinceEpoch}',
         author: const JiraUser(accountId: 'sample-me', displayName: 'Alex Kim'),
         body: shown,
         created: DateTime.now(),

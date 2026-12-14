@@ -135,6 +135,31 @@ void main() {
     expect(starred.map((SavedFilter f) => f.id), ['1', '2']);
   });
 
+  testWidgets('Search fits large text with the keyboard up', (tester) async {
+    await _openSearch(tester);
+    tester.view.physicalSize = const Size(360, 640);
+    tester.platformDispatcher.textScaleFactorTestValue = 1.6;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    await tester.enterText(find.byType(TextField), 'login');
+    await tester.testTextInput.receiveAction(TextInputAction.search);
+    await tester.pumpAndSettle();
+    tester.view.viewInsets = const FakeViewPadding(bottom: 300);
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+  });
+
+  test('sample comments made together get their own ids', () async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final service = JiraApiService();
+    await service.connect(
+        siteUrl: '', email: '', apiToken: '', useSampleData: true);
+    var issue = (await service.fetchMyIssues()).first;
+    issue = await service.addComment(issue, 'One');
+    issue = await service.addComment(issue, 'Two');
+    final ids = issue.comments.map((c) => c.id).toList();
+    expect(ids.toSet(), hasLength(ids.length));
+  });
+
   testWidgets('five starred filters show, and one runs', (tester) async {
     await _openSearch(tester);
     expect(find.byIcon(Icons.star_rounded), findsNWidgets(5));
