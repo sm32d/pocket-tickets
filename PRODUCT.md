@@ -39,7 +39,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Name: Pocket Tickets.
 - Must state that it is not affiliated with or endorsed by Atlassian.
-- Dark mode by default, Material 3.
+- Follows the phone's light or dark theme by default, Material 3.
 
 ## Evidence on Hand
 

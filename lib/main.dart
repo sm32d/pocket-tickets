@@ -17,7 +17,7 @@ void main() {
   runApp(const JiraMobileApp());
 }
 
-/// Root widget. Material 3, dark unless the user picks otherwise.
+/// Root widget. Material 3, following the phone's theme unless the user picks.
 /// Tries to restore a saved live session on startup; otherwise shows the
 /// onboarding, which ends in the sign-in form and is skipped to once seen.
 /// Signing out brings it all back. Mock sessions are never persisted.

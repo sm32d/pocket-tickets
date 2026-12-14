@@ -49,10 +49,10 @@ void main() {
     );
   });
 
-  test('the theme is dark until chosen, then remembered', () async {
+  test('the theme follows the system until chosen, then remembered', () async {
     FlutterSecureStorage.setMockInitialValues({});
     await ThemePrefs.load();
-    expect(ThemePrefs.mode.value, ThemeMode.dark);
+    expect(ThemePrefs.mode.value, ThemeMode.system);
 
     await ThemePrefs.save(ThemeMode.light);
     ThemePrefs.mode.value = ThemeMode.dark;

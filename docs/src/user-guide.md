@@ -184,7 +184,7 @@ close the app.
 - **Sign out** removes your details from the phone. See
   [Data and security](security.md#signing-out). With no saved token it reads
   **Leave sample data**.
-- **Theme** is System, Light or Dark (the default). On Android 12 and newer
+- **Theme** is System (the default), Light or Dark. On Android 12 and newer
   the colours follow your phone's wallpaper and colour style.
 - **About** links to this guide, your API tokens, the terms of use, the privacy
   policy and the open source licences, and can replay the introduction.
