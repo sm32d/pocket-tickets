@@ -36,7 +36,12 @@ void main() {
   test('system bars are see-through, with icons to suit the theme', () {
     final dark = systemBars(Brightness.dark);
     expect(dark.systemNavigationBarColor, Colors.transparent);
-    expect(dark.systemNavigationBarContrastEnforced, isFalse);
+    expect(dark.systemNavigationBarContrastEnforced, isTrue);
+    expect(
+      systemBars(Brightness.dark, shaded: false)
+          .systemNavigationBarContrastEnforced,
+      isFalse,
+    );
     expect(dark.systemNavigationBarIconBrightness, Brightness.light);
     expect(
       systemBars(Brightness.light).systemNavigationBarIconBrightness,

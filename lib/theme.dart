@@ -22,8 +22,10 @@ Future<Map<String, int>?> systemColors() async {
 }
 
 /// See-through system bars, so the app's own colours reach the screen edges.
-/// Unless contrast enforcement is off, Android shades the three-button bar.
-SystemUiOverlayStyle systemBars(Brightness brightness) {
+/// Android shades the three-button bar, so that content scrolling under it
+/// does not clash with the buttons. [shaded] turns that off where a bar of
+/// the app's own sits behind them.
+SystemUiOverlayStyle systemBars(Brightness brightness, {bool shaded = true}) {
   final icons =
       brightness == Brightness.dark ? Brightness.light : Brightness.dark;
   return SystemUiOverlayStyle(
@@ -33,7 +35,7 @@ SystemUiOverlayStyle systemBars(Brightness brightness) {
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarDividerColor: Colors.transparent,
     systemNavigationBarIconBrightness: icons,
-    systemNavigationBarContrastEnforced: false,
+    systemNavigationBarContrastEnforced: shaded,
   );
 }
 

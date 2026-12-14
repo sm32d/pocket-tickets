@@ -8,8 +8,9 @@ The native code is in `android/app/src/main/kotlin/uk/sume/pockettickets/`.
 The app draws edge to edge: Android 15 does so by itself, and `main()` asks
 for it on older versions. `systemBars()` in `lib/theme.dart` keeps the status
 and navigation bars see-through, with icons to suit the light or dark theme.
-It also turns off contrast enforcement, without which Android 10 and newer
-shade the three-button bar.
+Android 10 and newer shade the three-button bar, which keeps it readable over
+scrolling content. `HomeScreen` turns that off, so the app's own navigation
+bar colour shows behind the buttons.
 
 ## `jira_mobile/theme`
 
