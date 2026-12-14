@@ -343,6 +343,18 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 onTap: _showIntro,
               ),
               ListTile(
+                leading: const Icon(Icons.gavel_outlined),
+                title: const Text('Terms of use'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => _open(termsPage),
+              ),
+              ListTile(
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('Privacy policy'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => _open(privacyPage),
+              ),
+              ListTile(
                 leading: const Icon(Icons.description_outlined),
                 title: const Text('Open source licences'),
                 onTap: () => showLicensePage(

@@ -21,6 +21,10 @@ up and marked `SAMPLE`. Changes last until the app is closed.
    Atlassian account, and the token.
 4. Tap **Connect**. The app checks the details with Jira before saving them.
 
+The bottom of the sign-in form links to the
+[terms of use](https://ptix.sume.uk/terms/) and
+[privacy policy](https://ptix.sume.uk/privacy/).
+
 You stay signed in until you sign out.
 
 ## My Tickets
@@ -181,8 +185,8 @@ close the app.
   **Leave sample data**.
 - **Theme** is System, Light or Dark (the default). On Android 12 and newer
   the colours follow your phone's wallpaper and colour style.
-- **About** links to this guide, your API tokens and the open source licences,
-  and can replay the introduction.
+- **About** links to this guide, your API tokens, the terms of use, the privacy
+  policy and the open source licences, and can replay the introduction.
 
 ## What text formatting shows
 

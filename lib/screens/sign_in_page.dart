@@ -79,11 +79,11 @@ class _SignInPageState extends State<SignInPage>
     super.dispose();
   }
 
-  Future<void> _createToken() async {
+  Future<void> _open(String url) async {
     final messenger = ScaffoldMessenger.of(context);
-    if (!await openWebPage(_tokenPage)) {
+    if (!await openWebPage(url)) {
       messenger.showSnackBar(
-        const SnackBar(content: Text('Open this in a browser: $_tokenPage')),
+        SnackBar(content: Text('Open this in a browser: $url')),
       );
     }
   }
@@ -229,7 +229,7 @@ class _SignInPageState extends State<SignInPage>
                 Align(
                   alignment: Alignment.centerLeft,
                   child: TextButton.icon(
-                    onPressed: _createToken,
+                    onPressed: () => _open(_tokenPage),
                     icon: const Icon(Icons.open_in_new, size: 18),
                     label: const Text('Create an API token'),
                   ),
@@ -286,6 +286,20 @@ class _SignInPageState extends State<SignInPage>
                   'Third-party app. Not affiliated with or endorsed by Atlassian.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: quiet),
+                ),
+                // Wraps to two lines where large text needs it.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => _open(termsPage),
+                      child: const Text('Terms of use'),
+                    ),
+                    TextButton(
+                      onPressed: () => _open(privacyPage),
+                      child: const Text('Privacy policy'),
+                    ),
+                  ],
                 ),
               ],
             ),

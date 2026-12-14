@@ -1,6 +1,7 @@
 import 'dart:io';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -20,6 +21,49 @@ void main() {
   test('the version shown matches pubspec.yaml', () {
     final pubspec = File('pubspec.yaml').readAsStringSync();
     expect(pubspec, contains('\nversion: $appVersion+'));
+  });
+
+  testWidgets('Settings and sign-in link to the terms and privacy policy',
+      (tester) async {
+    phone(tester);
+    FlutterSecureStorage.setMockInitialValues({});
+    final opened = <String>[];
+    tester.binding.defaultBinaryMessenger.setMockMethodCallHandler(
+      const MethodChannel('jira_mobile/files'),
+      (call) async {
+        if (call.method == 'openUrl') {
+          opened.add((call.arguments as Map)['url'] as String);
+        }
+        return true;
+      },
+    );
+    await tester.pumpWidget(const JiraMobileApp());
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+
+    Future<void> tapBoth() async {
+      for (final label in ['Terms of use', 'Privacy policy']) {
+        await tester.ensureVisible(find.text(label));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text(label));
+        await tester.pumpAndSettle();
+      }
+    }
+
+    await tapBoth();
+    await tester.tap(find.text('Try sample tickets'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Settings'));
+    await tester.pumpAndSettle();
+    await tapBoth();
+
+    const pages = [
+      'https://ptix.sume.uk/terms/',
+      'https://ptix.sume.uk/privacy/',
+    ];
+    expect(opened, [...pages, ...pages]);
+    expect(tester.takeException(), isNull);
   });
 
   testWidgets('backing out of sign-in returns to Settings', (tester) async {

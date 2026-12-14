@@ -47,6 +47,10 @@ Future<bool> shareFromDevice({
   }
 }
 
+/// The legal pages on the app's website.
+const termsPage = 'https://ptix.sume.uk/terms/';
+const privacyPage = 'https://ptix.sume.uk/privacy/';
+
 /// Opens a web page in the browser. False if that fails.
 Future<bool> openWebPage(String url) async {
   try {
