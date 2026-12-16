@@ -45,13 +45,14 @@
   <div class="page-head">
     <h1>Changelog</h1>
     <p>What changed in each release, newest first. Each version is tagged in the <a href="https://github.com/sm32d/pocket-tickets/tags">public repository</a>.</p>
-    <p class="meta">Last updated 14 December 2026.</p>
+    <p class="meta">Last updated 16 December 2026.</p>
   </div>
 
   <div class="doc">
     <nav class="toc" aria-label="On this page">
       <strong>Releases</strong>
       <ol>
+        <li><a href="#v0-5-0">0.5.0 · 16 December 2026</a></li>
         <li><a href="#v0-4-0">0.4.0 · 14 December 2026</a></li>
         <li><a href="#v0-3-0">0.3.0 · 12 December 2026</a></li>
         <li><a href="#v0-2-0">0.2.0 · 10 December 2026</a></li>
@@ -60,6 +61,33 @@
     </nav>
 
     <article class="prose">
+      <h2 id="v0-5-0">0.5.0 · 16 December 2026</h2>
+      <p>Search now finds tickets as you type, and JQL has room to be read.</p>
+
+      <h3>Added</h3>
+      <ul>
+        <li><strong>Search as you type.</strong> Results appear when you pause, with matching recent searches above them.</li>
+        <li><strong>A JQL editor.</strong> The box grows to show a long query, and the keyboard no longer corrects it.</li>
+        <li><strong>Edit a recent search.</strong> Its arrow puts it in the box to change before running.</li>
+        <li><strong>JQL help.</strong> A bulb button holds example queries and a link to Atlassian's guide.</li>
+        <li><strong>Terms of use and privacy policy</strong> are linked from sign-in and Settings.</li>
+      </ul>
+
+      <h3>Changed</h3>
+      <ul>
+        <li><strong>Words or JQL</strong> is now chosen with two buttons in place of the switch. JQL is greyed out with sample tickets, which cannot run it.</li>
+        <li><strong>The theme</strong> follows your phone until you choose Light or Dark.</li>
+        <li><strong>The search box</strong> scrolls away as you read down the results.</li>
+        <li><strong>Save filter</strong> appears only when a search finds tickets.</li>
+      </ul>
+
+      <h3>Fixed</h3>
+      <ul>
+        <li><strong>The introduction</strong> moves more smoothly, and no longer jumps when you swipe back.</li>
+        <li><strong>Closing a saved filter</strong> no longer leaves you in JQL.</li>
+        <li><strong>A query Jira cannot read</strong> is explained under the box.</li>
+      </ul>
+
       <h2 id="v0-4-0">0.4.0 · 14 December 2026</h2>
       <p>Your Jira filters are now in Search: run them, star them and save new ones.</p>
 
