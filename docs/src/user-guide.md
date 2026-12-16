@@ -147,23 +147,27 @@ panel, do not appear.
 
 Searches all tickets you can see, not only yours.
 
-- Type words, a label, or a ticket key such as `WEB-142`.
+- Type words, a label, or a ticket key such as `WEB-142`. From two characters,
+  results appear as you pause, and recent searches that match are offered
+  above them.
 - A number alone, such as `142`, looks for that ticket in projects whose
   tickets the app has already loaded since it started.
-- Searching with an empty box lists tickets assigned to you, including
-  finished ones.
-- Turn on **JQL mode** to write a query, or tap an example. Sample data cannot
-  run JQL, so it searches the text instead.
+- Pressing Search on the keyboard with an empty box lists tickets assigned to
+  you, including finished ones.
+- Choose **JQL** to write a query, or tap an example. The box grows to show a
+  long query, the keyboard's autocorrect is switched off, and it runs when you
+  tap **Search**. Sample data cannot run JQL, so it searches the text instead.
 
-The last six searches are listed under **Recent**.
+The last six searches are listed under **Recent**. A search joins them when you
+submit it or open one of its results.
 
 ### Saved filters
 
 These are Jira's own filters, so what you star or save also shows on the web.
 
 - Up to five **Starred filters** sit above Recent, by name. Tap one to run it.
-  Its JQL appears in the search box, to read or change. The cross beside
-  the filter's name closes it.
+  Its JQL appears in the search box, to read or change. Closing the filter
+  returns the box to how it was.
 - **All filters** lists every filter you are allowed to see, starred ones
   first, and finds them by name.
 - Tap the star on any filter to star or unstar it.

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../models/issue.dart';
@@ -12,9 +14,10 @@ import 'filters_screen.dart';
 import 'ticket_detail_screen.dart';
 
 /// Search tab: free-text search across key / summary / description /
-/// labels in mock mode, and Jira text search in live mode.
-/// A JQL mode is included for power use, with ready-made examples. Jira's
-/// saved filters run from here too, and any search can be saved as one.
+/// labels in mock mode, and Jira text search in live mode, run as the words
+/// are typed. JQL has its own mode, with a field that grows and ready-made
+/// examples, and runs only when asked. Jira's saved filters run from here
+/// too, and any search can be saved as one.
 
 class SearchScreen extends StatefulWidget {
   const SearchScreen({
@@ -39,8 +42,22 @@ class _SearchScreenState extends State<SearchScreen> {
     'Reported by me': 'reporter = currentUser() ORDER BY created DESC',
   };
 
+  /// How long typing has to stop, and how much has to be typed, before
+  /// words are searched for.
+  static const _pause = Duration(milliseconds: 350);
+  static const _enough = 2;
+
   final _controller = TextEditingController();
+  final _focus = FocusNode();
+  Timer? _typing;
   List<Issue> _results = [];
+
+  /// Which search the results came from, and what was asked.
+  int _shown = 0;
+  String _query = '';
+
+  /// The mode to go back to once a filter's JQL is put away.
+  bool? _modeBeforeFilter;
   Future<IssuePage> Function()? _more;
   bool _loadingMore = false;
   int _searches = 0;
@@ -68,6 +85,7 @@ class _SearchScreenState extends State<SearchScreen> {
     SearchHistory.load().then((recent) {
       if (mounted) setState(() => _recent = recent);
     });
+    _focus.addListener(() => setState(() {}));
     _loadStarred();
   }
 
@@ -87,13 +105,48 @@ class _SearchScreenState extends State<SearchScreen> {
 
   void _run(String query, {required bool jql}) {
     _controller.text = query;
+    _modeBeforeFilter = null;
     setState(() => _useJql = jql);
     _search();
   }
 
-  /// Back to the starting view, with the recent searches.
+  /// Words are searched for once typing pauses. JQL waits to be sent, as
+  /// half of a query is only an error.
+  void _typed(String text) {
+    _typing?.cancel();
+    final query = text.trim();
+    if (query.isEmpty) {
+      _reset();
+      return;
+    }
+    if (!_useJql && query.length >= _enough) {
+      _typing = Timer(_pause, () => _search(submitted: false));
+    }
+    setState(() {}); // the matching recent searches
+  }
+
+  void _setMode(bool jql) {
+    _modeBeforeFilter = null;
+    setState(() => _useJql = jql);
+    _reset(); // what is showing answered the other mode
+    // Words run straight away, unless what is there reads as JQL.
+    final query = _controller.text.trim();
+    if (!jql && query.length >= _enough && !query.contains(RegExp('[=~<>]'))) {
+      _search(submitted: false);
+    }
+  }
+
+  /// Empties the field and leaves a filter.
   void _clear() {
     _controller.clear();
+    _useJql = _modeBeforeFilter ?? _useJql;
+    _modeBeforeFilter = null;
+    _reset();
+  }
+
+  /// Back to the starting view, with the recent searches.
+  void _reset() {
+    _typing?.cancel();
     _searches++; // an answer still on its way no longer applies
     setState(() {
       _results = [];
@@ -107,19 +160,24 @@ class _SearchScreenState extends State<SearchScreen> {
     _loadStarred(); // stars may have changed, here or on the web
   }
 
-  Future<void> _remember(String query) async {
+  Future<void> _remember(String query, {required bool jql}) async {
     if (query.isEmpty) return;
-    final recent = await SearchHistory.add((query: query, jql: _useJql));
+    final recent = await SearchHistory.add((query: query, jql: jql));
     if (mounted) setState(() => _recent = recent);
   }
 
   @override
   void dispose() {
+    _typing?.cancel();
     _controller.dispose();
+    _focus.dispose();
     super.dispose();
   }
 
-  Future<void> _search() async {
+  /// [submitted] is false for a search run while typing, which is not yet
+  /// worth remembering.
+  Future<void> _search({bool submitted = true}) async {
+    _typing?.cancel();
     final query = _controller.text.trim();
     // Only the newest search may change the screen.
     final search = ++_searches;
@@ -127,7 +185,7 @@ class _SearchScreenState extends State<SearchScreen> {
       _loading = true;
       _error = null;
       _filter = null;
-      _saveable = null;
+      _more = null; // the next page of the old search
     });
     final jql = _useJql && !widget.service.isMock;
     try {
@@ -139,6 +197,8 @@ class _SearchScreenState extends State<SearchScreen> {
           _results = results;
           _more = results.more;
           _searched = true;
+          _shown = search;
+          _query = query;
           // Sample data keeps what was typed; Jira needs it as JQL.
           _saveable = query.isEmpty
               ? null
@@ -146,7 +206,7 @@ class _SearchScreenState extends State<SearchScreen> {
                   ? query
                   : JiraApiService.textSearchJql(query);
         });
-        _remember(query);
+        if (submitted) _remember(query, jql: _useJql);
       }
     } on JiraApiException catch (e) {
       if (mounted && search == _searches) setState(() => _error = e);
@@ -156,12 +216,15 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _openFilter(SavedFilter filter) async {
+    _typing?.cancel();
     final search = ++_searches;
     FocusScope.of(context).unfocus();
     // The query is there to be read and changed. Sample data cannot run
     // it, so there it stays out of the way.
     final live = !widget.service.isMock;
     _controller.text = live ? filter.jql : '';
+    _modeBeforeFilter ??= _useJql;
+    _query = '';
     setState(() {
       _useJql = live;
       _filter = filter;
@@ -177,6 +240,7 @@ class _SearchScreenState extends State<SearchScreen> {
           _results = results;
           _more = results.more;
           _searched = true;
+          _shown = search;
         });
       }
     } on JiraApiException catch (e) {
@@ -259,6 +323,8 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Future<void> _openDetail(Issue issue) async {
+    // A result worth opening makes its search worth keeping.
+    if (_filter == null) _remember(_query, jql: _useJql);
     await Navigator.of(context).push(
       MaterialPageRoute<void>(
         builder: (_) => TicketDetailScreen(
@@ -361,7 +427,7 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
     }
-    if (_saveable == null || _loading || _error != null) return null;
+    if (_saveable == null || _error != null) return null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Align(
@@ -438,6 +504,133 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
+  /// Recent word searches that fit what is being typed.
+  List<Widget> _suggestions() {
+    final typed = _controller.text.trim().toLowerCase();
+    if (_useJql || !_focus.hasFocus || typed.isEmpty) return const [];
+    final matches = _recent.where((past) {
+      final query = past.query.toLowerCase();
+      return !past.jql && query != typed && query.contains(typed);
+    });
+    return [
+      for (final past in matches.take(2))
+        ListTile(
+          contentPadding: const EdgeInsets.symmetric(horizontal: 32),
+          leading: const Icon(Icons.history),
+          title: Text(
+            past.query,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+          ),
+          onTap: () {
+            _focus.unfocus();
+            _run(past.query, jql: false);
+          },
+        ),
+    ];
+  }
+
+  /// The query, and the choice of what it is. A JQL query gets the whole
+  /// width and as many lines as it needs, with its buttons underneath.
+  Widget _queryBox(BuildContext context) {
+    final jql = _useJql;
+    final clear = ValueListenableBuilder<TextEditingValue>(
+      valueListenable: _controller,
+      builder: (context, value, _) => value.text.isEmpty
+          ? const SizedBox.shrink()
+          : IconButton(
+              tooltip: 'Clear search',
+              icon: const Icon(Icons.close),
+              onPressed: _clear,
+            ),
+    );
+    final theme = Theme.of(context);
+    OutlineInputBorder box([BorderSide side = BorderSide.none]) =>
+        OutlineInputBorder(
+          borderRadius: BorderRadius.circular(16),
+          borderSide: side,
+        );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        TextField(
+          // A fresh keyboard connection, so the settings below take hold.
+          key: ValueKey(jql),
+          controller: _controller,
+          focusNode: _focus,
+          minLines: 1,
+          maxLines: jql ? 5 : 1,
+          keyboardType: TextInputType.text,
+          textInputAction: TextInputAction.search,
+          // The keyboard must not rewrite field names and quotes.
+          autocorrect: !jql,
+          enableSuggestions: !jql,
+          smartQuotesType: jql ? SmartQuotesType.disabled : null,
+          smartDashesType: jql ? SmartDashesType.disabled : null,
+          style: jql ? const TextStyle(fontFamily: 'monospace') : null,
+          onChanged: _typed,
+          onSubmitted: (_) => _search(),
+          decoration: jql
+              ? InputDecoration(
+                  hintText: 'JQL query',
+                  border: box(),
+                  enabledBorder: box(),
+                  focusedBorder: box(
+                    BorderSide(color: theme.colorScheme.primary, width: 2),
+                  ),
+                )
+              : searchDecoration(
+                  context,
+                  hint: 'Key, words or label',
+                  suffixIcon: clear,
+                ),
+        ),
+        const SizedBox(height: 8),
+        Wrap(
+          alignment: WrapAlignment.spaceBetween,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          spacing: 8,
+          runSpacing: 8,
+          children: [
+            SegmentedButton<bool>(
+              showSelectedIcon: false,
+              segments: const [
+                ButtonSegment(value: false, label: Text('Words')),
+                ButtonSegment(value: true, label: Text('JQL')),
+              ],
+              selected: {jql},
+              onSelectionChanged: (chosen) => _setMode(chosen.first),
+            ),
+            if (jql)
+              Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  clear,
+                  const SizedBox(width: 8),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      minimumSize: const Size(64, 48),
+                    ),
+                    onPressed: _search,
+                    child: const Text('Search'),
+                  ),
+                ],
+              ),
+          ],
+        ),
+        if (jql && widget.service.isMock) ...[
+          const SizedBox(height: 8),
+          Text(
+            'Sample data cannot run JQL, so this searches text.',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final header = _resultsHeader(context);
@@ -454,77 +647,18 @@ class _SearchScreenState extends State<SearchScreen> {
                   children: [
                     Padding(
                       padding: const EdgeInsets.all(16),
-                      child: Column(
-                        children: [
-                          TextField(
-                            controller: _controller,
-                            textInputAction: TextInputAction.search,
-                            onSubmitted: (_) => _search(),
-                            decoration: searchDecoration(
-                              context,
-                              hint:
-                                  _useJql ? 'JQL query' : 'Key, words or label',
-                              suffixIcon: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  ValueListenableBuilder<TextEditingValue>(
-                                    valueListenable: _controller,
-                                    builder: (context, value, _) =>
-                                        value.text.isEmpty
-                                            ? const SizedBox.shrink()
-                                            : IconButton(
-                                                tooltip: 'Clear search',
-                                                icon: const Icon(Icons.close),
-                                                onPressed: _clear,
-                                              ),
-                                  ),
-                                  IconButton(
-                                    tooltip: 'Search',
-                                    icon: const Icon(
-                                        Icons.arrow_forward_outlined),
-                                    onPressed: _search,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          Row(
-                            children: [
-                              const Text('JQL mode'),
-                              Switch(
-                                value: _useJql,
-                                onChanged: (value) =>
-                                    setState(() => _useJql = value),
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  !_useJql
-                                      ? 'Searches ticket keys, text and labels.'
-                                      : widget.service.isMock
-                                          ? 'Sample data cannot run JQL, so this searches text.'
-                                          : 'Field, operator, value. Join with AND or OR.',
-                                  style: TextStyle(
-                                    fontSize: 12,
-                                    color: Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
+                      child: _queryBox(context),
                     ),
+                    ..._suggestions(),
                     if (header != null) header,
                   ],
                 ),
               ),
             ),
+            if (_loading && _searched && _results.isNotEmpty)
+              const LinearProgressIndicator(),
             Expanded(
-              child: _loading
+              child: _loading && (!_searched || _results.isEmpty)
                   ? const Center(child: CircularProgressIndicator())
                   : _error != null
                       ? ErrorView(
@@ -547,6 +681,8 @@ class _SearchScreenState extends State<SearchScreen> {
                                   ),
                                 )
                               : ListView.builder(
+                                  // A new search starts at the top.
+                                  key: ValueKey(_shown),
                                   itemCount:
                                       _results.length + (_more == null ? 0 : 1),
                                   itemBuilder: (context, index) {

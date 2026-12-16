@@ -12,7 +12,7 @@ your permissions.
 | Method and path | Used for |
 | --- | --- |
 | `GET /myself` | Checking the credentials |
-| `GET /search/jql` | My Tickets and Search, 50 per page, with `nextPageToken` |
+| `GET /search/jql` | My Tickets and Search, 50 per page, with `nextPageToken`. Word searches are also sent while typing, 350 ms after it stops, from two characters |
 | `GET /filter/favourite` | Starred filters on the Search tab |
 | `GET /filter/search?expand=jql,owner,favourite` | All filters, 50 per page (`startAt`), by name (`filterName`, `isSubstringMatch`) |
 | `POST /filter` | Saving a search as a filter (`name`, `jql`), then starred |
