@@ -10,6 +10,9 @@ colors:
   fluoro-pink: "#ff4fa8"
   sunflower: "#ffc928"
   tint: "#dfe3f2"
+  navy-band-muted: "#cfd4f3"
+  navy-band-rule: "#4a57a8"
+  screen-ground: "#240019"
   on-blue: "#f4f2ea"
   keyline: "#16205c"
   pale-butter: "#fff0a0"
@@ -152,6 +155,8 @@ Cool paper, navy ink, and three loud spot inks used flat, each as a whole band o
 - **Slate Blue** (#3a4580): secondary text (fine print, meta, figure captions). Dark: #b9c0ea.
 - **Pale Tint** (#dfe3f2): note boxes, inline code, table headers, ghost-button hover, TOC hover. Dark: #19245c.
 - **Cream on Blue** (#f4f2ea): text on the blue band.
+- **On the navy band**, which stays navy in both schemes: secondary text #cfd4f3, row rules #4a57a8.
+- **Screen Ground** (#240019): behind a screenshot while it loads; the app's own dark ground.
 - Rules use Navy Ink in light and #5a68b8 in dark.
 - **Keyline** (#16205c, dark stock #9aa6e6): every 3px keyline (button faces, screenshot borders) so dark stock never prints navy on navy.
 
@@ -205,7 +210,7 @@ Printed-sheet geometry: large soft corners (16px) on buttons and note boxes, a 2
 ### Buttons
 - **Shape:** 16px radius, 56px minimum height, 3px keyline on the face, Bricolage 800 at 1.3rem.
 - **Primary:** a true overprint. A borderless pale-butter plate (offset 6px, 5px) sits under a fluoro pink face that multiplies over it, so the overlap prints darker; navy text; padding 14px 30px; leading download glyph is an inline SVG at 24px. On the yellow closing band the plate is white.
-- **Hover / Focus:** face lifts (-1px, -1px) while the plate slides out to (9px, 7px) over 0.35s on the expo-out curve; active presses to (2px, 2px). Focus is a 3px outline (blue light, sunflower dark) at 3px offset. Reduced motion removes the movement.
+- **Hover / Focus:** face lifts (-1px, -1px) while the plate slides out to (9px, 7px) over 0.35s on the expo-out curve; active presses to (2px, 2px). Focus is a 3px outline (blue light, sunflower dark; sunflower on the navy band and navy on the yellow band in both) at 3px offset. Reduced motion removes the movement.
 - **Ghost:** no plate, transparent face, 3px ink keyline; hover fills with Pale Tint. Inside the navy trust band the keyline and text turn warm paper.
 
 ### Navigation

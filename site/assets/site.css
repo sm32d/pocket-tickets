@@ -184,6 +184,7 @@ h3 {
   display: inline-flex;
   align-items: center;
   gap: 12px;
+  min-height: 44px;
   font-family: var(--display);
   font-weight: 800;
   font-size: 1.45rem;
@@ -469,7 +470,7 @@ h3 {
 .job--yellow .reg .ghost {
   color: var(--pink);
 }
-.job--blue .reg .ghost {
+.job--blue h2 .reg .ghost {
   color: #ff4fa8;
   mix-blend-mode: normal;
   z-index: 0;
@@ -478,8 +479,9 @@ h3 {
   position: relative;
   z-index: 1;
 }
-.job--paper .reg .ghost {
+.job--paper h2 .reg .ghost {
   color: var(--yellow);
+  mix-blend-mode: var(--blend);
 }
 .job--paper {
   background: var(--paper);
@@ -560,7 +562,7 @@ h3 {
 .steps li {
   counter-increment: step;
   display: grid;
-  grid-template-columns: 64px 1fr;
+  grid-template-columns: 64px minmax(0, 1fr);
   gap: 8px 16px;
   padding: 22px 0;
   border-bottom: 1px solid var(--rule);
@@ -587,12 +589,13 @@ h3 {
   background: var(--tint);
   padding: 2px 8px;
   border-radius: 6px;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 /* ---------- Trust ---------- */
 
 .trust {
+  --focus: #ffd23f;
   background: #16205c;
   color: #f1f0ea;
   padding-block: clamp(64px, 9vw, 120px);
@@ -677,6 +680,7 @@ h3 {
 /* ---------- Final call ---------- */
 
 .final {
+  --focus: #16205c;
   background: var(--speckle), var(--yellow);
   color: #16205c;
   padding-block: clamp(56px, 8vw, 96px);
@@ -727,7 +731,6 @@ h3 {
   margin: 0;
   padding: 0;
   display: grid;
-  gap: 4px;
 }
 .foot p {
   margin: 12px 0 0;
@@ -736,7 +739,7 @@ h3 {
 }
 .foot a {
   display: inline-block;
-  padding-block: 6px;
+  padding-block: 10px;
 }
 
 /* The heart is two inks off register; their overlap makes the red on either stock. */
@@ -1030,7 +1033,7 @@ th {
     gap: 18px;
   }
   .steps li {
-    grid-template-columns: 48px 1fr;
+    grid-template-columns: 48px minmax(0, 1fr);
   }
   .steps li::before {
     font-size: 2.4rem;
