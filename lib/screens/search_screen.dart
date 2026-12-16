@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../models/issue.dart';
 import '../models/saved_filter.dart';
+import '../services/device_files.dart';
 import '../services/jira_api_service.dart';
 import '../services/search_history.dart';
 import '../theme.dart';
@@ -47,13 +48,16 @@ class _SearchScreenState extends State<SearchScreen> {
   static const _pause = Duration(milliseconds: 350);
   static const _enough = 2;
 
+  static const _jqlHelp = 'https://support.atlassian.com/jira-software-cloud'
+      '/docs/use-advanced-search-with-jira-query-language-jql/';
+
   final _controller = TextEditingController();
+  final _scroll = ScrollController();
   final _focus = FocusNode();
   Timer? _typing;
   List<Issue> _results = [];
 
-  /// Which search the results came from, and what was asked.
-  int _shown = 0;
+  /// What the results on screen were asked for.
   String _query = '';
 
   /// The mode to go back to once a filter's JQL is put away.
@@ -65,6 +69,12 @@ class _SearchScreenState extends State<SearchScreen> {
   bool _searched = false;
   bool _useJql = false;
   JiraApiException? _error;
+
+  /// Sample data cannot run JQL, so there the mode is never on.
+  bool get _jql => _useJql && !widget.service.isMock;
+
+  /// Jira could not read the query: said under the box, where it is mended.
+  bool get _badJql => _jql && _error?.statusCode == 400;
   List<PastSearch> _recent = [];
 
   /// How many starred filters sit on the tab; the rest are a tap further.
@@ -106,20 +116,51 @@ class _SearchScreenState extends State<SearchScreen> {
   void _run(String query, {required bool jql}) {
     _controller.text = query;
     _modeBeforeFilter = null;
-    setState(() => _useJql = jql);
+    setState(() => _useJql = jql && !widget.service.isMock);
     _search();
+  }
+
+  /// Puts a query in the box to be changed, without running it.
+  void _fill(String query, {required bool jql}) {
+    _controller.value = TextEditingValue(
+      text: query,
+      selection: TextSelection.collapsed(offset: query.length),
+    );
+    _modeBeforeFilter = null;
+    _useJql = jql && !widget.service.isMock;
+    _reset();
+    _toTop();
+    // After the frame, as a change of mode brings a new field.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _focus.requestFocus();
+    });
+  }
+
+  /// A new search is read from the top.
+  void _toTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  Future<void> _openHelp() async {
+    final messenger = ScaffoldMessenger.of(context);
+    if (!await openWebPage(_jqlHelp)) {
+      messenger.showSnackBar(
+        const SnackBar(content: Text('No browser to open the page with.')),
+      );
+    }
   }
 
   /// Words are searched for once typing pauses. JQL waits to be sent, as
   /// half of a query is only an error.
   void _typed(String text) {
     _typing?.cancel();
+    if (_badJql) _error = null; // it is being mended
     final query = text.trim();
     if (query.isEmpty) {
       _reset();
       return;
     }
-    if (!_useJql && query.length >= _enough) {
+    if (!_jql && query.length >= _enough) {
       _typing = Timer(_pause, () => _search(submitted: false));
     }
     setState(() {}); // the matching recent searches
@@ -171,6 +212,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _typing?.cancel();
     _controller.dispose();
     _focus.dispose();
+    _scroll.dispose();
     super.dispose();
   }
 
@@ -178,6 +220,7 @@ class _SearchScreenState extends State<SearchScreen> {
   /// worth remembering.
   Future<void> _search({bool submitted = true}) async {
     _typing?.cancel();
+    _toTop();
     final query = _controller.text.trim();
     // Only the newest search may change the screen.
     final search = ++_searches;
@@ -187,7 +230,7 @@ class _SearchScreenState extends State<SearchScreen> {
       _filter = null;
       _more = null; // the next page of the old search
     });
-    final jql = _useJql && !widget.service.isMock;
+    final jql = _jql;
     try {
       final results = jql
           ? await widget.service.searchIssuesByJql(query)
@@ -197,7 +240,6 @@ class _SearchScreenState extends State<SearchScreen> {
           _results = results;
           _more = results.more;
           _searched = true;
-          _shown = search;
           _query = query;
           // Sample data keeps what was typed; Jira needs it as JQL.
           _saveable = query.isEmpty
@@ -209,14 +251,29 @@ class _SearchScreenState extends State<SearchScreen> {
         if (submitted) _remember(query, jql: _useJql);
       }
     } on JiraApiException catch (e) {
-      if (mounted && search == _searches) setState(() => _error = e);
+      if (mounted && search == _searches) _failed(e);
     } finally {
       if (mounted && search == _searches) setState(() => _loading = false);
     }
   }
 
+  /// A query Jira cannot read takes the old results with it.
+  void _failed(JiraApiException e) {
+    setState(() {
+      _error = e;
+      if (_badJql) {
+        _results = [];
+        _more = null;
+        _searched = false;
+        _filter = null;
+        _saveable = null;
+      }
+    });
+  }
+
   Future<void> _openFilter(SavedFilter filter) async {
     _typing?.cancel();
+    _toTop();
     final search = ++_searches;
     FocusScope.of(context).unfocus();
     // The query is there to be read and changed. Sample data cannot run
@@ -240,11 +297,10 @@ class _SearchScreenState extends State<SearchScreen> {
           _results = results;
           _more = results.more;
           _searched = true;
-          _shown = search;
         });
       }
     } on JiraApiException catch (e) {
-      if (mounted && search == _searches) setState(() => _error = e);
+      if (mounted && search == _searches) _failed(e);
     } finally {
       if (mounted && search == _searches) setState(() => _loading = false);
     }
@@ -386,8 +442,8 @@ class _SearchScreenState extends State<SearchScreen> {
             onStar: () => _star(shown[i]),
           ),
       const SizedBox(height: 8),
-      FilledButton.tonalIcon(
-        style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+      OutlinedButton.icon(
+        style: OutlinedButton.styleFrom(minimumSize: const Size(64, 48)),
         onPressed: _allFilters,
         icon: const Icon(Icons.filter_list_rounded),
         label: const Text('All filters'),
@@ -427,13 +483,13 @@ class _SearchScreenState extends State<SearchScreen> {
         ),
       );
     }
-    if (_saveable == null || _error != null) return null;
+    if (_saveable == null || _results.isEmpty || _error != null) return null;
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
       child: Align(
         alignment: Alignment.centerRight,
-        child: FilledButton.tonalIcon(
-          style: FilledButton.styleFrom(minimumSize: const Size(64, 48)),
+        child: TextButton.icon(
+          style: TextButton.styleFrom(minimumSize: const Size(64, 48)),
           onPressed: _save,
           icon: const Icon(Icons.bookmark_add_outlined),
           label: const Text('Save filter'),
@@ -442,64 +498,92 @@ class _SearchScreenState extends State<SearchScreen> {
     );
   }
 
-  /// Before a search: starred filters, recent searches, and JQL examples in
-  /// JQL mode.
-  Widget _start(BuildContext context) {
+  /// Before a search: starred filters and recent searches.
+  List<Widget> _start(BuildContext context) {
     final heading = Theme.of(context).textTheme.titleSmall;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
-      children: [
-        if (_useJql && !widget.service.isMock) ...[
-          Text('Examples', style: heading),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
+    return [
+      ..._filters(context),
+      if (_recent.isEmpty)
+        const Padding(
+          padding: EdgeInsets.only(top: 8),
+          child: Text(
+            'Search all tickets, not just yours.',
+            textAlign: TextAlign.center,
+          ),
+        )
+      else ...[
+        Row(
+          children: [
+            Expanded(child: Text('Recent', style: heading)),
+            TextButton(
+              onPressed: () async {
+                await SearchHistory.clear();
+                if (mounted) setState(() => _recent = []);
+              },
+              child: const Text('Clear'),
+            ),
+          ],
+        ),
+        for (final past in _recent)
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.history),
+            title: Text(
+              past.query,
+              maxLines: 3,
+              overflow: TextOverflow.ellipsis,
+            ),
+            subtitle: past.jql ? const Text('JQL') : null,
+            trailing: IconButton(
+              tooltip: 'Edit search',
+              icon: const Icon(Icons.north_west),
+              onPressed: () => _fill(past.query, jql: past.jql),
+            ),
+            onTap: () => _run(past.query, jql: past.jql),
+          ),
+      ],
+    ];
+  }
+
+  /// Ready-made queries to start from, and where JQL is explained.
+  Widget _examplesMenu(BuildContext context) {
+    final theme = Theme.of(context);
+    return PopupMenuButton<String>(
+      tooltip: 'JQL examples and help',
+      icon: const Icon(Icons.lightbulb_outline),
+      onSelected: (chosen) =>
+          chosen == _jqlHelp ? _openHelp() : _fill(chosen, jql: true),
+      itemBuilder: (context) => [
+        for (final example in _examples.entries)
+          PopupMenuItem(
+            value: example.value,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(example.key),
+                  Text(
+                    example.value,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      fontFamily: 'monospace',
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        const PopupMenuDivider(),
+        const PopupMenuItem(
+          value: _jqlHelp,
+          child: Row(
             children: [
-              for (final example in _examples.entries)
-                ActionChip(
-                  label: Text(example.key),
-                  tooltip: example.value,
-                  onPressed: () => _run(example.value, jql: true),
-                ),
+              Expanded(child: Text('JQL help')),
+              Icon(Icons.open_in_new, size: 20),
             ],
           ),
-          const SizedBox(height: 16),
-        ],
-        ..._filters(context),
-        if (_recent.isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(top: 8),
-            child: Text(
-              'Search all tickets, not just yours.',
-              textAlign: TextAlign.center,
-            ),
-          )
-        else ...[
-          Row(
-            children: [
-              Expanded(child: Text('Recent', style: heading)),
-              TextButton(
-                onPressed: () async {
-                  await SearchHistory.clear();
-                  if (mounted) setState(() => _recent = []);
-                },
-                child: const Text('Clear'),
-              ),
-            ],
-          ),
-          for (final past in _recent)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(Icons.history),
-              title: Text(
-                past.query,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-              ),
-              subtitle: past.jql ? const Text('JQL') : null,
-              onTap: () => _run(past.query, jql: past.jql),
-            ),
-        ],
+        ),
       ],
     );
   }
@@ -507,7 +591,7 @@ class _SearchScreenState extends State<SearchScreen> {
   /// Recent word searches that fit what is being typed.
   List<Widget> _suggestions() {
     final typed = _controller.text.trim().toLowerCase();
-    if (_useJql || !_focus.hasFocus || typed.isEmpty) return const [];
+    if (_jql || !_focus.hasFocus || typed.isEmpty) return const [];
     final matches = _recent.where((past) {
       final query = past.query.toLowerCase();
       return !past.jql && query != typed && query.contains(typed);
@@ -533,7 +617,7 @@ class _SearchScreenState extends State<SearchScreen> {
   /// The query, and the choice of what it is. A JQL query gets the whole
   /// width and as many lines as it needs, with its buttons underneath.
   Widget _queryBox(BuildContext context) {
-    final jql = _useJql;
+    final jql = _jql;
     final clear = ValueListenableBuilder<TextEditingValue>(
       valueListenable: _controller,
       builder: (context, value, _) => value.text.isEmpty
@@ -573,10 +657,18 @@ class _SearchScreenState extends State<SearchScreen> {
           decoration: jql
               ? InputDecoration(
                   hintText: 'JQL query',
+                  errorText: _badJql ? _error!.message : null,
+                  errorMaxLines: 6,
                   border: box(),
                   enabledBorder: box(),
                   focusedBorder: box(
                     BorderSide(color: theme.colorScheme.primary, width: 2),
+                  ),
+                  errorBorder: box(
+                    BorderSide(color: theme.colorScheme.error),
+                  ),
+                  focusedErrorBorder: box(
+                    BorderSide(color: theme.colorScheme.error, width: 2),
                   ),
                 )
               : searchDecoration(
@@ -594,9 +686,13 @@ class _SearchScreenState extends State<SearchScreen> {
           children: [
             SegmentedButton<bool>(
               showSelectedIcon: false,
-              segments: const [
-                ButtonSegment(value: false, label: Text('Words')),
-                ButtonSegment(value: true, label: Text('JQL')),
+              segments: [
+                const ButtonSegment(value: false, label: Text('Words')),
+                ButtonSegment(
+                  value: true,
+                  label: const Text('JQL'),
+                  enabled: !widget.service.isMock,
+                ),
               ],
               selected: {jql},
               onSelectionChanged: (chosen) => _setMode(chosen.first),
@@ -605,6 +701,7 @@ class _SearchScreenState extends State<SearchScreen> {
               Row(
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  _examplesMenu(context),
                   clear,
                   const SizedBox(width: 8),
                   FilledButton(
@@ -616,18 +713,67 @@ class _SearchScreenState extends State<SearchScreen> {
                   ),
                 ],
               ),
+            if (widget.service.isMock)
+              Text(
+                'JQL needs your own Jira.',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              ),
           ],
         ),
-        if (jql && widget.service.isMock) ...[
-          const SizedBox(height: 8),
-          Text(
-            'Sample data cannot run JQL, so this searches text.',
-            style: theme.textTheme.bodySmall?.copyWith(
-              color: theme.colorScheme.onSurfaceVariant,
-            ),
-          ),
-        ],
       ],
+    );
+  }
+
+  /// What sits under the query box: a wait, an error, the starting view or
+  /// the results.
+  Widget _body(BuildContext context) {
+    Widget fill(Widget child) =>
+        SliverFillRemaining(hasScrollBody: false, child: child);
+    if (_loading && (!_searched || _results.isEmpty)) {
+      return fill(const Center(child: CircularProgressIndicator()));
+    }
+    if (_error != null && !_badJql) {
+      return fill(
+        ErrorView(
+          error: _error!,
+          onRetry: _filter == null ? _search : () => _openFilter(_filter!),
+          onSignIn: widget.onSignIn,
+        ),
+      );
+    }
+    if (_badJql || (!_searched && _filter == null)) {
+      return SliverPadding(
+        padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+        sliver: SliverList.list(children: _start(context)),
+      );
+    }
+    if (_results.isEmpty) {
+      return fill(
+        Center(
+          child: Text(
+            _filter == null
+                ? 'No tickets found.\nTry fewer words, or a ticket key.'
+                : 'No tickets match this filter.',
+            textAlign: TextAlign.center,
+          ),
+        ),
+      );
+    }
+    return SliverList.builder(
+      itemCount: _results.length + (_more == null ? 0 : 1),
+      itemBuilder: (context, index) {
+        if (index == _results.length) {
+          return LoadMore(busy: _loadingMore, onPressed: _loadMore);
+        }
+        final issue = _results[index];
+        return IssueCard(
+          borderRadius: groupShape(index, _results.length),
+          issue: issue,
+          onTap: () => _openDetail(issue),
+        );
+      },
     );
   }
 
@@ -635,75 +781,28 @@ class _SearchScreenState extends State<SearchScreen> {
   Widget build(BuildContext context) {
     final header = _resultsHeader(context);
     return Scaffold(
-      appBar: AppBar(title: const Text('Search')),
-      body: LayoutBuilder(
-        builder: (context, body) => Column(
-          children: [
-            // Scrolls where large text and the keyboard leave too little room.
-            ConstrainedBox(
-              constraints: BoxConstraints(maxHeight: body.maxHeight),
-              child: SingleChildScrollView(
-                child: Column(
-                  children: [
-                    Padding(
-                      padding: const EdgeInsets.all(16),
-                      child: _queryBox(context),
-                    ),
-                    ..._suggestions(),
-                    if (header != null) header,
-                  ],
+      body: CustomScrollView(
+        controller: _scroll,
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        slivers: [
+          // The title stays; the query box scrolls away with the results.
+          const SliverAppBar(pinned: true, title: Text('Search')),
+          SliverToBoxAdapter(
+            child: Column(
+              children: [
+                Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: _queryBox(context),
                 ),
-              ),
+                ..._suggestions(),
+                if (header != null) header,
+                if (_loading && _searched && _results.isNotEmpty)
+                  const LinearProgressIndicator(),
+              ],
             ),
-            if (_loading && _searched && _results.isNotEmpty)
-              const LinearProgressIndicator(),
-            Expanded(
-              child: _loading && (!_searched || _results.isEmpty)
-                  ? const Center(child: CircularProgressIndicator())
-                  : _error != null
-                      ? ErrorView(
-                          error: _error!,
-                          onRetry: _filter == null
-                              ? _search
-                              : () => _openFilter(_filter!),
-                          onSignIn: widget.onSignIn,
-                        )
-                      : !_searched && _filter == null
-                          ? _start(context)
-                          : _results.isEmpty
-                              ? Center(
-                                  child: Text(
-                                    _filter == null
-                                        ? 'No tickets found.\n'
-                                            'Try fewer words, or a ticket key.'
-                                        : 'No tickets match this filter.',
-                                    textAlign: TextAlign.center,
-                                  ),
-                                )
-                              : ListView.builder(
-                                  // A new search starts at the top.
-                                  key: ValueKey(_shown),
-                                  itemCount:
-                                      _results.length + (_more == null ? 0 : 1),
-                                  itemBuilder: (context, index) {
-                                    if (index == _results.length) {
-                                      return LoadMore(
-                                        busy: _loadingMore,
-                                        onPressed: _loadMore,
-                                      );
-                                    }
-                                    final issue = _results[index];
-                                    return IssueCard(
-                                      borderRadius:
-                                          groupShape(index, _results.length),
-                                      issue: issue,
-                                      onTap: () => _openDetail(issue),
-                                    );
-                                  },
-                                ),
-            ),
-          ],
-        ),
+          ),
+          _body(context),
+        ],
       ),
     );
   }

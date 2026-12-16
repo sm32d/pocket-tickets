@@ -34,7 +34,7 @@ Lints come from `flutter_lints`, with `prefer_const_constructors` turned off.
 | `test/onboarding_test.dart` | The introduction |
 | `test/tickets_test.dart` | My Tickets, filters, drafts |
 | `test/jira_search_test.dart` | Live search requests |
-| `test/search_screen_test.dart` | Search as you type, recent suggestions, JQL mode, leaving a filter |
+| `test/search_screen_test.dart` | Search as you type, recent searches, JQL mode, examples and errors, leaving a filter |
 | `test/jira_parsing_test.dart` | Parsing Jira responses |
 | `test/rich_body_test.dart` | Code blocks in rich text |
 | `test/rich_text_test.dart` | Bold, italics, headings, quotes, panels, rules, dates and expand titles |

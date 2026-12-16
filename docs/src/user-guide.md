@@ -154,12 +154,18 @@ Searches all tickets you can see, not only yours.
   tickets the app has already loaded since it started.
 - Pressing Search on the keyboard with an empty box lists tickets assigned to
   you, including finished ones.
-- Choose **JQL** to write a query, or tap an example. The box grows to show a
-  long query, the keyboard's autocorrect is switched off, and it runs when you
-  tap **Search**. Sample data cannot run JQL, so it searches the text instead.
+- Choose **JQL** to write a query. The box grows to show a long query, the
+  keyboard's autocorrect is switched off, and it runs when you tap **Search**.
+  If Jira cannot read the query, its reason appears under the box.
+- The bulb button under the box has example queries, which fill the box for you
+  to change or run, and **JQL help**, which opens Atlassian's guide.
+- Sample data cannot run JQL, so there **JQL** is greyed out.
 
 The last six searches are listed under **Recent**. A search joins them when you
-submit it or open one of its results.
+submit it or open one of its results. Tap one to run it, or tap its arrow to
+put it in the box and change it first.
+
+The search box scrolls away as you read down the results, leaving more room.
 
 ### Saved filters
 
@@ -171,7 +177,7 @@ These are Jira's own filters, so what you star or save also shows on the web.
 - **All filters** lists every filter you are allowed to see, starred ones
   first, and finds them by name.
 - Tap the star on any filter to star or unstar it.
-- After a search, **Save filter** keeps it under a name you choose and stars
+- After a search that finds tickets, **Save filter** keeps it under a name you choose and stars
   it. Who else can see it follows your default sharing setting in Jira.
 - Renaming, editing and deleting filters is done in Jira on the web.
 
