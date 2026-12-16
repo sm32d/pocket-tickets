@@ -69,7 +69,7 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     ),
   ];
 
-  var _controller = PageController();
+  late var _controller = PageController()..addListener(_scrolled);
   late bool _signIn = widget.startAtSignIn;
   Rect? _grewFrom;
   late final _intro = AnimationController(
@@ -113,11 +113,13 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     page == 1 && _status == 0 && !_still
         ? _pulse.forward(from: 0)
         : _pulse.reset();
-    if (page == 2) {
-      _still ? _typing.value = 1 : _typing.forward(from: 0);
-    } else {
-      _typing.reset();
-    }
+    // Not from the start, as a swipe can waver across the halfway point.
+    if (page == 2) _still ? _typing.value = 1 : _typing.forward();
+  }
+
+  /// The search is cleared only once its page is out of sight.
+  void _scrolled() {
+    if (_position <= 1) _typing.reset();
   }
 
   void _go(int page) {
@@ -159,7 +161,8 @@ class _OnboardingScreenState extends State<OnboardingScreen>
     // A fresh controller, so the pages return where they were left.
     final used = _controller;
     WidgetsBinding.instance.addPostFrameCallback((_) => used.dispose());
-    _controller = PageController(initialPage: _page, keepPage: false);
+    _controller = PageController(initialPage: _page, keepPage: false)
+      ..addListener(_scrolled);
     setState(() => _signIn = false);
   }
 
@@ -275,24 +278,27 @@ class _OnboardingScreenState extends State<OnboardingScreen>
                       ),
                     );
                   },
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.symmetric(horizontal: 32),
-                    child: Column(
-                      children: [
-                        Text(
-                          _pages[index].$1,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.headlineMedium,
-                        ),
-                        const SizedBox(height: 12),
-                        Text(
-                          _pages[index].$2,
-                          textAlign: TextAlign.center,
-                          style: theme.textTheme.bodyLarge?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
+                  // Slid and faded without being redrawn.
+                  child: RepaintBoundary(
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.symmetric(horizontal: 32),
+                      child: Column(
+                        children: [
+                          Text(
+                            _pages[index].$1,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.headlineMedium,
                           ),
-                        ),
-                      ],
+                          const SizedBox(height: 12),
+                          Text(
+                            _pages[index].$2,
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -307,18 +313,21 @@ class _OnboardingScreenState extends State<OnboardingScreen>
             widthFactor: 1,
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 20),
-              child: FittedBox(
-                child: AnimatedBuilder(
-                  animation: Listenable.merge(
-                    [_controller, _intro, _pulse, _typing],
-                  ),
-                  builder: (context, _) => OnboardingStage(
-                    position: _position,
-                    intro: _intro.value,
-                    pulse: _pulse.value,
-                    typing: _typing.value,
-                    status: _status,
-                    onMove: _move,
+              // The picture's animations repaint it alone.
+              child: RepaintBoundary(
+                child: FittedBox(
+                  child: AnimatedBuilder(
+                    animation: Listenable.merge(
+                      [_controller, _intro, _pulse, _typing],
+                    ),
+                    builder: (context, _) => OnboardingStage(
+                      position: _position,
+                      intro: _intro.value,
+                      pulse: _pulse.value,
+                      typing: _typing.value,
+                      status: _status,
+                      onMove: _move,
+                    ),
                   ),
                 ),
               ),

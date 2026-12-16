@@ -60,12 +60,11 @@ class OnboardingStage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    // Gentle, so the picture stays with the finger; the page animation
-    // already has its own curve.
-    const ease = Curves.easeInOutSine;
     const arrive = Cubic(0.16, 1, 0.3, 1);
-    final first = ease.transform(position.clamp(0.0, 1.0));
-    final second = ease.transform((position - 1).clamp(0.0, 1.0));
+    // Not eased again: the picture stays with the finger, and the Next
+    // button's scroll has its own curve.
+    final first = position.clamp(0.0, 1.0);
+    final second = (position - 1).clamp(0.0, 1.0);
 
     final tileIn = _part(intro, 0, 0.35);
     final pocketIn = _part(intro, 0.12, 0.5, arrive);
@@ -196,29 +195,33 @@ class OnboardingStage extends StatelessWidget {
                         ),
                       ),
                     ),
-                  AnimatedSize(
-                    duration: const Duration(milliseconds: 250),
-                    curve: Curves.easeOutCubic,
-                    child: ActionChip(
-                      tooltip: 'Change status',
-                      backgroundColor: background,
-                      labelStyle: TextStyle(
-                        color: foreground,
-                        fontWeight: FontWeight.w700,
+                  // Only while the card is the thing on screen. Not by
+                  // disabling the chip, which would change its colour.
+                  IgnorePointer(
+                    ignoring: opacity <= 0.9,
+                    child: AnimatedSize(
+                      duration: const Duration(milliseconds: 250),
+                      curve: Curves.easeOutCubic,
+                      child: ActionChip(
+                        tooltip: 'Change status',
+                        backgroundColor: background,
+                        labelStyle: TextStyle(
+                          color: foreground,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        label: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Text(name),
+                            Icon(
+                              Icons.arrow_drop_down,
+                              size: 20,
+                              color: foreground,
+                            ),
+                          ],
+                        ),
+                        onPressed: onMove,
                       ),
-                      label: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(name),
-                          Icon(
-                            Icons.arrow_drop_down,
-                            size: 20,
-                            color: foreground,
-                          ),
-                        ],
-                      ),
-                      // Only while the card is the thing on screen.
-                      onPressed: opacity > 0.9 ? onMove : null,
                     ),
                   ),
                 ],

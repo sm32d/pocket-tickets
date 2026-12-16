@@ -66,6 +66,27 @@ void main() {
     expect(find.byType(ActionChip), findsOneWidget);
   });
 
+  testWidgets('the typed search holds until its page has gone', (tester) async {
+    _phone(tester);
+    await tester.pumpWidget(const MaterialApp(home: OnboardingScreen()));
+    await tester.pumpAndSettle();
+    for (var i = 0; i < 2; i++) {
+      await tester.tap(find.text('Next'));
+      await tester.pumpAndSettle();
+    }
+    expect(find.text('sign'), findsOneWidget);
+
+    // Most of the way back, finger still down.
+    final drag = await tester.startGesture(const Offset(50, 700));
+    await drag.moveBy(const Offset(30, 0));
+    await drag.moveBy(const Offset(250, 0));
+    await tester.pump();
+    expect(find.text('sign'), findsOneWidget);
+    await drag.up();
+    await tester.pumpAndSettle();
+    expect(find.text('sign'), findsNothing);
+  });
+
   testWidgets('fits a small phone with large text, without motion',
       (tester) async {
     _phone(tester, const Size(320, 568));
