@@ -8,6 +8,7 @@ import 'services/jira_api_service.dart';
 import 'services/onboarding_prefs.dart';
 import 'services/theme_prefs.dart';
 import 'theme.dart';
+import 'widgets/open_from.dart';
 import 'widgets/screen_reveal.dart';
 
 void main() {
@@ -44,6 +45,7 @@ class _JiraMobileAppState extends State<JiraMobileApp>
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    OpenOrigin.listen();
     _readSystemColors();
     ThemePrefs.load();
     _restoreSession();

@@ -3,6 +3,7 @@ import 'package:intl/intl.dart';
 
 import '../models/issue.dart';
 import '../theme.dart';
+import 'open_from.dart';
 
 /// One ticket row in the My Tickets / Search lists.
 /// Shows key, summary, status, priority, due date and assignee —
@@ -49,84 +50,89 @@ class IssueCard extends StatelessWidget {
     return Card(
       margin: const EdgeInsets.fromLTRB(12, 0, 12, groupGap),
       shape: RoundedRectangleBorder(borderRadius: borderRadius),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: borderRadius,
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Text(
-                    issue.key,
-                    style: TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: scheme.primary,
-                      fontSize: 13,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      issue.issueType,
-                      overflow: TextOverflow.ellipsis,
-                      style: quiet,
-                    ),
-                  ),
-                  if (issue.isSample) const _SampleChip(),
-                ],
-              ),
-              const SizedBox(height: 6),
-              Text(
-                issue.summary,
-                maxLines: mine ? 2 : 3,
-                overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 16,
-                ),
-              ),
-              const SizedBox(height: 10),
-              Wrap(
-                spacing: 8,
-                runSpacing: 8,
-                crossAxisAlignment: WrapCrossAlignment.center,
-                children: [
-                  StatusBadge(
-                    status: issue.status,
-                    category: issue.statusCategory,
-                  ),
-                  PriorityChip(priority: issue.priority),
-                  DueChip(issue: issue),
-                  if (mine) ...[
-                    Text('Updated ${_age(issue.updated)}', style: quiet),
-                    ...counts,
-                  ],
-                ],
-              ),
-              if (!mine) ...[
-                const SizedBox(height: 10),
+      child: Builder(
+        builder: (context) => InkWell(
+          onTap: () {
+            OpenOrigin.mark(context);
+            onTap();
+          },
+          borderRadius: borderRadius,
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
                 Row(
                   children: [
-                    AssigneeAvatar(user: issue.assignee, radius: 13),
+                    Text(
+                      issue.key,
+                      style: TextStyle(
+                        fontWeight: FontWeight.w700,
+                        color: scheme.primary,
+                        fontSize: 13,
+                      ),
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
-                        issue.assignee.displayName,
+                        issue.issueType,
                         overflow: TextOverflow.ellipsis,
-                        style: quiet.copyWith(fontSize: 13),
+                        style: quiet,
                       ),
                     ),
-                    for (final count in counts) ...[
-                      const SizedBox(width: 12),
-                      count,
+                    if (issue.isSample) const _SampleChip(),
+                  ],
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  issue.summary,
+                  maxLines: mine ? 2 : 3,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 16,
+                  ),
+                ),
+                const SizedBox(height: 10),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    StatusBadge(
+                      status: issue.status,
+                      category: issue.statusCategory,
+                    ),
+                    PriorityChip(priority: issue.priority),
+                    DueChip(issue: issue),
+                    if (mine) ...[
+                      Text('Updated ${_age(issue.updated)}', style: quiet),
+                      ...counts,
                     ],
                   ],
                 ),
+                if (!mine) ...[
+                  const SizedBox(height: 10),
+                  Row(
+                    children: [
+                      AssigneeAvatar(user: issue.assignee, radius: 13),
+                      const SizedBox(width: 8),
+                      Expanded(
+                        child: Text(
+                          issue.assignee.displayName,
+                          overflow: TextOverflow.ellipsis,
+                          style: quiet.copyWith(fontSize: 13),
+                        ),
+                      ),
+                      for (final count in counts) ...[
+                        const SizedBox(width: 12),
+                        count,
+                      ],
+                    ],
+                  ),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

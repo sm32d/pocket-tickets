@@ -11,6 +11,7 @@ import '../theme.dart';
 import '../widgets/error_view.dart';
 import '../widgets/filter_tile.dart';
 import '../widgets/issue_card.dart';
+import '../widgets/open_from.dart';
 import 'filters_screen.dart';
 import 'ticket_detail_screen.dart';
 
@@ -308,7 +309,9 @@ class _SearchScreenState extends State<SearchScreen> {
 
   Future<void> _allFilters() async {
     final chosen = await Navigator.of(context).push(
-      MaterialPageRoute<SavedFilter>(
+      OpenFromRoute<SavedFilter>(
+        origin: OpenOrigin.takeRectOrTouch(),
+        radius: 28,
         builder: (_) => FiltersScreen(
           service: widget.service,
           onSignIn: widget.onSignIn,
@@ -382,7 +385,9 @@ class _SearchScreenState extends State<SearchScreen> {
     // A result worth opening makes its search worth keeping.
     if (_filter == null) _remember(_query, jql: _useJql);
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      OpenFromRoute<void>(
+        origin: OpenOrigin.takeRect(),
+        radius: 24,
         builder: (_) => TicketDetailScreen(
           service: widget.service,
           issueKey: issue.key,

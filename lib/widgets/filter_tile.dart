@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/saved_filter.dart';
 import '../services/jira_api_service.dart';
 import '../theme.dart';
+import 'open_from.dart';
 
 /// Stars or unstars a saved filter.
 class StarButton extends StatelessWidget {
@@ -98,7 +99,7 @@ Future<SavedFilter?> showSaveFilterDialog(
   JiraApiService service,
   String jql,
 ) =>
-    showDialog<SavedFilter>(
+    showOpenFromDialog<SavedFilter>(
       context: context,
       builder: (_) => _SaveFilterDialog(service: service, jql: jql),
     );

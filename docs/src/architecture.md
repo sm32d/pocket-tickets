@@ -33,6 +33,19 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 | `services/device_files.dart` | Calls into Android for files and links |
 | `screens/` | One file per screen |
 | `widgets/` | Shared interface pieces |
+| `widgets/screen_reveal.dart` | The onboarding-to-sign-in swap: the new screen grows out of the button pressed |
+| `widgets/open_from.dart` | `Motion` (shared timings and curves), `OpenFromRoute`, `showOpenFromDialog`, `sheetMotion` and `OpenOrigin` |
+
+## Motion
+
+Every open and close grows out of what was touched and folds back into it, as the onboarding does.
+
+- `OpenFromRoute` is a `MaterialPageRoute` that clips the new screen to a rounded rectangle growing from a source `Rect`, and reverses on pop (also under the back gesture). With no origin, or with system animations off, it is the platform's own transition.
+- `OpenOrigin` remembers what was last touched. A tapped card marks its own rectangle (`mark`); anything else falls back to a pill round the last touch (`takeRectOrTouch`). The next route takes it once, so callers pass no rectangles. `main.dart` starts it listening.
+- `showOpenFromDialog` replaces `showDialog`: the dialog scales out of the touch point and back.
+- Bottom sheets use `sheetMotion`, one shared curve and duration.
+- Switching tabs settles the new page in with a short fade and rise.
+- All timings are in `Motion`; keep new transitions on them.
 
 ## Startup and session
 

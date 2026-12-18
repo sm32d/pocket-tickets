@@ -6,6 +6,7 @@ import '../models/issue.dart';
 import '../screens/image_viewer_screen.dart';
 import '../services/device_files.dart';
 import '../services/jira_api_service.dart';
+import 'open_from.dart';
 
 /// Bigger files are left to Jira itself: they are held in memory here.
 const _maxBytes = 30 * 1024 * 1024;
@@ -16,7 +17,10 @@ void _openImage(
   Attachment attachment,
 ) {
   Navigator.of(context).push(
-    MaterialPageRoute<void>(
+    OpenFromRoute<void>(
+      origin: OpenOrigin.takeRectOrTouch(),
+      radius: 16,
+      tint: Colors.black,
       builder: (_) =>
           ImageViewerScreen(service: service, attachment: attachment),
     ),
@@ -128,7 +132,10 @@ class InlineImage extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () => _openImage(context, service, attachment),
+          onTap: () {
+            OpenOrigin.mark(context);
+            _openImage(context, service, attachment);
+          },
           child: SizedBox(
             height: 200,
             width: double.infinity,

@@ -4,6 +4,7 @@ import '../services/device_files.dart';
 import '../services/jira_api_service.dart';
 import '../services/theme_prefs.dart';
 import '../theme.dart';
+import '../widgets/open_from.dart';
 import 'onboarding_screen.dart';
 
 /// Settings: account, theme and about.
@@ -108,7 +109,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   }
 
   Future<void> _signOut() async {
-    final confirmed = await showDialog<bool>(
+    final confirmed = await showOpenFromDialog<bool>(
       context: context,
       builder: (context) {
         final theme = Theme.of(context);
@@ -182,7 +183,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   void _showIntro() {
     Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      OpenFromRoute<void>(
+        origin: OpenOrigin.takeRectOrTouch(),
+        radius: 16,
         builder: (context) => OnboardingScreen(
           onDone: () => Navigator.of(context).pop(),
         ),

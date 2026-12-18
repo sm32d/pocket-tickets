@@ -6,6 +6,7 @@ import '../theme.dart';
 import '../widgets/pull_to_refresh.dart';
 import '../widgets/error_view.dart';
 import '../widgets/issue_card.dart';
+import '../widgets/open_from.dart';
 import 'ticket_detail_screen.dart';
 
 /// My Tickets: assigned to the current user, with search, an overdue
@@ -146,7 +147,9 @@ class _TicketsScreenState extends State<TicketsScreen> {
 
   Future<void> _openDetail(Issue issue) async {
     await Navigator.of(context).push(
-      MaterialPageRoute<void>(
+      OpenFromRoute<void>(
+        origin: OpenOrigin.takeRect(),
+        radius: 24,
         builder: (_) => TicketDetailScreen(
           service: widget.service,
           issueKey: issue.key,

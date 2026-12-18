@@ -17,6 +17,7 @@ import '../widgets/error_view.dart';
 import '../widgets/field_picker.dart';
 import '../widgets/issue_card.dart';
 import '../widgets/mentions.dart';
+import '../widgets/open_from.dart';
 import '../widgets/rich_body.dart';
 
 /// Ticket detail.
@@ -140,6 +141,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     };
     showModalBottomSheet<void>(
       context: context,
+      sheetAnimationStyle: sheetMotion,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -273,7 +275,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Future<bool> _confirmClose(Transition move) async =>
-      await showDialog<bool>(
+      await showOpenFromDialog<bool>(
         context: context,
         builder: (context) => AlertDialog(
           title: Text('Move to ${move.name}?'),
@@ -292,7 +294,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       ) ??
       false;
 
-  Future<String?> _askResolution(Transition move) => showDialog<String>(
+  Future<String?> _askResolution(Transition move) => showOpenFromDialog<String>(
         context: context,
         builder: (context) => SimpleDialog(
           title: Text('Move to ${move.name} as'),
@@ -310,7 +312,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         ),
       );
 
-  Future<void> _explainNeeds(Transition move) => showDialog<void>(
+  Future<void> _explainNeeds(Transition move) => showOpenFromDialog<void>(
         context: context,
         builder: (context) => AlertDialog(
           title: const Text('Finish this in Jira'),
@@ -388,6 +390,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Future<void> _chooseAssignee() async {
     final choice = await showModalBottomSheet<AssigneeChoice>(
       context: context,
+      sheetAnimationStyle: sheetMotion,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -476,6 +479,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Future<void> _addLabel() async {
     final typed = await showModalBottomSheet<String>(
       context: context,
+      sheetAnimationStyle: sheetMotion,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
@@ -603,7 +607,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       final issue = await widget.service.fetchIssue(link.key);
       if (!mounted) return;
       await Navigator.of(context).push(
-        MaterialPageRoute<void>(
+        OpenFromRoute<void>(
+          origin: OpenOrigin.takeRectOrTouch(),
           builder: (_) => TicketDetailScreen(
             service: widget.service,
             issueKey: link.key,

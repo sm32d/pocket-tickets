@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 
 import '../services/jira_api_service.dart';
 import '../theme.dart';
+import '../widgets/open_from.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'tickets_screen.dart';
@@ -33,8 +34,22 @@ class HomeScreen extends StatefulWidget {
   State<HomeScreen> createState() => _HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> {
+class _HomeScreenState extends State<HomeScreen>
+    with SingleTickerProviderStateMixin {
   late int _index = widget.initialTab;
+
+  /// Runs each time a tab is chosen: the new page settles in.
+  late final _settle = AnimationController(
+    vsync: this,
+    duration: Motion.quick,
+    value: 1,
+  );
+
+  @override
+  void dispose() {
+    _settle.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -62,11 +77,25 @@ class _HomeScreenState extends State<HomeScreen> {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: systemBars(Theme.of(context).brightness, shaded: false),
       child: Scaffold(
-        body: IndexedStack(index: _index, children: pages),
+        body: AnimatedBuilder(
+          animation: _settle,
+          child: IndexedStack(index: _index, children: pages),
+          builder: (context, child) {
+            final t = Motion.sheetCurve.transform(_settle.value);
+            return Opacity(
+              opacity: t,
+              child: Transform.translate(
+                offset: Offset(0, 16 * (1 - t)),
+                child: child,
+              ),
+            );
+          },
+        ),
         bottomNavigationBar: NavigationBar(
           selectedIndex: _index,
           onDestinationSelected: (index) {
             widget.onTabChanged?.call(index);
+            if (index != _index && !stillOf(context)) _settle.forward(from: 0);
             setState(() => _index = index);
           },
           destinations: const [
