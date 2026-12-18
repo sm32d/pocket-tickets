@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:jira_mobile/models/issue.dart';
 import 'package:jira_mobile/services/jira_api_service.dart';

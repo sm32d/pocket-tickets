@@ -1,6 +1,6 @@
 import 'dart:typed_data';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/issue.dart';
 import '../services/device_files.dart';
@@ -76,7 +76,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
         future: _bytes,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(child: LoadingIndicator());
           }
           final error = snapshot.error;
           if (error != null) {

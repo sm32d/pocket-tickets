@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/issue.dart';
 import '../models/saved_filter.dart';
@@ -732,7 +732,7 @@ class _SearchScreenState extends State<SearchScreen> {
     Widget fill(Widget child) =>
         SliverFillRemaining(hasScrollBody: false, child: child);
     if (_loading && (!_searched || _results.isEmpty)) {
-      return fill(const Center(child: CircularProgressIndicator()));
+      return fill(const Center(child: LoadingIndicator()));
     }
     if (_error != null && !_badJql) {
       return fill(

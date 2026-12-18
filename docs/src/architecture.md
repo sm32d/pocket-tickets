@@ -23,7 +23,7 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 | Path | Contents |
 | --- | --- |
 | `main.dart` | Root widget, session restore, which screen shows |
-| `theme.dart` | Themes, wallpaper colour, shared shapes and colours |
+| `theme.dart` | Themes (Material 3 Expressive via `material_ui`: 2025 typography, Expressive buttons and FAB, `SpringCurve` motion), wallpaper colour, shared shapes and colours |
 | `models/issue.dart` | `Issue` and related types, Jira JSON parsing, rich text extraction |
 | `models/saved_filter.dart` | `SavedFilter`, a filter saved in Jira |
 | `models/mentions.dart` | Splitting comment text at mentions |

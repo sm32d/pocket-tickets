@@ -61,7 +61,7 @@ through connecting your Jira site.
 
 ## Build from source
 
-Requires Flutter 3.44 or newer.
+Requires Flutter 3.47 or newer.
 
 ```bash
 flutter pub get

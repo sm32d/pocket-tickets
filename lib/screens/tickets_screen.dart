@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/issue.dart';
 import '../services/jira_api_service.dart';
@@ -215,7 +215,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
             if (_loading)
               const SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(child: CircularProgressIndicator()),
+                child: Center(child: LoadingIndicator()),
               )
             else if (_error != null)
               SliverFillRemaining(

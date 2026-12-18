@@ -4,7 +4,7 @@ Run all commands from the repository root.
 
 ## Requirements
 
-- Flutter 3.44 or newer
+- Flutter 3.47 or newer
 - Android SDK (the build targets API 36, minimum API 24, with Java 17)
 
 ## Run

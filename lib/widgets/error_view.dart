@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/jira_api_service.dart';
 
@@ -57,7 +57,7 @@ class LoadMore extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Center(
         child: busy
-            ? const CircularProgressIndicator()
+            ? const LoadingIndicator()
             : TextButton(
                 onPressed: onPressed,
                 child: Text(label),

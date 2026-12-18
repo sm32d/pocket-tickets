@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/saved_filter.dart';
 import '../services/jira_api_service.dart';
@@ -158,7 +158,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
       ];
 
   Widget _list() {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: LoadingIndicator());
     final error = _error;
     if (error != null) {
       return ErrorView(error: error, onRetry: _load, onSignIn: widget.onSignIn);

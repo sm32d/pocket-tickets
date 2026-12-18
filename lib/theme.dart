@@ -1,12 +1,14 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:flutter/physics.dart';
 import 'package:flutter/services.dart';
 
-/// Material 3 Expressive, built from Flutter's own theming. The framework
-/// has no official Expressive components, so this covers what themes can
-/// express: vivid colour roles, larger shapes, emphasised type, buttons
-/// that change shape when pressed, and grouped lists.
+/// Material 3 Expressive: vivid colour roles, the 2025 typography with its
+/// emphasised styles, the package's Expressive buttons, floating action
+/// button and loading indicator, and grouped lists. Motion uses its spring
+/// tokens (see [SpringCurve]).
 
 const _jiraBlue = Color(0xFF0052CC);
+const expressive = StyleVariant.material3Expressive;
 
 /// Android's Material You colours as ARGB values named like `primary_dark`,
 /// or null where it has none to give.
@@ -38,6 +40,36 @@ SystemUiOverlayStyle systemBars(Brightness brightness, {bool shaded = true}) {
     systemNavigationBarContrastEnforced: shaded,
   );
 }
+
+/// A [Curve] that follows one of Material's [Springs], so a spatial move
+/// settles the way the spec describes. Pair it with [duration].
+class SpringCurve extends Curve {
+  SpringCurve(this.spring)
+      : _simulation = SpringSimulation(spring, 0, 1, 0),
+        duration = _settle(spring);
+
+  final SpringDescription spring;
+  final SpringSimulation _simulation;
+
+  /// How long the spring takes to settle.
+  final Duration duration;
+
+  static Duration _settle(SpringDescription spring) {
+    final simulation = SpringSimulation(spring, 0, 1, 0);
+    var ms = 0;
+    while (!simulation.isDone(ms / 1000) && ms < 2000) {
+      ms += 10;
+    }
+    return Duration(milliseconds: ms);
+  }
+
+  @override
+  double transformInternal(double t) =>
+      _simulation.x(t * duration.inMilliseconds / 1000);
+}
+
+/// Spatial spring for things that move or resize.
+final spatialSpring = SpringCurve(Springs.expressiveFastSpatial);
 
 /// Outer and inner corners of a grouped list.
 const groupRadius = Radius.circular(24);
@@ -176,18 +208,11 @@ ColorScheme _scheme(Brightness brightness, Map<String, int>? system) {
 
 ThemeData expressiveTheme(Brightness brightness, [Map<String, int>? system]) {
   final scheme = _scheme(brightness, system);
-  final base = ThemeData(colorScheme: scheme);
-  final text = base.textTheme;
-
-  TextStyle? heavy(TextStyle? style, [FontWeight weight = FontWeight.w700]) =>
-      style?.copyWith(fontWeight: weight);
-
-  // Round at rest, squarer while pressed.
-  final shape = WidgetStateProperty.resolveWith<OutlinedBorder>(
-    (states) => states.contains(WidgetState.pressed)
-        ? RoundedRectangleBorder(borderRadius: BorderRadius.circular(12))
-        : const StadiumBorder(),
+  final base = ThemeData(
+    colorScheme: scheme,
+    typography: Typography.material2025(colorScheme: scheme),
   );
+  final text = base.textTheme;
 
   OutlineInputBorder field(Color color, [double width = 0]) =>
       OutlineInputBorder(
@@ -199,17 +224,18 @@ ThemeData expressiveTheme(Brightness brightness, [Map<String, int>? system]) {
 
   return base.copyWith(
     extensions: [SignalColors.forBrightness(brightness)],
+    // Headings and titles take the emphasised styles.
     textTheme: text.copyWith(
-      headlineMedium: heavy(text.headlineMedium, FontWeight.w800),
-      headlineSmall: heavy(text.headlineSmall, FontWeight.w800),
-      titleLarge: heavy(text.titleLarge),
-      titleMedium: heavy(text.titleMedium),
-      titleSmall: heavy(text.titleSmall),
-      labelLarge: heavy(text.labelLarge),
+      headlineMedium: text.headlineMediumEmphasized,
+      headlineSmall: text.headlineSmallEmphasized,
+      titleLarge: text.titleLargeEmphasized,
+      titleMedium: text.titleMediumEmphasized,
+      titleSmall: text.titleSmallEmphasized,
+      labelLarge: text.labelLargeEmphasized,
     ),
     appBarTheme: AppBarTheme(
       toolbarHeight: 72,
-      titleTextStyle: heavy(text.headlineSmall, FontWeight.w800)
+      titleTextStyle: text.headlineSmallEmphasized
           ?.copyWith(color: scheme.onSurface, fontSize: 28),
     ),
     cardTheme: CardThemeData(
@@ -219,19 +245,16 @@ ThemeData expressiveTheme(Brightness brightness, [Map<String, int>? system]) {
         borderRadius: BorderRadius.all(groupRadius),
       ),
     ),
-    filledButtonTheme: FilledButtonThemeData(
-      style: ButtonStyle(
-        shape: shape,
-        minimumSize: const WidgetStatePropertyAll(Size(64, 56)),
-        padding: const WidgetStatePropertyAll(
-          EdgeInsets.symmetric(horizontal: 24),
-        ),
-        textStyle: WidgetStatePropertyAll(
-          heavy(text.titleMedium)?.copyWith(fontSize: 16),
-        ),
-      ),
-    ),
-    textButtonTheme: TextButtonThemeData(style: ButtonStyle(shape: shape)),
+    // The package's Expressive buttons: sizes, and shapes that morph
+    // when pressed.
+    filledButtonTheme: const FilledButtonThemeData(variant: expressive),
+    elevatedButtonTheme: const ElevatedButtonThemeData(variant: expressive),
+    outlinedButtonTheme: const OutlinedButtonThemeData(variant: expressive),
+    textButtonTheme: const TextButtonThemeData(variant: expressive),
+    iconButtonTheme: const IconButtonThemeData(variant: expressive),
+    floatingActionButtonTheme:
+        const FloatingActionButtonThemeData(variant: expressive),
+    loadingIndicatorTheme: const LoadingIndicatorThemeData(),
     chipTheme: ChipThemeData(
       shape: const StadiumBorder(),
       side: BorderSide.none,
@@ -267,7 +290,7 @@ ThemeData expressiveTheme(Brightness brightness, [Map<String, int>? system]) {
           RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
         ),
         textStyle: WidgetStatePropertyAll(
-          heavy(text.titleSmall, FontWeight.w600)?.copyWith(fontSize: 15),
+          text.titleSmall?.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
         ),
       ),
     ),

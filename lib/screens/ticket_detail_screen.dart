@@ -1,6 +1,6 @@
 import 'dart:async';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
 import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
@@ -9,7 +9,7 @@ import '../models/issue.dart';
 import '../services/device_files.dart';
 import '../services/field_prefs.dart';
 import '../services/jira_api_service.dart';
-import '../theme.dart' show groupGap, groupShape;
+import '../theme.dart' show groupGap, groupShape, spatialSpring;
 import '../widgets/assignee_picker.dart';
 import '../widgets/attachments.dart';
 import '../widgets/error_view.dart';
@@ -1150,8 +1150,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 label: AnimatedSize(
                   duration: MediaQuery.disableAnimationsOf(context)
                       ? Duration.zero
-                      : const Duration(milliseconds: 220),
-                  curve: Curves.easeOutCubic,
+                      : spatialSpring.duration,
+                  curve: spatialSpring,
                   alignment: Alignment.centerLeft,
                   child: _fabExtended
                       ? const Padding(
@@ -1181,7 +1181,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Widget _content(BuildContext context, ColorScheme scheme) {
-    if (_loading) return const Center(child: CircularProgressIndicator());
+    if (_loading) return const Center(child: LoadingIndicator());
     if (_error != null) {
       return ErrorView(error: _error!, onRetry: _load, onSignIn: _signIn);
     }

@@ -1,6 +1,6 @@
 import 'dart:ui';
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 /// Swaps one whole screen for another. Leaving from a button, the new screen
 /// grows out of it while the old one sinks back; otherwise it fades in.

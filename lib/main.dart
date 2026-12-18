@@ -1,5 +1,5 @@
 import 'package:flutter/foundation.dart';
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:flutter/services.dart';
 
 import 'screens/home_screen.dart';
@@ -110,7 +110,7 @@ class _JiraMobileAppState extends State<JiraMobileApp>
 
   Widget _home() {
     if (_checkingSavedSession) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: LoadingIndicator()));
     }
     if (_connected) {
       return HomeScreen(
