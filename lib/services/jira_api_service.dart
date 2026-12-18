@@ -52,10 +52,16 @@ class JiraApiException implements Exception {
 
 /// A status a ticket can move to.
 /// A ticket as last read, for showing at once when it is opened again.
+///
+/// It carries the field choices too: reading them from secure storage takes
+/// long enough to show a loader, even for a ticket already in hand.
 typedef CachedTicket = ({
   Issue issue,
   List<Transition> transitions,
   List<PriorityChoice> priorities,
+  Set<String> hidden,
+  List<String> order,
+  bool showTip,
 });
 
 class Transition {

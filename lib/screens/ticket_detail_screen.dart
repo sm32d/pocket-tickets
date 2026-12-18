@@ -81,6 +81,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Set<String> _hidden = {};
   List<String> _order = [];
 
+  /// Started from [JiraApiService.cachedTicket], so nothing is held back.
+  bool _fromCache = false;
+
   /// Comment was tapped with comments hidden: show them for this visit.
   bool _revealComments = false;
 
@@ -88,6 +91,19 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   void initState() {
     super.initState();
     _issue = widget.initialIssue;
+    // Opened before this session: start from what was read last, with no
+    // loader, and bring it up to date behind it.
+    final seen = widget.service.cachedTicket(widget.issueKey);
+    if (seen != null) {
+      _issue = seen.issue;
+      _transitions = seen.transitions;
+      _priorityChoices = seen.priorities;
+      _hidden = seen.hidden;
+      _order = seen.order;
+      _showTip = seen.showTip;
+      _loading = false;
+      _fromCache = true;
+    }
     _commentController.addListener(
       () => widget.service.drafts[widget.issueKey] = _commentController.text,
     );
@@ -153,6 +169,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         issue: _issue,
         transitions: _transitions,
         priorities: _priorityChoices,
+        hidden: _hidden,
+        order: _order,
+        showTip: _showTip,
       ));
     }
     super.dispose();
@@ -162,8 +181,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Future<void> _load({bool refresh = false}) async {
     final started = DateTime.now();
     // Failures leave the ticket on screen, and nothing is held back.
-    var quiet = refresh;
-    if (!refresh) {
+    final quiet = refresh || _fromCache;
+    _fromCache = false;
+    if (!quiet) {
       setState(() {
         _loading = true;
         _error = null;
@@ -178,19 +198,6 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         _hidden = hidden;
         _order = order;
         _showTip = !tipSeen;
-      }
-      // Opened before this session: show what was read last at once, then
-      // bring it up to date behind it.
-      final seen =
-          refresh ? null : widget.service.cachedTicket(widget.issueKey);
-      if (seen != null && mounted) {
-        setState(() {
-          _issue = seen.issue;
-          _transitions = seen.transitions;
-          _priorityChoices = seen.priorities;
-          _loading = false;
-        });
-        quiet = true;
       }
       final results = await Future.wait([
         widget.service.fetchIssue(widget.issueKey),

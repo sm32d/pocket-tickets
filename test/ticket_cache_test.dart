@@ -46,7 +46,7 @@ void main() {
     await tester.pumpWidget(const MaterialApp(home: SizedBox()));
     expect(service.cachedTicket(first.key), isNotNull);
     await tester.pumpWidget(screen());
-    await tester.pump(const Duration(milliseconds: 200));
+    // The very first frame already has the fields, with no loader.
     expect(find.text('Due date'), findsOneWidget);
     await tester.pumpAndSettle();
   });
@@ -59,6 +59,9 @@ void main() {
       issue: issue,
       transitions: <Transition>[],
       priorities: <PriorityChoice>[],
+      hidden: <String>{},
+      order: <String>[],
+      showTip: false,
     );
     for (var i = 0; i < 25; i++) {
       service.cacheTicket('T-$i', cached);
