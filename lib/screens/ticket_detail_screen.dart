@@ -84,6 +84,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   /// Started from [JiraApiService.cachedTicket], so nothing is held back.
   bool _fromCache = false;
 
+  /// A remembered ticket is being brought up to date; shows the refresh
+  /// indicator meanwhile.
+  bool _updating = false;
+
   /// Comment was tapped with comments hidden: show them for this visit.
   bool _revealComments = false;
 
@@ -103,6 +107,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       _showTip = seen.showTip;
       _loading = false;
       _fromCache = true;
+      _updating = true;
     }
     _commentController.addListener(
       () => widget.service.drafts[widget.issueKey] = _commentController.text,
@@ -233,7 +238,12 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           await Future<void>.delayed(left);
         }
       }
-      if (mounted) setState(() => _loading = false);
+      if (mounted) {
+        setState(() {
+          _loading = false;
+          _updating = false;
+        });
+      }
     }
   }
 
@@ -1301,6 +1311,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         return false;
       },
       child: PullToRefresh(
+        refreshing: _updating,
         onRefresh: () => _load(refresh: true),
         // Not a lazy list: Comment scrolls to the composer.
         child: SingleChildScrollView(

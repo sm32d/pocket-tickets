@@ -3,8 +3,16 @@ import 'package:material_ui/material_ui.dart';
 /// Pull down to refresh, shown with the Expressive [LoadingIndicator]: it
 /// fills as the list is pulled, then morphs while refreshing.
 class PullToRefresh extends StatefulWidget {
-  const PullToRefresh(
-      {super.key, required this.onRefresh, required this.child});
+  const PullToRefresh({
+    super.key,
+    required this.onRefresh,
+    required this.child,
+    this.refreshing = false,
+  });
+
+  /// Shows the indicator as if refreshing, for an update the screen started
+  /// itself, such as bringing a remembered ticket up to date.
+  final bool refreshing;
 
   final Future<void> Function() onRefresh;
   final Widget child;
@@ -25,6 +33,8 @@ class _PullToRefreshState extends State<PullToRefresh> {
   /// Pulled distance. Changes every frame, so only the indicator listens.
   final _pull = ValueNotifier<double>(0);
   bool _refreshing = false;
+
+  bool get _busy => _refreshing || widget.refreshing;
 
   @override
   void dispose() {
@@ -76,9 +86,9 @@ class _PullToRefreshState extends State<PullToRefresh> {
             ),
           ),
           builder: (context, pull, child) {
-            final dragging = !_refreshing && pull > 0;
+            final dragging = !_busy && pull > 0;
             final drop =
-                _refreshing ? _room : (pull / _armed).clamp(0.0, 1.0) * _room;
+                _busy ? _room : (pull / _armed).clamp(0.0, 1.0) * _room;
             return TweenAnimationBuilder<double>(
               tween: Tween(end: drop),
               duration: dragging ? Duration.zero : _settle,
@@ -96,7 +106,7 @@ class _PullToRefreshState extends State<PullToRefresh> {
               final progress = (pull / _armed).clamp(0.0, 1.0);
               return AnimatedOpacity(
                 duration: const Duration(milliseconds: 150),
-                opacity: _refreshing || progress > 0 ? 1 : 0,
+                opacity: _busy || progress > 0 ? 1 : 0,
                 child: Padding(
                   // Below the status bar and camera cut-out, where the
                   // screen has no app bar of its own.
@@ -104,9 +114,9 @@ class _PullToRefreshState extends State<PullToRefresh> {
                     top: 8 + MediaQuery.paddingOf(context).top,
                   ),
                   child: Transform.scale(
-                    scale: _refreshing ? 1 : 0.5 + progress * 0.5,
+                    scale: _busy ? 1 : 0.5 + progress * 0.5,
                     child: LoadingIndicator.contained(
-                      value: _refreshing ? null : progress,
+                      value: _busy ? null : progress,
                       semanticsLabel: 'Refreshing',
                     ),
                   ),
