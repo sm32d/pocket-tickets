@@ -147,12 +147,22 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     _commentController.dispose();
     _composerFocus.dispose();
     _fabExtended.dispose();
+    // Keeps edits made here, so reopening shows them.
+    if (!_loading && _error == null) {
+      widget.service.cacheTicket(widget.issueKey, (
+        issue: _issue,
+        transitions: _transitions,
+        priorities: _priorityChoices,
+      ));
+    }
     super.dispose();
   }
 
   /// [refresh] keeps the ticket on screen while it is read again.
   Future<void> _load({bool refresh = false}) async {
     final started = DateTime.now();
+    // Failures leave the ticket on screen, and nothing is held back.
+    var quiet = refresh;
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -168,6 +178,19 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         _hidden = hidden;
         _order = order;
         _showTip = !tipSeen;
+      }
+      // Opened before this session: show what was read last at once, then
+      // bring it up to date behind it.
+      final seen =
+          refresh ? null : widget.service.cachedTicket(widget.issueKey);
+      if (seen != null && mounted) {
+        setState(() {
+          _issue = seen.issue;
+          _transitions = seen.transitions;
+          _priorityChoices = seen.priorities;
+          _loading = false;
+        });
+        quiet = true;
       }
       final results = await Future.wait([
         widget.service.fetchIssue(widget.issueKey),
@@ -188,7 +211,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     } on JiraApiException catch (e) {
       if (!mounted) return;
       // A failed refresh leaves the ticket readable, unless signed out.
-      if (refresh && e.statusCode != 401) {
+      if (quiet && e.statusCode != 401) {
         _say(e.message);
       } else {
         setState(() => _error = e);
@@ -197,7 +220,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       // Opening a ticket holds the loader for one full turn, or it flashes
       // by too quickly to read as loading. Not for errors, or with
       // animations off.
-      if (!refresh && _error == null && mounted) {
+      if (!quiet && _error == null && mounted) {
         final left = _loaderTurn - DateTime.now().difference(started);
         if (!left.isNegative && !MediaQuery.disableAnimationsOf(context)) {
           await Future<void>.delayed(left);

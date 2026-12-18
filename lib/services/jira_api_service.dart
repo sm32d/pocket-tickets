@@ -51,6 +51,13 @@ class JiraApiException implements Exception {
 }
 
 /// A status a ticket can move to.
+/// A ticket as last read, for showing at once when it is opened again.
+typedef CachedTicket = ({
+  Issue issue,
+  List<Transition> transitions,
+  List<PriorityChoice> priorities,
+});
+
 class Transition {
   const Transition(
     this.name, {
@@ -180,6 +187,7 @@ class JiraApiService {
     required String apiToken,
     required bool useSampleData,
   }) async {
+    _tickets.clear();
     final trimmedSite = siteUrl.trim();
     final trimmedEmail = email.trim();
 
@@ -261,6 +269,7 @@ class JiraApiService {
     _mockIssues = null;
     _mockFilters = null;
     _thumbnails.clear();
+    _tickets.clear();
     drafts.clear();
     draftMentions.clear();
     await SearchHistory.clear();
@@ -277,6 +286,7 @@ class JiraApiService {
   /// always allowed.
   Future<void> setMockMode(bool useSampleData) async {
     if (_connection == null) return;
+    _tickets.clear();
     if (useSampleData) {
       _mockIssues ??= sampleIssues();
       _connection = JiraConnection(
@@ -1102,6 +1112,28 @@ class JiraApiService {
   // ------------------------------------------------------------------
 
   final Map<String, Future<Uint8List>> _thumbnails = {};
+
+  /// Tickets opened this session, in memory only: never saved to the phone,
+  /// and dropped on sign-out or when switching between sample and live.
+  final Map<String, CachedTicket> _tickets = {};
+  static const _ticketsKept = 20;
+
+  /// Lets go of everything kept in memory. Android calls for this when the
+  /// phone is short of memory; the next open simply reads from Jira again.
+  void trimMemory() {
+    _tickets.clear();
+    _thumbnails.clear();
+  }
+
+  CachedTicket? cachedTicket(String key) => _tickets[key];
+
+  void cacheTicket(String key, CachedTicket ticket) {
+    _tickets.remove(key); // So the newest sit last.
+    _tickets[key] = ticket;
+    while (_tickets.length > _ticketsKept) {
+      _tickets.remove(_tickets.keys.first);
+    }
+  }
 
   /// The bytes of an attachment. `redirect=false` has the site send them
   /// itself, so the token goes nowhere else.

@@ -28,7 +28,7 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 | `models/saved_filter.dart` | `SavedFilter`, a filter saved in Jira |
 | `models/mentions.dart` | Splitting comment text at mentions |
 | `data/sample_issues.dart` | Made-up tickets, statuses and saved filters |
-| `services/jira_api_service.dart` | Session, requests, sample mode |
+| `services/jira_api_service.dart` | Session, requests, sample mode, in-memory ticket cache (last 20, cleared on sign out or low memory) |
 | `services/*_prefs.dart`, `search_history.dart` | Saved choices |
 | `services/device_files.dart` | Calls into Android for files and links |
 | `screens/` | One file per screen |

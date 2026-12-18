@@ -44,7 +44,9 @@ Android Keystore.
 | `theme_mode` | Dark, light or system | No |
 
 Held in memory only, and gone when the app closes: tickets, saved filters,
-picture previews and unposted comments. Saving or starring a filter changes it
+picture previews and unposted comments. The last 20 tickets you opened are
+kept so that opening one again is instant; they are dropped on sign out, when
+you switch between sample and live data, and when Android reports low memory. Saving or starring a filter changes it
 in your Jira account.
 
 ## Opened and shared files

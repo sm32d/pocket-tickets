@@ -61,6 +61,9 @@ class _JiraMobileAppState extends State<JiraMobileApp>
     if (state == AppLifecycleState.resumed) _readSystemColors();
   }
 
+  @override
+  void didHaveMemoryPressure() => _service.trimMemory();
+
   Future<void> _readSystemColors() async {
     final colors = await systemColors();
     if (mounted && !mapEquals(colors, _systemColors)) {
