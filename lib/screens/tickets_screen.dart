@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 import '../models/issue.dart';
 import '../services/jira_api_service.dart';
 import '../theme.dart';
+import '../widgets/pull_to_refresh.dart';
 import '../widgets/error_view.dart';
 import '../widgets/issue_card.dart';
 import 'ticket_detail_screen.dart';
@@ -174,7 +175,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
     ];
 
     return Scaffold(
-      body: RefreshIndicator(
+      body: PullToRefresh(
         onRefresh: _load,
         child: CustomScrollView(
           // Pulls to refresh even when nothing fills it.

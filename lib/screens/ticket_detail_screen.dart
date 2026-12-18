@@ -10,6 +10,7 @@ import '../services/device_files.dart';
 import '../services/field_prefs.dart';
 import '../services/jira_api_service.dart';
 import '../theme.dart' show groupGap, groupShape, spatialSpring;
+import '../widgets/pull_to_refresh.dart';
 import '../widgets/assignee_picker.dart';
 import '../widgets/attachments.dart';
 import '../widgets/error_view.dart';
@@ -1204,7 +1205,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         if (extend != null) _fabExtended.value = extend;
         return false;
       },
-      child: RefreshIndicator(
+      child: PullToRefresh(
         onRefresh: () => _load(refresh: true),
         // Not a lazy list: Comment scrolls to the composer.
         child: SingleChildScrollView(
