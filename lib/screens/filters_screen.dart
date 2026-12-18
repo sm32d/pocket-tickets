@@ -158,7 +158,7 @@ class _FiltersScreenState extends State<FiltersScreen> {
       ];
 
   Widget _list() {
-    if (_loading) return const Center(child: LoadingIndicator());
+    if (_loading) return const Center(child: LoadingIndicator.contained());
     final error = _error;
     if (error != null) {
       return ErrorView(error: error, onRetry: _load, onSignIn: widget.onSignIn);

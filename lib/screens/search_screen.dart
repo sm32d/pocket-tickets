@@ -732,7 +732,7 @@ class _SearchScreenState extends State<SearchScreen> {
     Widget fill(Widget child) =>
         SliverFillRemaining(hasScrollBody: false, child: child);
     if (_loading && (!_searched || _results.isEmpty)) {
-      return fill(const Center(child: LoadingIndicator()));
+      return fill(const Center(child: LoadingIndicator.contained()));
     }
     if (_error != null && !_badJql) {
       return fill(

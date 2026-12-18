@@ -57,7 +57,7 @@ class LoadMore extends StatelessWidget {
       padding: const EdgeInsets.all(16),
       child: Center(
         child: busy
-            ? const LoadingIndicator()
+            ? const LoadingIndicator.contained()
             : TextButton(
                 onPressed: onPressed,
                 child: Text(label),

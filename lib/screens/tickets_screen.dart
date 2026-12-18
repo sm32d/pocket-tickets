@@ -216,7 +216,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
             if (_loading)
               const SliverFillRemaining(
                 hasScrollBody: false,
-                child: Center(child: LoadingIndicator()),
+                child: Center(child: LoadingIndicator.contained()),
               )
             else if (_error != null)
               SliverFillRemaining(

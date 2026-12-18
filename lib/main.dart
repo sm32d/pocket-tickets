@@ -110,7 +110,7 @@ class _JiraMobileAppState extends State<JiraMobileApp>
 
   Widget _home() {
     if (_checkingSavedSession) {
-      return const Scaffold(body: Center(child: LoadingIndicator()));
+      return const Scaffold(body: Center(child: LoadingIndicator.contained()));
     }
     if (_connected) {
       return HomeScreen(

@@ -76,7 +76,7 @@ class _ImageViewerScreenState extends State<ImageViewerScreen> {
         future: _bytes,
         builder: (context, snapshot) {
           if (snapshot.connectionState != ConnectionState.done) {
-            return const Center(child: LoadingIndicator());
+            return const Center(child: LoadingIndicator.contained());
           }
           final error = snapshot.error;
           if (error != null) {

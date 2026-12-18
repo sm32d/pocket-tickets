@@ -1188,7 +1188,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Widget _content(BuildContext context, ColorScheme scheme) {
-    if (_loading) return const Center(child: LoadingIndicator());
+    if (_loading) return const Center(child: LoadingIndicator.contained());
     if (_error != null) {
       return ErrorView(error: _error!, onRetry: _load, onSignIn: _signIn);
     }
