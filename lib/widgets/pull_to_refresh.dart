@@ -98,7 +98,11 @@ class _PullToRefreshState extends State<PullToRefresh> {
                 duration: const Duration(milliseconds: 150),
                 opacity: _refreshing || progress > 0 ? 1 : 0,
                 child: Padding(
-                  padding: const EdgeInsets.only(top: 8),
+                  // Below the status bar and camera cut-out, where the
+                  // screen has no app bar of its own.
+                  padding: EdgeInsets.only(
+                    top: 8 + MediaQuery.paddingOf(context).top,
+                  ),
                   child: Transform.scale(
                     scale: _refreshing ? 1 : 0.5 + progress * 0.5,
                     child: LoadingIndicator.contained(
