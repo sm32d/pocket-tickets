@@ -31,6 +31,7 @@ Future<void> _open(WidgetTester tester) async {
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
+  _loadingTest();
 
   testWidgets('an empty due date takes one line, not a card', (tester) async {
     await _open(tester);
@@ -113,5 +114,35 @@ void main() {
     );
     expect(find.byTooltip('Change priority'), findsOneWidget);
     expect(find.byTooltip('Change status'), findsOneWidget);
+  });
+}
+
+void _loadingTest() {
+  testWidgets('the ticket header shows while the rest loads', (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final service = JiraApiService();
+    await service.connect(
+      siteUrl: '',
+      email: '',
+      apiToken: '',
+      useSampleData: true,
+    );
+    final first = (await service.fetchMyIssues()).first;
+    await tester.pumpWidget(
+      MaterialApp(
+        home: TicketDetailScreen(
+          service: service,
+          issueKey: first.key,
+          initialIssue: first,
+        ),
+      ),
+    );
+    // One frame in: still loading.
+    expect(find.byType(LoadingIndicator), findsOneWidget);
+    expect(find.text(first.summary), findsOneWidget);
+
+    await tester.pumpAndSettle();
+    expect(find.text('Due date'), findsOneWidget);
+    expect(find.text(first.summary), findsOneWidget);
   });
 }

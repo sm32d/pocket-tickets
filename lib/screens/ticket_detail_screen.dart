@@ -1187,8 +1187,60 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     );
   }
 
+  /// What the list already knows about the ticket, so it can show while the
+  /// rest loads.
+  List<Widget> _header(BuildContext context, ColorScheme scheme) => [
+        Text(
+          _issue.summary,
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(fontWeight: FontWeight.w800),
+        ),
+        const SizedBox(height: 12),
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          crossAxisAlignment: WrapCrossAlignment.center,
+          children: [
+            _statusControl(context),
+            _priorityControl(context),
+            // Left out when empty, to avoid a double gap.
+            if (_issue.dueDate != null) DueChip(issue: _issue),
+            // Not in the app bar: it squeezed the key.
+            if (_issue.isSample) const Chip(label: Text('SAMPLE')),
+          ],
+        ),
+        const SizedBox(height: 10),
+        // Facts about the ticket, apart from the chips above, which
+        // are its state. One flowing line, so it wraps by itself.
+        Text(
+          '${_issue.issueType} · '
+          'Created ${_dateTime(_issue.created)} · '
+          'Updated ${_dateTime(_issue.updated)}',
+          style: TextStyle(
+            fontSize: 12,
+            height: 1.5,
+            color: scheme.onSurfaceVariant,
+          ),
+        ),
+        const SizedBox(height: 16),
+      ];
+
   Widget _content(BuildContext context, ColorScheme scheme) {
-    if (_loading) return const Center(child: LoadingIndicator.contained());
+    if (_loading) {
+      return SingleChildScrollView(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            ..._header(context, scheme),
+            const SizedBox(height: 24),
+            const Center(child: LoadingIndicator.contained()),
+          ],
+        ),
+      );
+    }
     if (_error != null) {
       return ErrorView(error: _error!, onRetry: _load, onSignIn: _signIn);
     }
@@ -1215,41 +1267,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                Text(
-                  _issue.summary,
-                  style: Theme.of(context)
-                      .textTheme
-                      .titleLarge
-                      ?.copyWith(fontWeight: FontWeight.w800),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 8,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    _statusControl(context),
-                    _priorityControl(context),
-                    // Left out when empty, to avoid a double gap.
-                    if (_issue.dueDate != null) DueChip(issue: _issue),
-                    // Not in the app bar: it squeezed the key.
-                    if (_issue.isSample) const Chip(label: Text('SAMPLE')),
-                  ],
-                ),
-                const SizedBox(height: 10),
-                // Facts about the ticket, apart from the chips above, which
-                // are its state. One flowing line, so it wraps by itself.
-                Text(
-                  '${_issue.issueType} · '
-                  'Created ${_dateTime(_issue.created)} · '
-                  'Updated ${_dateTime(_issue.updated)}',
-                  style: TextStyle(
-                    fontSize: 12,
-                    height: 1.5,
-                    color: scheme.onSurfaceVariant,
-                  ),
-                ),
-                const SizedBox(height: 16),
+                ..._header(context, scheme),
                 if (_moving)
                   const Padding(
                     padding: EdgeInsets.only(bottom: 12),
