@@ -65,7 +65,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   bool _changingPriority = false;
   bool _changingLabel = false;
   bool _changingDue = false;
-  bool _fabExtended = true;
+  // A notifier, so scrolling rebuilds only the button, not the ticket.
+  final _fabExtended = ValueNotifier<bool>(true);
 
   /// Not yet offered the choice of fields. Off until preferences are read,
   /// so the card never flashes up.
@@ -144,6 +145,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   void dispose() {
     _commentController.dispose();
     _composerFocus.dispose();
+    _fabExtended.dispose();
     super.dispose();
   }
 
@@ -1153,12 +1155,16 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                       : spatialSpring.duration,
                   curve: spatialSpring,
                   alignment: Alignment.centerLeft,
-                  child: _fabExtended
-                      ? const Padding(
-                          padding: EdgeInsets.only(left: 8, right: 4),
-                          child: Text('Comment', maxLines: 1, softWrap: false),
-                        )
-                      : const SizedBox(width: 0),
+                  child: ValueListenableBuilder<bool>(
+                    valueListenable: _fabExtended,
+                    builder: (context, extended, _) => extended
+                        ? const Padding(
+                            padding: EdgeInsets.only(left: 8, right: 4),
+                            child:
+                                Text('Comment', maxLines: 1, softWrap: false),
+                          )
+                        : const SizedBox(width: 0),
+                  ),
                 ),
               )
             : null,
@@ -1195,9 +1201,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           ScrollDirection.idle =>
             scroll.metrics.extentBefore == 0 ? true : null,
         };
-        if (extend != null && extend != _fabExtended) {
-          setState(() => _fabExtended = extend);
-        }
+        if (extend != null) _fabExtended.value = extend;
         return false;
       },
       child: RefreshIndicator(
