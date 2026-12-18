@@ -17,6 +17,11 @@ class _PullToRefreshState extends State<PullToRefresh> {
   /// Roughly how far a pull has to go before letting go refreshes.
   static const _armed = 100.0;
 
+  /// How far the list moves down to make room for the indicator.
+  static const _room = 72.0;
+
+  static const _settle = Duration(milliseconds: 250);
+
   /// Pulled distance. Changes every frame, so only the indicator listens.
   final _pull = ValueNotifier<double>(0);
   bool _refreshing = false;
@@ -58,27 +63,42 @@ class _PullToRefreshState extends State<PullToRefresh> {
     return Stack(
       alignment: Alignment.topCenter,
       children: [
-        NotificationListener<ScrollNotification>(
-          onNotification: _scrolled,
-          child: RefreshIndicator.noSpinner(
-            onRefresh: widget.onRefresh,
-            onStatusChange: _status,
-            child: widget.child,
+        // The list moves down to make room, so the indicator never sits
+        // on top of its text.
+        ValueListenableBuilder<double>(
+          valueListenable: _pull,
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _scrolled,
+            child: RefreshIndicator.noSpinner(
+              onRefresh: widget.onRefresh,
+              onStatusChange: _status,
+              child: widget.child,
+            ),
           ),
+          builder: (context, pull, child) {
+            final dragging = !_refreshing && pull > 0;
+            final drop =
+                _refreshing ? _room : (pull / _armed).clamp(0.0, 1.0) * _room;
+            return TweenAnimationBuilder<double>(
+              tween: Tween(end: drop),
+              duration: dragging ? Duration.zero : _settle,
+              curve: Curves.easeOutCubic,
+              builder: (context, drop, child) =>
+                  Transform.translate(offset: Offset(0, drop), child: child),
+              child: child,
+            );
+          },
         ),
         IgnorePointer(
           child: ValueListenableBuilder<double>(
             valueListenable: _pull,
             builder: (context, pull, _) {
               final progress = (pull / _armed).clamp(0.0, 1.0);
-              final shown = _refreshing || progress > 0;
               return AnimatedOpacity(
                 duration: const Duration(milliseconds: 150),
-                opacity: shown ? 1 : 0,
+                opacity: _refreshing || progress > 0 ? 1 : 0,
                 child: Padding(
-                  padding: EdgeInsets.only(
-                    top: 8 + (_refreshing ? 40 : progress * 40),
-                  ),
+                  padding: const EdgeInsets.only(top: 8),
                   child: Transform.scale(
                     scale: _refreshing ? 1 : 0.5 + progress * 0.5,
                     child: LoadingIndicator.contained(
