@@ -152,6 +152,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 
   /// [refresh] keeps the ticket on screen while it is read again.
   Future<void> _load({bool refresh = false}) async {
+    final started = DateTime.now();
     if (!refresh) {
       setState(() {
         _loading = true;
@@ -193,9 +194,21 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         setState(() => _error = e);
       }
     } finally {
+      // Opening a ticket holds the loader for one full turn, or it flashes
+      // by too quickly to read as loading. Not for errors, or with
+      // animations off.
+      if (!refresh && _error == null && mounted) {
+        final left = _loaderTurn - DateTime.now().difference(started);
+        if (!left.isNegative && !MediaQuery.disableAnimationsOf(context)) {
+          await Future<void>.delayed(left);
+        }
+      }
       if (mounted) setState(() => _loading = false);
     }
   }
+
+  /// One full turn of the loader.
+  static const _loaderTurn = Duration(seconds: 1);
 
   void _say(String message, {SnackBarAction? action}) {
     ScaffoldMessenger.of(context)
@@ -1236,7 +1249,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           children: [
             ..._header(context, scheme),
             const SizedBox(height: 24),
-            const Center(child: LoadingIndicator.contained()),
+            const Center(child: _Spin(child: LoadingIndicator.contained())),
           ],
         ),
       );
@@ -1811,4 +1824,33 @@ class _PersonRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Turns [child] once every [_TicketDetailScreenState._loaderTurn], so a
+/// short load still shows it spinning.
+class _Spin extends StatefulWidget {
+  const _Spin({required this.child});
+
+  final Widget child;
+
+  @override
+  State<_Spin> createState() => _SpinState();
+}
+
+class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
+  late final _turns = AnimationController(
+    vsync: this,
+    duration: _TicketDetailScreenState._loaderTurn,
+  )..repeat();
+
+  @override
+  void dispose() {
+    _turns.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
+      ? widget.child
+      : RotationTransition(turns: _turns, child: widget.child);
 }
