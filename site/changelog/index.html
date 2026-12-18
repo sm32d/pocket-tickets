@@ -45,13 +45,14 @@
   <div class="page-head">
     <h1>Changelog</h1>
     <p>What changed in each release, newest first. Each version is tagged in the <a href="https://github.com/sm32d/pocket-tickets/tags">public repository</a>.</p>
-    <p class="meta">Last updated 16 December 2026.</p>
+    <p class="meta">Last updated 18 December 2026.</p>
   </div>
 
   <div class="doc">
     <nav class="toc" aria-label="On this page">
       <strong>Releases</strong>
       <ol>
+        <li><a href="#v0-6-0">0.6.0 · 18 December 2026</a></li>
         <li><a href="#v0-5-0">0.5.0 · 16 December 2026</a></li>
         <li><a href="#v0-4-0">0.4.0 · 14 December 2026</a></li>
         <li><a href="#v0-3-0">0.3.0 · 12 December 2026</a></li>
@@ -61,6 +62,23 @@
     </nav>
 
     <article class="prose">
+      <h2 id="v0-6-0">0.6.0 · 18 December 2026</h2>
+      <p>Every screen, dialog and sheet now opens out of what you touched, and tickets you have already opened come back at once.</p>
+
+      <h3>Added</h3>
+      <ul>
+        <li><strong>Opening and closing grow from what you tapped.</strong> A ticket opens out of its card and folds back into it, as the introduction does. So do saved filters, pictures and the intro replay.</li>
+        <li><strong>Dialogs open from your touch</strong> and fold back into it. Switching tabs settles the new page in. With animations off on your phone, everything simply appears.</li>
+        <li><strong>Reopening a ticket is instant.</strong> The last 20 you opened are kept in memory until you sign out.</li>
+      </ul>
+
+      <h3>Changed</h3>
+      <ul>
+        <li><strong>A ticket shows its header at once</strong> while the rest loads, and an opened ticket is refreshed in the background.</li>
+        <li><strong>Loading and pull to refresh</strong> use the Expressive indicator, below the status bar and clear of the text.</li>
+        <li><strong>Buttons, typography and motion</strong> follow Material 3 Expressive.</li>
+      </ul>
+
       <h2 id="v0-5-0">0.5.0 · 16 December 2026</h2>
       <p>Search now finds tickets as you type, and JQL has room to be read.</p>
 
