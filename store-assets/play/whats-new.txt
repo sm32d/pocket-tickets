@@ -1,0 +1,3 @@
+<en-GB>
+Tickets open and close faster. The card stays in place as the ticket opens, and My Tickets and Search wait until it closes before refreshing. Turn on Remove animations in Android to skip the effect.
+</en-GB>

@@ -54,14 +54,14 @@ Server, Data Center, SSO and OAuth are not supported.
 
 ## Install
 
-Download the signed APK from the
-[latest release](https://github.com/sm32d/pocket-tickets/releases/latest) and
+Download the [signed APK for 0.6.1](https://github.com/sm32d/pocket-tickets/releases/download/v0.6.1/pocket-tickets-0.6.1.apk) and
 open it on your phone. The [user guide](https://ptix.sume.uk/guide/) walks
 through connecting your Jira site.
 
 ## Build from source
 
 Requires Flutter 3.47 or newer.
+For distribution, follow the [signed Android build guide](docs/src/signed-builds.md).
 
 ```bash
 flutter pub get
