@@ -19,8 +19,9 @@ No Jira account is needed: tap **Try sample tickets**.
 
 ## Check your changes
 
-Every branch push runs these checks in GitHub Actions with read-only access.
-Only version tags can start the Android release job.
+Branch pushes and pull requests run these checks with read-only repository
+access. Fork runs from external contributors need maintainer approval.
+Only a version tag push can start the Android release job.
 
 ```
 flutter pub get --enforce-lockfile
@@ -30,6 +31,14 @@ flutter test --no-pub
 ```
 
 Lints come from `flutter_lints`, with `prefer_const_constructors` turned off.
+
+Direct pushes to `main` are allowed. GitHub blocks force pushes and deletion
+of `main`, and prevents moving or deleting existing `v*` tags. Check the
+version and commit before creating a tag.
+
+Dependabot checks Pub and GitHub Actions weekly and Gradle monthly. Review
+the proposed changes and CI results before merging. Pin actions to full
+commit SHAs when editing workflows.
 
 ## Tests
 

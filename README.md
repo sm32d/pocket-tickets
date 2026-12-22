@@ -61,7 +61,7 @@ through connecting your Jira site.
 ## Build from source
 
 Requires Flutter 3.47 or newer.
-Every branch push checks the dependency lockfile, formatting, analysis and tests.
+Branch pushes and pull requests check the dependency lockfile, formatting, analysis and tests.
 For distribution, follow the [signed Android build guide](docs/src/signed-builds.md).
 Pushing a [release tag](docs/src/signed-builds.md#release-from-a-git-tag)
 runs checks and requests approval before publishing the APK and saving the
@@ -85,6 +85,7 @@ Tap **Try sample tickets**, or connect your site with an
 | [Privacy policy](https://ptix.sume.uk/privacy/) | What the app and website collect (nothing) |
 | [Terms of use](https://ptix.sume.uk/terms/) | The terms for using the app |
 | [Data and security](docs/src/security.md) | What is stored and sent |
+| [Security policy](SECURITY.md) | How to report a security issue privately |
 | [Development](docs/src/development.md) | Running, testing, building |
 | [Architecture](docs/src/architecture.md) | How the code fits together |
 | [Jira API usage](docs/src/jira-api.md) | Endpoints and queries |

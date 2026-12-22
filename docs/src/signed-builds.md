@@ -37,9 +37,11 @@ git tag -a "v$version" -m "Pocket Tickets $version" &&
    For a private bundle, use the local build steps below and avoid pushing a
    release tag.
 
-Branch pushes run checks only. When pushing a branch and tag together,
-open the tag run for approval. A rerun cannot overwrite an existing
-release. If publication fails, check for a draft before retrying.
+Branch pushes and pull requests run checks only. When pushing a branch and
+tag together, open the tag run for approval. Existing `v*` tags cannot be
+moved or deleted. New releases are immutable once published. Use a new
+version and tag to correct a published APK. If publication fails, check
+for a draft before retrying.
 
 ### Signing environment
 
