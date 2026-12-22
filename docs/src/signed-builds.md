@@ -8,6 +8,23 @@ Run the commands below in PowerShell 7 from the repository root. Start with
 the [development requirements](development.md#requirements). You also need
 the JDK tools `jarsigner` and `keytool`, and Android SDK Build Tools.
 
+If you have multiple Android SDKs, select the one with Command-line Tools
+and Build Tools **before running Flutter**. On the Windows release machine
+these commands select the Scoop installation for this PowerShell session.
+On other machines, substitute your SDK directory.
+
+```powershell
+$env:ANDROID_HOME = "$HOME/scoop/apps/android-clt/current"
+$env:ANDROID_SDK_ROOT = $env:ANDROID_HOME
+flutter doctor -v
+Test-Path "$env:ANDROID_HOME/cmdline-tools/latest/bin/apkanalyzer.bat"
+```
+
+Check the SDK path in the doctor output and look for `True`. If Flutter
+reports that it failed to strip debug symbols, rerun the bundle build with
+`-v`. A missing `cmdline-tools` message means Flutter could not inspect
+the bundle. Correct the SDK selection and rebuild before distributing it.
+
 ## 1. Check signing before you build
 
 For an existing release, use the original keystore and alias. If this machine
@@ -79,7 +96,7 @@ Set `$tools` to the installed Build Tools directory. For a different SDK
 location, find the Android SDK path with `flutter doctor -v`.
 
 ```powershell
-$tools = "$HOME/scoop/apps/android-clt/current/build-tools/36.0.0"
+$tools = "$env:ANDROID_HOME/build-tools/36.0.0"
 & "$tools/apksigner.bat" verify --print-certs $apk
 if ($LASTEXITCODE -ne 0) { throw 'APK verification failed' }
 & "$tools/aapt.exe" dump badging $apk | Select-String '^package:'
