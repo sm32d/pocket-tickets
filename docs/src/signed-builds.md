@@ -20,7 +20,7 @@ git tag -a "v$version" -m "Pocket Tickets $version" &&
     git push --atomic origin main "refs/tags/v$version"
 ```
 
-3. Open [Android release](https://github.com/sm32d/pocket-tickets/actions/workflows/release.yml).
+3. Open [Flutter CI and Android release](https://github.com/sm32d/pocket-tickets/actions/workflows/release.yml).
    The workflow accepts tags such as `v0.6.2`. It checks that the commit is
    on `main`, the tag matches the app version, dependencies resolve from the
    lockfile, and formatting, analysis and tests pass.
@@ -37,7 +37,8 @@ git tag -a "v$version" -m "Pocket Tickets $version" &&
    For a private bundle, use the local build steps below and avoid pushing a
    release tag.
 
-Pushing `main` alone does nothing. A rerun cannot overwrite an existing
+Branch pushes run checks only. When pushing a branch and tag together,
+open the tag run for approval. A rerun cannot overwrite an existing
 release. If publication fails, check for a draft before retrying.
 
 ### Signing environment

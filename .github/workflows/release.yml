@@ -1,7 +1,9 @@
-name: Android release
+name: Flutter CI and Android release
 
 on:
   push:
+    branches:
+      - '**'
     tags:
       - 'v[0-9]+.[0-9]+.[0-9]+'
 
@@ -14,6 +16,7 @@ concurrency:
 
 jobs:
   check:
+    if: github.event.deleted == false
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -23,6 +26,7 @@ jobs:
           persist-credentials: false
 
       - name: Check release tag
+        if: github.ref_type == 'tag'
         run: |
           git merge-base --is-ancestor HEAD origin/main || {
             echo "::error::Tag a commit on main."
@@ -47,6 +51,7 @@ jobs:
           flutter test --no-pub
 
   release:
+    if: github.ref_type == 'tag'
     needs: check
     environment: android-release
     runs-on: ubuntu-24.04

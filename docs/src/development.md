@@ -19,9 +19,14 @@ No Jira account is needed: tap **Try sample tickets**.
 
 ## Check your changes
 
+Every branch push runs these checks in GitHub Actions with read-only access.
+Only version tags can start the Android release job.
+
 ```
-flutter analyze
-flutter test
+flutter pub get --enforce-lockfile
+dart format --output=none --set-exit-if-changed lib test
+flutter analyze --no-pub
+flutter test --no-pub
 ```
 
 Lints come from `flutter_lints`, with `prefer_const_constructors` turned off.
