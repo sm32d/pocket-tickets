@@ -47,3 +47,5 @@ File names come from Jira, so only the last path segment of `id` and `name` is
 used, and the final path must be inside `cache/attachments`. Other apps get
 read access to one file through a `FileProvider` with authority
 `<applicationId>.files`; its paths are in `res/xml/file_paths.xml`.
+
+MainActivity accepts HTTPS /browse/ links for Atlassian Cloud subdomains and plain text shares. The jira_mobile/links channel signals ready on new intents and holds the latest input until take. Flutter automatic deep linking is disabled. Domain verification requires site owner support.

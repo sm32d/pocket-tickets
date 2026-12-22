@@ -42,7 +42,7 @@ shows how many are open and overdue.
 
 ## A ticket
 
-Tap a ticket in My Tickets or Search to open it. The copy button in the top bar copies its key.
+Tap a ticket in My Tickets or Search to open it. The copy button in the top bar copies its key. On live tickets, open Ticket links (⋮) for Copy link, Share ticket or Open in Jira. Sharing sends the link to the app you choose. Tap a ticket link in a description or comment to open it here. From another app, share a ticket link to Pocket Tickets or paste it into Search. Use one HTTPS ticket link from your connected site. If Android offers Open supported links in the app settings, enable it for direct opening of Atlassian Cloud /browse/ links. Android may still open your browser.
 Press **Back** to fold the ticket back into its card before the list refreshes.
 Android's **Remove animations** setting skips this effect.
 

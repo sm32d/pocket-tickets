@@ -127,3 +127,5 @@ ones. The mention strip waits 250 ms after typing and drops stale results.
 RichBody recognises standalone search links outside code blocks. Each filter table keeps its own results and paging state.
 
 Ticket detail calls pickAttachment on the files channel and asks for confirmation before passing bytes to JiraApiService. Sample tickets retain only attachment metadata.
+
+HomeScreen consumes pending Android links after connection and when notified. Search and RichBody share the same ticket key parser.

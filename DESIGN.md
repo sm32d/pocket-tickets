@@ -259,3 +259,5 @@ Keep the tapped card still. Reveal the next screen from its rounded bounds over 
 Embedded Jira results use a horizontally scrolling Material table with five rows at first, a tappable key, summary and status.
 
 Attachments shows a leading paperclip action, an indeterminate progress bar while busy and a confirmation dialog naming the ticket, file and size.
+
+On live tickets the overflow menu groups link actions beside the copy-key and field controls.

@@ -132,3 +132,5 @@ will not work. See [Android integration](android.md).
 - Sample tickets must stay made up and labelled `SAMPLE`.
 
 Test Attach file with a screenshot, cancellation and a file over 10 MB on Android. Use sample tickets to avoid posting to Jira.
+
+Test both a cold start and an already running app with a shared Jira ticket URL. Check a different site is declined and Open in Jira does not loop back.

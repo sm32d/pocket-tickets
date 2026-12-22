@@ -700,6 +700,19 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     if (mounted) _composerFocus.requestFocus();
   }
 
+  Future<void> _ticketLink(String action) async {
+    final url =
+        '${widget.service.connection!.baseUrl}/browse/${widget.issueKey}';
+    if (action == 'copy') {
+      await Clipboard.setData(ClipboardData(text: url));
+      if (mounted) _say('Ticket link copied.');
+      return;
+    }
+    final ok =
+        action == 'share' ? await shareTicketLink(url) : await openWebPage(url);
+    if (!ok && mounted) _say('Could not open the ticket link.');
+  }
+
   Future<void> _copyKey() async {
     await Clipboard.setData(ClipboardData(text: widget.issueKey));
     if (mounted) _say('Copied ${widget.issueKey}');
@@ -1250,6 +1263,16 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               tooltip: 'Customise fields',
               onPressed: _loading ? null : _chooseFields,
             ),
+            if (!widget.service.isMock)
+              PopupMenuButton<String>(
+                tooltip: 'Ticket links',
+                onSelected: _ticketLink,
+                itemBuilder: (_) => const [
+                  PopupMenuItem(value: 'copy', child: Text('Copy link')),
+                  PopupMenuItem(value: 'share', child: Text('Share ticket')),
+                  PopupMenuItem(value: 'open', child: Text('Open in Jira')),
+                ],
+              ),
           ],
         ),
         floatingActionButton: !_loading &&

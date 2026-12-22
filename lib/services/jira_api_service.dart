@@ -398,6 +398,37 @@ class JiraApiService {
     );
   }
 
+  String? linkedKey(String text) {
+    final site = _connection;
+    if (site == null) return null;
+    final urls =
+        RegExp(r'https://[^\s<>]+', caseSensitive: false).allMatches(text);
+    if (urls.length != 1) return null;
+    final uri = Uri.tryParse(urls.single.group(0)!);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.origin != Uri.parse(site.baseUrl).origin) {
+      return null;
+    }
+    try {
+      final path = uri.pathSegments;
+      final key = path.length >= 2 && path.first == 'browse'
+          ? path[1]
+          : path.length >= 5 &&
+                  path[0] == 'jira' &&
+                  path[1] == 'software' &&
+                  path[path.length - 2] == 'issues'
+              ? path.last
+              : uri.queryParameters['selectedIssue'];
+      if (key != null && _issueKey.hasMatch(key)) return key.toUpperCase();
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
   static final _issueKey = RegExp(r'^[A-Za-z][A-Za-z0-9_]*-\d+$');
   static final _ticketNumber = RegExp(r'^\d{1,6}$');
 

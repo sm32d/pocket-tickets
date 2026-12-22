@@ -222,7 +222,17 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _search({bool submitted = true}) async {
     _typing?.cancel();
     _toTop();
-    final query = _controller.text.trim();
+    final typed = _controller.text.trim();
+    final query = _jql ? typed : widget.service.linkedKey(typed) ?? typed;
+    if (!_jql && query == typed && typed.startsWith('https://')) {
+      _reset();
+      if (submitted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content:
+                Text('Choose a ticket link from your connected Jira site.')));
+      }
+      return;
+    }
     // Only the newest search may change the screen.
     final search = ++_searches;
     setState(() {

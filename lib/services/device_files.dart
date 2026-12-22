@@ -62,6 +62,15 @@ Future<bool> shareFromDevice({
 const termsPage = 'https://ptix.sume.uk/terms/';
 const privacyPage = 'https://ptix.sume.uk/privacy/';
 
+Future<bool> shareTicketLink(String url) async {
+  try {
+    return await _channel.invokeMethod<bool>('shareLink', {'url': url}) ??
+        false;
+  } on PlatformException {
+    return false;
+  }
+}
+
 /// Opens a web page in the browser. False if that fails.
 Future<bool> openWebPage(String url) async {
   try {

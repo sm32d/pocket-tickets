@@ -63,7 +63,10 @@ class RichBody extends StatelessWidget {
       if (trimmed.isEmpty) return;
       var start = 0;
       void paragraph(String s) {
-        if (s.trim().isNotEmpty) parts.add(_Prose(s.trim(), height: height));
+        if (s.trim().isNotEmpty) {
+          parts.add(_Prose(s.trim(),
+              height: height, service: service, onIssue: onIssue));
+        }
       }
 
       for (final line in RegExp(r'^.+$', multiLine: true).allMatches(trimmed)) {
@@ -250,7 +253,10 @@ class _FilterTableState extends State<_FilterTable> {
 /// Running text, in which mentions stand out and links and bare web addresses
 /// can be tapped.
 class _Prose extends StatefulWidget {
-  const _Prose(this.text, {required this.height});
+  const _Prose(this.text,
+      {required this.height, required this.service, required this.onIssue});
+  final JiraApiService service;
+  final ValueChanged<String>? onIssue;
 
   final String text;
   final double height;
@@ -288,6 +294,11 @@ class _ProseState extends State<_Prose> {
   }
 
   Future<void> _open(String url) async {
+    final key = widget.service.linkedKey(url);
+    if (key != null && widget.onIssue != null) {
+      widget.onIssue!(key);
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     if (!await openWebPage(url)) {
       messenger.showSnackBar(

@@ -70,3 +70,5 @@ picture previews and the cached attachment copies. It does not revoke the
 token with Atlassian; do that on the API tokens page if you need to.
 
 Android grants access to the selected document via ACTION_OPEN_DOCUMENT. The app reads up to 10 MB in memory and sends the name and file to Jira only after confirmation. No broad storage permission is used.
+
+Incoming links must match the current HTTPS origin. Only a validated key is used for ticket lookup. Outgoing ticket shares contain the site and key.

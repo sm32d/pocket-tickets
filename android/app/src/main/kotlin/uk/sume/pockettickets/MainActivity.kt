@@ -17,6 +17,26 @@ import java.io.File
  * `jira_mobile/files` method channels. See docs/src/android.md.
  */
 class MainActivity : FlutterActivity() {
+    private lateinit var links: MethodChannel
+    private var pendingLink: String? = null
+
+    private fun acceptLink(source: Intent) {
+        val value = when (source.action) {
+            Intent.ACTION_VIEW -> source.dataString
+            Intent.ACTION_SEND -> source.getStringExtra(Intent.EXTRA_TEXT)
+            else -> null
+        }
+        if (value != null && value.length <= 8192) {
+            pendingLink = value
+            links.invokeMethod("ready", null)
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        acceptLink(intent)
+    }
+
     private var pendingPick: MethodChannel.Result? = null
 
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
@@ -61,6 +81,18 @@ class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
+        links = MethodChannel(messenger, "jira_mobile/links")
+        links.setMethodCallHandler { call, result ->
+            if (call.method == "take") {
+                result.success(pendingLink)
+                pendingLink = null
+            } else {
+                result.notImplemented()
+            }
+        }
+        if (intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) {
+            acceptLink(intent)
+        }
         // The system's Material You colours, or null before Android 12.
         MethodChannel(messenger, "jira_mobile/theme").setMethodCallHandler { call, result ->
             if (call.method != "systemColors") {
@@ -91,6 +123,12 @@ class MainActivity : FlutterActivity() {
                         share(call)
                         result.success(null)
                     }
+                    "shareLink" -> {
+                        val send = Intent(Intent.ACTION_SEND).setType("text/plain")
+                            .putExtra(Intent.EXTRA_TEXT, call.argument<String>("url"))
+                        startActivity(Intent.createChooser(send, null))
+                        result.success(true)
+                    }
                     "openUrl" -> result.success(openUrl(call.argument<String>("url")!!))
                     "clear" -> {
                         attachments().deleteRecursively()
@@ -109,10 +147,15 @@ class MainActivity : FlutterActivity() {
         // Links come from ticket text: web pages and email only.
         require(uri.scheme?.lowercase() in setOf("http", "https", "mailto"))
         return try {
-            startActivity(
-                Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
-                    .addCategory(Intent.CATEGORY_BROWSABLE),
-            )
+            val view = Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
+                .addCategory(Intent.CATEGORY_BROWSABLE)
+            if (uri.host?.endsWith(".atlassian.net") == true && uri.path?.startsWith("/browse/") == true) {
+                val chooser = Intent.createChooser(view, null)
+                chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))
+                startActivity(chooser)
+            } else {
+                startActivity(view)
+            }
             true
         } catch (e: ActivityNotFoundException) {
             false

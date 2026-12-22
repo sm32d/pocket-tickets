@@ -7,6 +7,7 @@ import '../widgets/open_from.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'tickets_screen.dart';
+import 'ticket_detail_screen.dart';
 
 /// Bottom navigation shell: My Tickets, Search, Settings.
 /// [onSignedOut] sends the user back to Connect; [onModeChanged]
@@ -36,6 +37,57 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen>
     with SingleTickerProviderStateMixin {
+  static const _links = MethodChannel('jira_mobile/links');
+  int _request = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    _links.setMethodCallHandler((call) async {
+      if (call.method == 'ready') await _takeLink();
+    });
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) _takeLink();
+    });
+  }
+
+  Future<void> _takeLink() async {
+    try {
+      final text = await _links.invokeMethod<String>('take');
+      if (!mounted || text == null) return;
+      final request = ++_request;
+      final service = widget.service;
+      final connection = service.connection;
+      final key = service.linkedKey(text);
+      if (key == null) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content:
+                Text('Choose a ticket link from your connected Jira site.')));
+        return;
+      }
+      final issue = await service.fetchIssue(key);
+      if (!mounted || request != _request || connection != service.connection) {
+        return;
+      }
+      if (service.isMock && issue.key != key) {
+        throw const JiraApiException('No matching sample ticket.');
+      }
+      Navigator.of(context).push(MaterialPageRoute<void>(
+          builder: (_) => TicketDetailScreen(
+              service: service,
+              issueKey: issue.key,
+              initialIssue: issue,
+              onSignIn: widget.onConnectJira)));
+    } on MissingPluginException {
+      // Widget tests have no Android activity.
+    } on JiraApiException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
+      }
+    }
+  }
+
   late int _index = widget.initialTab;
 
   /// Runs each time a tab is chosen: the new page settles in.
@@ -47,6 +99,7 @@ class _HomeScreenState extends State<HomeScreen>
 
   @override
   void dispose() {
+    _links.setMethodCallHandler(null);
     _settle.dispose();
     super.dispose();
   }
