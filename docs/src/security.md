@@ -29,7 +29,10 @@ from your phone.
 
 Saved with `flutter_secure_storage` using its default Android options: values
 are encrypted with AES, and that key is protected by an RSA key held in the
-Android Keystore.
+Android Keystore. The manifest disables Android cloud backup
+(`android:allowBackup="false"`) and the backup / data-extraction rules exclude
+the storage used by the app from Android cloud backup and device transfer.
+These exclusions were absent in 0.6.1.
 
 | Storage key | Content | Removed on sign out |
 | --- | --- | --- |

@@ -19,6 +19,8 @@ No Jira account is needed: tap **Try sample tickets**.
 
 ## Check your changes
 
+When changing Android storage, check both `backup_rules.xml` and `data_extraction_rules.xml`. Use test data to verify a restored installation starts signed out.
+
 Branch pushes and pull requests run these checks with read-only repository
 access. Fork runs from external contributors need maintainer approval.
 Only a version tag push can start the Android release job.
