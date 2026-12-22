@@ -139,7 +139,7 @@ it can be hidden or moved with **Customise fields**.
 
 ### Attachments
 
-Under Attachments, tap Attach file and choose a screenshot, photo or document up to 10 MB. Check the ticket key, filename and size, then tap Upload or Cancel. Anyone who can see the ticket may see the file. Jira may set a smaller limit or restrict uploads. If the picker cannot read a file, choose another. If the connection drops, check Attachments before trying again. In sample mode, Add to sample lists the name and size for this session without uploading.
+Files are attached to the ticket. The comment box supports text and mentions and cannot embed a file. Under Attachments, tap Attach file and choose a screenshot, photo or document up to 10 MB. Check the ticket key, filename and size, then tap Upload or Cancel. Anyone who can see the ticket may see the file. Jira may set a smaller limit or restrict uploads. If the picker cannot read a file, choose another. If the connection drops, check Attachments before trying again. In sample mode, Add to sample lists the name and size for this session without uploading.
 
 - Pictures open full screen with pinch to zoom, and can be shared or opened
   in another app.

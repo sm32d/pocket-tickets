@@ -1340,21 +1340,41 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               tooltip: 'Customise fields',
               onPressed: _loading ? null : _chooseFields,
             ),
-            PopupMenuButton<String>(
-              tooltip: 'Ticket menu',
-              onSelected: _ticketLink,
-              itemBuilder: (_) => [
-                PopupMenuItem(
-                    value: 'pin',
-                    child: Text(widget.service.pinned(widget.issueKey)
-                        ? 'Unpin from inbox'
-                        : 'Pin to inbox')),
-                if (!widget.service.isMock) ...const [
-                  PopupMenuItem(value: 'copy', child: Text('Copy link')),
-                  PopupMenuItem(value: 'share', child: Text('Share ticket')),
-                  PopupMenuItem(value: 'open', child: Text('Open in Jira')),
+            MenuAnchor(
+              alignmentOffset: const Offset(-12, 4),
+              menuChildren: [
+                MenuItemButton(
+                  leadingIcon: Icon(widget.service.pinned(widget.issueKey)
+                      ? Icons.push_pin
+                      : Icons.push_pin_outlined),
+                  onPressed: () => _ticketLink('pin'),
+                  child: Text(widget.service.pinned(widget.issueKey)
+                      ? 'Unpin from inbox'
+                      : 'Pin to inbox'),
+                ),
+                if (!widget.service.isMock) ...[
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.link),
+                    onPressed: () => _ticketLink('copy'),
+                    child: const Text('Copy link'),
+                  ),
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.share_outlined),
+                    onPressed: () => _ticketLink('share'),
+                    child: const Text('Share ticket'),
+                  ),
+                  MenuItemButton(
+                    leadingIcon: const Icon(Icons.open_in_new),
+                    onPressed: () => _ticketLink('open'),
+                    child: const Text('Open in Jira'),
+                  ),
                 ],
               ],
+              builder: (context, menu, _) => IconButton(
+                tooltip: 'Ticket menu',
+                icon: const Icon(Icons.more_vert),
+                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+              ),
             ),
           ],
         ),
