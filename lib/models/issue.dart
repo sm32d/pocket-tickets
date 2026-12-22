@@ -711,7 +711,12 @@ void _walkAdf(Map<String, dynamic> node, StringBuffer buffer) {
     case 'inlineCard':
     case 'blockCard':
     case 'embedCard':
-      if (attrs is Map) buffer.write(attrs['url'] ?? '');
+      if (attrs is Map) {
+        final block = node['type'] != 'inlineCard';
+        if (block) buffer.write('\n');
+        buffer.write(attrs['url'] ?? '');
+        if (block) buffer.write('\n');
+      }
     case 'media':
     case 'mediaInline':
       final name = attrs is Map ? attrs['alt'] : null;

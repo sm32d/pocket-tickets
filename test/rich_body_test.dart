@@ -12,6 +12,42 @@ Map<String, dynamic> _paragraph(String text) => {
     };
 
 void main() {
+  testWidgets('filter cards show matching rows and open the chosen ticket',
+      (tester) async {
+    final service = JiraApiService();
+    await service.connect(
+        siteUrl: '', email: '', apiToken: '', useSampleData: true);
+    final origin = service.connection!.baseUrl;
+    expect(service.embeddedQuery('$origin/issues/?jql=project%20%3D%20ABC'),
+        'project = ABC');
+    expect(service.embeddedQuery('$origin/issues?filter=42'), 'filter = 42');
+    expect(service.embeddedQuery('$origin.invalid/issues?filter=42'), isNull);
+    final text = extractText(<String, dynamic>{
+      'type': 'doc',
+      'content': [
+        _paragraph('Before'),
+        {
+          'type': 'blockCard',
+          'attrs': {'url': '/issues/?filter=f1'}
+        },
+        _paragraph('After')
+      ]
+    });
+    String? opened;
+    await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+            body: SingleChildScrollView(
+                child: RichBody(text,
+                    service: service,
+                    attachments: const [],
+                    onIssue: (key) => opened = key)))));
+    await tester.pumpAndSettle();
+    expect(find.text('Before'), findsOneWidget);
+    expect(find.text('After'), findsOneWidget);
+    final first = (await service.fetchMyIssues()).first.key;
+    await tester.tap(find.text(first));
+    expect(opened, first);
+  });
   testWidgets('code blocks are set apart from the text around them',
       (tester) async {
     const code = 'module "x" {\n  delay = 15\n}';

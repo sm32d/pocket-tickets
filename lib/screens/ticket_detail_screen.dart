@@ -601,17 +601,17 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   /// Reads the linked ticket first, so it opens with its own details.
-  Future<void> _openLink(IssueLink link) async {
+  Future<void> _openLink(String key) async {
     setState(() => _openingLink = true);
     try {
-      final issue = await widget.service.fetchIssue(link.key);
+      final issue = await widget.service.fetchIssue(key);
       if (!mounted) return;
       await Navigator.of(context).push(
         OpenFromRoute<void>(
           origin: OpenOrigin.takeRectOrTouch(),
           builder: (_) => TicketDetailScreen(
             service: widget.service,
-            issueKey: link.key,
+            issueKey: key,
             initialIssue: issue,
             onSignIn: widget.onSignIn,
           ),
@@ -626,6 +626,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 
   RichBody _body(String text, {double height = 1.5}) => RichBody(
         text,
+        onIssue: _openLink,
         service: widget.service,
         attachments: _issue.attachments,
         height: height,
@@ -848,7 +849,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         ),
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: _openingLink ? null : () => _openLink(link),
+                      onTap: _openingLink ? null : () => _openLink(link.key),
                     ),
                 ],
               ),

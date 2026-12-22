@@ -221,7 +221,7 @@ List<Issue> sampleIssues() {
           'spam for Gmail users. Likely SPF/DKIM or the "noreply" sender '
           'name.\n\n'
           'Check the mail headers from a real enrolment email and compare '
-          'against the mail provider checklist.',
+          'against the mail provider checklist.\n\n/issues/?filter=f1',
       status: 'Blocked',
       statusCategory: 'indeterminate',
       priority: 'Medium',

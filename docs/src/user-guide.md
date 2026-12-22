@@ -203,6 +203,8 @@ close the app.
 
 ## What text formatting shows
 
+In descriptions and comments, a Jira search link on its own line shows matching tickets from your connected site. Swipe sideways to see Key, Summary and Status. Tap a row to open the ticket, Show more tickets for the next rows or Refresh results to run the search again. Open in Jira opens the original search in your browser. An empty table means no tickets matched. If loading fails, try refreshing.
+
 Links, mentions, lists, tables, code blocks, pictures and files appear in
 place. So do bold, italic, underlined and struck-through words, inline code,
 headings, quotes, rules, dates and info, note, success, warning and error

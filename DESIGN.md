@@ -255,3 +255,5 @@ The footer's brand column ends, on every page, with "Made with [heart] in Singap
 ## Android app motion
 
 Keep the tapped card still. Reveal the next screen from its rounded bounds over 320 ms and fold it back over 240 ms. Use the same ease-in-out curve in both directions so a quick reversal follows the same path. Keep text stationary and fade the cover as the screen expands. Skip the reveal when Android's Remove animations setting is on.
+
+Embedded Jira results use a horizontally scrolling Material table with five rows at first, a tappable key, summary and status.

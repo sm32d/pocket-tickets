@@ -123,3 +123,5 @@ their default neighbours.
 
 The list screens number each load or search and ignore answers from older
 ones. The mention strip waits 250 ms after typing and drops stale results.
+
+RichBody recognises standalone search links outside code blocks. Each filter table keeps its own results and paging state.

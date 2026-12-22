@@ -476,6 +476,39 @@ class JiraApiService {
   List<({SavedFilter filter, bool Function(Issue)? matches})> get _samples =>
       _mockFilters ??= [...sampleFilters()];
 
+  String? embeddedQuery(String value) {
+    if (_connection == null) return null;
+    if (isMock && value == '/issues/?filter=f1') return 'filter = f1';
+    final uri = Uri.tryParse(value);
+    if (uri == null ||
+        uri.scheme != 'https' ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        uri.origin != Uri.parse(_connection!.baseUrl).origin ||
+        !RegExp(r'^/issues/?$').hasMatch(uri.path)) {
+      return null;
+    }
+    try {
+      final query = uri.queryParameters['jql']?.trim();
+      if (query != null && query.isNotEmpty) return query;
+      final id = uri.queryParameters['filter'] ?? '';
+      if (RegExp(r'^[0-9]+$').hasMatch(id)) return 'filter = $id';
+    } on FormatException {
+      return null;
+    }
+    return null;
+  }
+
+  Future<IssuePage> embeddedResults(String query) async {
+    if (!isMock) return searchIssuesByJql(query);
+    for (final entry in _samples) {
+      if (query == 'filter = ${entry.filter.id}' || query == entry.filter.jql) {
+        return runFilter(entry.filter);
+      }
+    }
+    throw JiraApiException('Unknown sample filter.');
+  }
+
   /// The filters you have starred, by name.
   Future<List<SavedFilter>> fetchStarredFilters() async {
     if (_connection == null) return const [];

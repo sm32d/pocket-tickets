@@ -59,3 +59,5 @@ separately with `key = "..."`.
 
 20 seconds for ordinary requests and 90 for attachments. A timed-out `POST`
 may have succeeded, and the message says so.
+
+Opening a description or comment with a standalone HTTPS search link on the connected Jira origin runs its JQL through the existing paged search. Numeric saved filter IDs become `filter = ID`. Other origins remain ordinary links.
