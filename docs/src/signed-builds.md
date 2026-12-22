@@ -1,8 +1,65 @@
 # Signed Android builds
 
-Build both files from the same commit. Use the **AAB** for Google Play and
-the **APK** for GitHub downloads or a direct install. The bundle stays local
-until you upload it to Play Console.
+Use the **AAB** for Google Play and the **APK** for GitHub downloads or a
+direct install. Build both from one commit, either on GitHub or locally.
+
+## Release from a Git tag
+
+1. Update the version and release notes, including the download links, Settings
+   version, changelog and Play notes. Commit the changes on `main`. Check that
+   the commit includes `.github/workflows/release.yml`.
+2. After approval to publish, push the commit and a new annotated version tag.
+   The example reads the version from `pubspec.yaml`. Run it once per release.
+
+```powershell
+if ((git branch --show-current) -ne 'main' -or (git status --porcelain)) {
+    throw 'Start on main with a clean working tree.'
+}
+$version = (Select-String '^version: (\d+\.\d+\.\d+)\+\d+$' pubspec.yaml).Matches[0].Groups[1].Value
+git tag -a "v$version" -m "Pocket Tickets $version" &&
+    git push --atomic origin main "refs/tags/v$version"
+```
+
+3. Open [Android release](https://github.com/sm32d/pocket-tickets/actions/workflows/release.yml).
+   The workflow accepts tags such as `v0.6.2`. It checks that the commit is
+   on `main`, the tag matches the app version, dependencies resolve from the
+   lockfile, and formatting, analysis and tests pass.
+4. Review the tagged code, including the workflow and build scripts, before
+   approving **android-release** under **Review deployments**. Approved code
+   has access to the signing files. Reject an unexpected tag or commit.
+5. The approved job signs both builds and verifies their certificates. It
+   publishes the APK with generated notes on the [Releases page](https://github.com/sm32d/pocket-tickets/releases).
+   Compare the downloaded files with the SHA-256 hashes in the run summary.
+6. Under **Artifacts** on the run summary, download the bundle ZIP within
+   **seven days**. Extract the AAB and upload it to the intended Play Console
+   track yourself. Anyone signed in with read access to this public repository
+   can [download the artifact](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/download-workflow-artifacts).
+   For a private bundle, use the local build steps below and avoid pushing a
+   release tag.
+
+Pushing `main` alone does nothing. A rerun cannot overwrite an existing
+release. If publication fails, check for a draft before retrying.
+
+### Signing environment
+
+In **Settings → Environments → android-release**, allow only tags matching
+`v*.*.*`, require review by `sm32d` and disable administrator bypass. Allow
+self-review so the maintainer can approve their own tag. Maintain these
+[environment secrets](https://docs.github.com/en/actions/concepts/security/secrets)
+from the existing release credentials.
+
+| Secret | Value |
+| --- | --- |
+| `ANDROID_KEYSTORE_BASE64` | Original keystore bytes encoded as a single Base64 line |
+| `ANDROID_STORE_PASSWORD` | Keystore password |
+| `ANDROID_KEY_ALIAS` | Existing signing alias |
+| `ANDROID_KEY_PASSWORD` | Password for that key |
+
+The workflow checks the public certificate fingerprint against the previous
+GitHub APK. Investigate any mismatch before changing the expected value.
+Do not upload signing files as artifacts or include credentials in logs.
+
+## Build locally
 
 Run the commands below in PowerShell 7 from the repository root. Start with
 the [development requirements](development.md#requirements). You also need
@@ -133,9 +190,7 @@ adb install -r $apk
 If Android reports a signature mismatch, check the installation source and
 certificate before proceeding. Uninstalling can erase local data.
 
-For an approved GitHub release, tag the checked commit as `v0.6.1` and attach
-the APK as `pocket-tickets-0.6.1.apk`, substituting the new version in both
-names. Check the README and website download links. For Play, select the
+For an automated GitHub release, follow the tag steps above. For Play, select the
 intended track and upload the verified AAB with the notes in
 `store-assets/play/whats-new.txt`. Keep copies of the outputs and checksums
 in a safe location before running `flutter clean`, which removes `build/`.

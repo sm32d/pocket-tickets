@@ -62,6 +62,9 @@ through connecting your Jira site.
 
 Requires Flutter 3.47 or newer.
 For distribution, follow the [signed Android build guide](docs/src/signed-builds.md).
+Pushing a [release tag](docs/src/signed-builds.md#release-from-a-git-tag)
+runs checks and requests approval before publishing the APK and saving the
+Play bundle as a GitHub Actions artifact for seven days.
 
 ```bash
 flutter pub get

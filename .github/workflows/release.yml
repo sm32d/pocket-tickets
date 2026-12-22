@@ -1,0 +1,138 @@
+name: Android release
+
+on:
+  push:
+    tags:
+      - 'v[0-9]+.[0-9]+.[0-9]+'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check release tag
+        run: |
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::Tag a commit on main."
+            exit 1
+          }
+          version=$(sed -nE 's/^version: ([0-9]+\.[0-9]+\.[0-9]+)\+[0-9]+$/\1/p' pubspec.yaml)
+          if [[ -z "$version" || "$GITHUB_REF_NAME" != "v$version" ]]; then
+            echo "::error::Tag must match the version in pubspec.yaml."
+            exit 1
+          fi
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+
+      - name: Check Flutter project
+        run: |
+          flutter pub get --enforce-lockfile
+          dart format --output=none --set-exit-if-changed lib test
+          flutter analyze --no-pub
+          flutter test --no-pub
+
+  release:
+    needs: check
+    environment: android-release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc # v2.24.0
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+
+      - name: Prepare Android build
+        run: |
+          sdkmanager "build-tools;36.0.0"
+          flutter pub get --enforce-lockfile
+          echo "NAME=pocket-tickets-${GITHUB_REF_NAME#v}" >> "$GITHUB_ENV"
+
+      - name: Restore signing files on the runner
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.ANDROID_STORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        shell: python
+        run: |
+          import base64, os, pathlib
+          os.umask(0o077)
+          key = pathlib.Path(os.environ["RUNNER_TEMP"]) / "upload.jks"
+          key.write_bytes(base64.b64decode(os.environ["KEYSTORE"], validate=True))
+          props = {"storeFile": str(key), "storePassword": os.environ["STORE_PASSWORD"],
+                   "keyAlias": os.environ["KEY_ALIAS"], "keyPassword": os.environ["KEY_PASSWORD"]}
+          if not key.stat().st_size or not all(props.values()):
+              raise SystemExit("Missing Android signing secrets")
+          # Java Properties.load reads Latin-1, with backslashes and leading spaces escaped.
+          with open("android/key.properties", "x", encoding="latin-1") as out:
+              for name, value in props.items():
+                  escaped = value.replace("\\", "\\\\").replace(" ", "\\ ")
+                  print(name + "=" + escaped, file=out)
+
+      - name: Build signed bundle and APK
+        run: |
+          flutter build appbundle --release --no-pub
+          flutter build apk --release --no-pub
+          cp build/app/outputs/bundle/release/app-release.aab "$NAME.aab"
+          cp build/app/outputs/flutter-apk/app-release.apk "$NAME.apk"
+
+      - name: Remove signing files
+        if: always()
+        run: rm -f android/key.properties "$RUNNER_TEMP/upload.jks"
+
+      - name: Verify both signatures against the published certificate
+        shell: bash
+        run: |
+          expected=fe05b778b35079b89afd294c384cd090ac0cf61370a378aff7511008b77c53de
+          tools="$ANDROID_HOME/build-tools/36.0.0"
+          apk_cert=$("$tools/apksigner" verify --print-certs "$NAME.apk")
+          grep -Fxq "Signer #1 certificate SHA-256 digest: $expected" <<< "$apk_cert"
+          result=$(jarsigner -verify "$NAME.aab")
+          grep -Fq 'jar verified.' <<< "$result"
+          if grep -Fq 'unsigned entries' <<< "$result"; then exit 1; fi
+          bundle_cert=$(keytool -printcert -jarfile "$NAME.aab" | sed -n 's/.*SHA256: //p' | tr -d ':' | tr 'A-F' 'a-f')
+          test "$bundle_cert" = "$expected"
+          sha256sum "$NAME.apk" "$NAME.aab" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: ${{ env.NAME }}-bundle
+          path: ${{ env.NAME }}.aab
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+
+      - name: Publish the APK on GitHub
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" "$NAME.apk" --verify-tag \
+            --title "Pocket Tickets ${GITHUB_REF_NAME#v}" --generate-notes \
+            --notes "APK SHA-256: $(sha256sum "$NAME.apk" | cut -d' ' -f1)"
