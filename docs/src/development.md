@@ -130,3 +130,5 @@ will not work. See [Android integration](android.md).
 - Support sample mode in every new service method.
 - Never log or print the API token.
 - Sample tickets must stay made up and labelled `SAMPLE`.
+
+Test Attach file with a screenshot, cancellation and a file over 10 MB on Android. Use sample tickets to avoid posting to Jira.

@@ -57,6 +57,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   final _composerFocus = FocusNode();
   bool _loading = true;
   bool _busy = false;
+  bool _uploading = false;
   bool _moving = false;
   final _togglingSubtasks = <String>{};
   bool _openingLink = false;
@@ -564,6 +565,54 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  Future<void> _attach() async {
+    setState(() => _uploading = true);
+    final connection = widget.service.connection;
+    try {
+      final file = await pickAttachment();
+      if (!mounted || file == null) return;
+      final sample = widget.service.isMock;
+      final size =
+          Attachment(id: '', filename: file.name, sizeBytes: file.bytes.length)
+              .sizeLabel;
+      final ok = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: Text('Attach to ${_issue.key}?'),
+                content: SingleChildScrollView(
+                    child: Text(
+                        '${file.name} ($size)\n\n${sample ? "Sample only. Nothing will be uploaded." : "People who can see this ticket may see the file."}')),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: Text(sample ? 'Add to sample' : 'Upload')),
+                ],
+              ));
+      if (!mounted || ok != true || connection != widget.service.connection) {
+        return;
+      }
+      final added =
+          await widget.service.uploadAttachment(_issue, file.name, file.bytes);
+      if (!mounted) return;
+      setState(() => _issue =
+          _issue.copyWith(attachments: [..._issue.attachments, added]));
+      _say('File attached.');
+    } on PlatformException catch (e) {
+      if (mounted) {
+        _say(e.code == 'large'
+            ? 'Choose a file up to 10 MB.'
+            : 'Could not read this file.');
+      }
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _uploading = false);
+    }
+  }
+
   Future<void> _addComment() async {
     final text = _commentController.text;
     if (text.trim().isEmpty) return;
@@ -857,16 +906,23 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         ];
       case 'Attachments':
         return [
-          if (_issue.attachments.isNotEmpty)
-            _Section(
-              title: 'Attachments',
-              child: Column(
-                children: [
-                  for (final a in _issue.attachments)
-                    AttachmentTile(service: widget.service, attachment: a),
-                ],
-              ),
+          _Section(
+            title: 'Attachments',
+            child: Column(
+              children: [
+                Align(
+                    alignment: AlignmentDirectional.centerStart,
+                    child: TextButton.icon(
+                      onPressed: _uploading ? null : _attach,
+                      icon: const Icon(Icons.attach_file),
+                      label: const Text('Attach file'),
+                    )),
+                if (_uploading) const LinearProgressIndicator(),
+                for (final a in _issue.attachments)
+                  AttachmentTile(service: widget.service, attachment: a),
+              ],
             ),
+          ),
         ];
       case 'Comments':
         // One grouped list: the composer, then a block per comment. Where a

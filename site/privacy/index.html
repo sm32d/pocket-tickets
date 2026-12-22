@@ -109,11 +109,12 @@
         <li>No analytics, usage statistics or telemetry.</li>
         <li>No advertising identifiers and no ads.</li>
         <li>No crash reports are sent by the app. If something goes wrong, the app sends nothing automatically. An app store may still provide the developer with aggregated store or diagnostic information, as explained under Other services.</li>
-        <li>The app does not request access to your location, contacts, camera or microphone, or to files on your phone. Tickets you view may themselves contain names, locations and files from your Jira site.</li>
+        <li>The app does not request access to your location, contacts, camera or microphone. Android gives the app access to the file you choose in the system picker. Tickets you view may themselves contain names, locations and files from your Jira site.</li>
         <li>No accounts with us. There is nothing to register for.</li>
       </ul>
 
       <h2 id="files">Opened and shared files</h2>
+      <p>The app reads your selected file into memory. When you confirm Upload, it sends the file and filename directly to your Jira site, where ticket permissions and retention rules apply. Cancelling or adding to a sample sends nothing to Jira.</p>
       <p>To open or share an attachment, the app writes a copy to its own cache folder and gives the receiving app permission to read that one file. Copies stay until you sign out or Android clears the cache. An app you shared a file with may keep its own copy, and its handling is covered by its own policy.</p>
       <p>If you tap the copy button on a ticket, its key is copied to your phone's clipboard. Other apps or clipboard-sync services on your phone may be able to read it, under their own policies.</p>
 

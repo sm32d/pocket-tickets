@@ -17,6 +17,47 @@ import java.io.File
  * `jira_mobile/files` method channels. See docs/src/android.md.
  */
 class MainActivity : FlutterActivity() {
+    private var pendingPick: MethodChannel.Result? = null
+
+    override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
+        if (requestCode != 501) {
+            super.onActivityResult(requestCode, resultCode, data)
+            return
+        }
+        val result = pendingPick ?: return
+        pendingPick = null
+        val uri = data?.data
+        if (resultCode != RESULT_OK || uri == null || uri.scheme != "content") {
+            result.success(null)
+            return
+        }
+        Thread {
+            try {
+                val column = android.provider.OpenableColumns.DISPLAY_NAME
+                val name = contentResolver.query(uri, arrayOf(column), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                } ?: "attachment"
+                val bytes = contentResolver.openInputStream(uri)!!.use { input ->
+                    val output = java.io.ByteArrayOutputStream()
+                    val chunk = ByteArray(65536)
+                    while (true) {
+                        val count = input.read(chunk)
+                        if (count < 0) break
+                        if (output.size() + count > 10 * 1024 * 1024) {
+                            result.error("large", null, null)
+                            return@Thread
+                        }
+                        output.write(chunk, 0, count)
+                    }
+                    output.toByteArray()
+                }
+                result.success(mapOf("name" to File(name).name, "bytes" to bytes))
+            } catch (_: Exception) {
+                result.error("read", null, null)
+            }
+        }.start()
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
         val messenger = flutterEngine.dartExecutor.binaryMessenger
@@ -33,6 +74,18 @@ class MainActivity : FlutterActivity() {
         MethodChannel(messenger, "jira_mobile/files").setMethodCallHandler { call, result ->
             try {
                 when (call.method) {
+                    "pick" -> {
+                        if (pendingPick != null) {
+                            result.error("busy", null, null)
+                        } else {
+                            val intent = Intent(Intent.ACTION_OPEN_DOCUMENT).apply {
+                                addCategory(Intent.CATEGORY_OPENABLE)
+                                type = "*/*"
+                            }
+                            startActivityForResult(intent, 501)
+                            pendingPick = result
+                        }
+                    }
                     "open" -> result.success(open(call))
                     "share" -> {
                         share(call)

@@ -3,6 +3,17 @@ import 'package:flutter/services.dart';
 /// Hands downloaded attachments to other apps. See MainActivity.kt.
 const _channel = MethodChannel('jira_mobile/files');
 
+Future<({String name, Uint8List bytes})?> pickAttachment() async {
+  final file = await _channel.invokeMapMethod<String, dynamic>('pick');
+  if (file == null) return null;
+  final name =
+      (file['name'] as String).replaceAll(RegExp(r'[\x00-\x1f"\\/]'), '_');
+  return (
+    name: name.isEmpty ? 'attachment' : name,
+    bytes: file['bytes'] as Uint8List
+  );
+}
+
 /// Opens a file in whichever app handles its type. False if none does.
 Future<bool> openOnDevice({
   required String id,

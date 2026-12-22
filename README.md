@@ -35,7 +35,7 @@ A free, open source, third-party Android app for Jira Cloud.
 | --- | --- |
 | **Check** | Everything assigned to you, ordered by due date, with an overdue count. Filter by project, status or priority. |
 | **Act** | Change a ticket's status, assignee, priority, due date or labels. Comment, and type `@` to mention someone. |
-| **Read** | Tap a card to open the full ticket. Browse embedded Jira filter results, show and reorder custom fields, read comments and browse subtasks, linked issues and attachments. Back returns you to the card before the list refreshes. |
+| **Read** | Tap a card to open the full ticket. Browse embedded Jira filter results, show and reorder custom fields, read comments and browse subtasks, linked issues and attachments. Upload screenshots and files up to 10 MB. Back returns you to the card before the list refreshes. |
 | **Find** | Search by key, words or label, with results as you type, or choose JQL for your own queries. Run, star and save your Jira filters. |
 | **Connect** | Check the site address and your organisation’s rules. Review the Terms of use and Privacy policy above Connect. |
 | **Try first** | Tap **Try sample tickets** to look around with no account. |

@@ -452,6 +452,7 @@ class Issue {
     DateTime? dueDate,
     bool clearDueDate = false,
     List<IssueComment>? comments,
+    List<Attachment>? attachments,
     List<Subtask>? subtasks,
   }) {
     return Issue(
@@ -472,7 +473,7 @@ class Issue {
       labels: labels ?? this.labels,
       comments: comments ?? this.comments,
       subtasks: subtasks ?? this.subtasks,
-      attachments: attachments,
+      attachments: attachments ?? this.attachments,
       links: links,
       customFields: customFields,
       isSample: isSample,

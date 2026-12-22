@@ -1174,8 +1174,44 @@ class JiraApiService {
     }
   }
 
-  /// The bytes of an attachment. `redirect=false` has the site send them
-  /// itself, so the token goes nowhere else.
+  /// Send only the file confirmed by the user, without following redirects.
+  Future<Attachment> uploadAttachment(
+      Issue issue, String name, Uint8List bytes) async {
+    final connection = _connection;
+    if (connection == null) throw const JiraApiException('Not connected.');
+    if (isMock) {
+      final ticket = await fetchIssue(issue.key);
+      final file = Attachment(
+          id: 'mock-${ticket.attachments.length}',
+          filename: name,
+          sizeBytes: bytes.length);
+      _replaceMockIssue(
+          ticket.copyWith(attachments: [...ticket.attachments, file]));
+      return file;
+    }
+    final request = http.MultipartRequest(
+        'POST',
+        Uri.parse(
+            '${connection.baseUrl}/rest/api/3/issue/${Uri.encodeComponent(issue.key)}/attachments'))
+      ..followRedirects = false
+      ..headers.addAll(
+          _headers(connection.email, _apiToken!)..remove('Content-Type'))
+      ..headers['X-Atlassian-Token'] = 'no-check'
+      ..files.add(http.MultipartFile.fromBytes('file', bytes, filename: name));
+    const uncertain =
+        'Check Attachments before trying again. Jira may have received the file.';
+    final response = await _send(
+        () async => http.Response.fromStream(await _client.send(request)),
+        onTimeout: uncertain,
+        timeout: const Duration(seconds: 90));
+    _check(response);
+    final files = _decodeList(response);
+    if (files.isEmpty || files.first is! Map<String, dynamic>) {
+      throw const JiraApiException(uncertain);
+    }
+    return Attachment.fromJson(files.first as Map<String, dynamic>);
+  }
+
   Future<Uint8List> fetchAttachment(String id, {bool thumbnail = false}) async {
     if (_connection == null || isMock) {
       throw const JiraApiException('Sample files have nothing to open.');
