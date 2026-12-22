@@ -36,6 +36,54 @@ String _jql(http.Request request) => request.url.queryParameters['jql'] ?? '';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('inbox pins survive restore and mentions use account IDs across pages',
+      () async {
+    final service = await _live((request) async {
+      if (request.url.path.endsWith('/myself')) {
+        return http.Response('{"accountId":"me"}', 200);
+      }
+      final later = request.url.queryParameters.containsKey('nextPageToken');
+      final doc = {
+        'type': 'doc',
+        'content': [
+          {
+            'type': 'mention',
+            'attrs': {'id': later ? 'me' : 'other', 'text': '@Alex'}
+          }
+        ]
+      };
+      return http.Response(
+          jsonEncode({
+            if (!later) 'nextPageToken': 'more',
+            'issues': [
+              {
+                'key': 'WEB-123',
+                'fields': {
+                  'comment': {
+                    'comments': [
+                      {'body': doc}
+                    ]
+                  }
+                }
+              }
+            ]
+          }),
+          200);
+    });
+    final page = await service.inbox('Mentions');
+    expect(page, isEmpty);
+    expect((await page.more!()).single.key, 'WEB-123');
+    await service.togglePin('WEB-123');
+    final restored = JiraApiService();
+    await restored.restoreSavedSession();
+    expect(restored.pinned('WEB-123'), isTrue);
+    await restored.setMockMode(true);
+    expect(restored.pinned('WEB-123'), isFalse);
+    await restored.setMockMode(false);
+    await restored.signOut();
+    expect(restored.pinned('WEB-123'), isFalse);
+  });
+
   test('finds a ticket by its key, ahead of tickets that mention it', () async {
     final service = await _live((request) async {
       return _jql(request) == 'key = "WEB-7"'

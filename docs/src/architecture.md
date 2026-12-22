@@ -41,7 +41,7 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 Every open and close grows out of what was touched and folds back into it, as the onboarding does.
 
 - `OpenFromRoute` keeps the source still and reveals the destination with a rounded rectangle and a fading cover. With no origin it uses the platform transition. With system animations off it shows the page directly.
-- My Tickets and Search wait for `route.completed` before refreshing so the source card stays in place throughout the return.
+- My Tickets, Inbox and Search wait for `route.completed` before refreshing so the source card stays in place throughout the return.
 - `OpenOrigin` remembers what was last touched. A tapped card marks its own rectangle (`mark`); anything else falls back to a pill round the last touch (`takeRectOrTouch`). The next route takes it once, so callers pass no rectangles. `main.dart` starts it listening.
 - `showOpenFromDialog` replaces `showDialog`: the dialog scales out of the touch point and back.
 - Bottom sheets use `sheetMotion`, one shared curve and duration.
@@ -129,3 +129,5 @@ RichBody recognises standalone search links outside code blocks. Each filter tab
 Ticket detail calls pickAttachment on the files channel and asks for confirmation before passing bytes to JiraApiService. Sample tickets retain only attachment metadata.
 
 HomeScreen consumes pending Android links after connection and when notified. Search and RichBody share the same ticket key parser.
+
+InboxScreen loads the selected view when visible. JiraApiService keeps pin keys in secure storage and uses the in-memory ticket cache for Recent. Sample pins stay separate.

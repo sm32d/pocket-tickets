@@ -701,6 +701,17 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   }
 
   Future<void> _ticketLink(String action) async {
+    if (action == 'pin') {
+      try {
+        await widget.service.togglePin(widget.issueKey);
+        if (mounted) setState(() {});
+      } on JiraApiException catch (e) {
+        if (mounted) _say(e.message);
+      } on PlatformException {
+        if (mounted) _say('Could not save pinned tickets.');
+      }
+      return;
+    }
     final url =
         '${widget.service.connection!.baseUrl}/browse/${widget.issueKey}';
     if (action == 'copy') {
@@ -1263,16 +1274,22 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
               tooltip: 'Customise fields',
               onPressed: _loading ? null : _chooseFields,
             ),
-            if (!widget.service.isMock)
-              PopupMenuButton<String>(
-                tooltip: 'Ticket links',
-                onSelected: _ticketLink,
-                itemBuilder: (_) => const [
+            PopupMenuButton<String>(
+              tooltip: 'Ticket menu',
+              onSelected: _ticketLink,
+              itemBuilder: (_) => [
+                PopupMenuItem(
+                    value: 'pin',
+                    child: Text(widget.service.pinned(widget.issueKey)
+                        ? 'Unpin from inbox'
+                        : 'Pin to inbox')),
+                if (!widget.service.isMock) ...const [
                   PopupMenuItem(value: 'copy', child: Text('Copy link')),
                   PopupMenuItem(value: 'share', child: Text('Share ticket')),
                   PopupMenuItem(value: 'open', child: Text('Open in Jira')),
                 ],
-              ),
+              ],
+            ),
           ],
         ),
         floatingActionButton: !_loading &&

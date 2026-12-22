@@ -261,3 +261,5 @@ Embedded Jira results use a horizontally scrolling Material table with five rows
 Attachments shows a leading paperclip action, an indeterminate progress bar while busy and a confirmation dialog naming the ticket, file and size.
 
 On live tickets the overflow menu groups link actions beside the copy-key and field controls.
+
+Inbox uses one tonal view selector and a bottom sheet with a check beside the active view. A short line explains the scope above the existing grouped ticket rows.

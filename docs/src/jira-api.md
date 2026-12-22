@@ -63,3 +63,5 @@ may have succeeded, and the message says so.
 Opening a description or comment with a standalone HTTPS search link on the connected Jira origin runs its JQL through the existing paged search. Numeric saved filter IDs become `filter = ID`. Other origins remain ordinary links.
 
 Upload one attachment via POST /rest/api/3/issue/{key}/attachments with multipart field file and X-Atlassian-Token set to no-check. Redirects and automatic retries are disabled.
+
+Inbox uses paged JQL for assignee, due date, reporter and pinned keys. Mentions gets the account ID from /myself and matches ADF mention nodes in descriptions and returned comments for updated >= -7d, 50 tickets per request.

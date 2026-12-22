@@ -173,6 +173,31 @@ class JiraApiService {
   /// Sample mode's saved filters, including any made while it runs.
   List<({SavedFilter filter, bool Function(Issue)? matches})>? _mockFilters;
 
+  static const _pinsKey = 'inbox_pins';
+  final _livePins = <String>{};
+  final _samplePins = <String>{};
+  Set<String> get _pins => isMock ? _samplePins : _livePins;
+  bool pinned(String key) => _pins.contains(key);
+
+  Future<void> togglePin(String key) async {
+    if (!_issueKey.hasMatch(key)) return;
+    final next = {..._pins};
+    if (!next.remove(key)) {
+      if (next.length >= 50) {
+        throw const JiraApiException(
+            'Unpin a ticket first. You can pin up to 50.');
+      }
+      next.add(key);
+    }
+    final target = _pins;
+    if (!isMock) {
+      await _storage.write(key: _pinsKey, value: next.join(','));
+    }
+    target
+      ..clear()
+      ..addAll(next);
+  }
+
   /// Unsent comments by ticket key, so leaving a ticket does not lose one.
   final Map<String, String> drafts = {};
 
@@ -240,6 +265,11 @@ class JiraApiService {
       );
     }
 
+    if (await _storage.read(key: _siteUrlKey) != connection.siteUrl ||
+        await _storage.read(key: _emailKey) != trimmedEmail) {
+      await _storage.delete(key: _pinsKey);
+      _livePins.clear();
+    }
     _connection = connection;
     _apiToken = apiToken;
     _mockIssues = null;
@@ -265,6 +295,11 @@ class JiraApiService {
       isMock: false,
     );
     _apiToken = savedToken;
+    _livePins
+      ..clear()
+      ..addAll((await _storage.read(key: _pinsKey) ?? '')
+          .split(',')
+          .where(_issueKey.hasMatch));
     return true;
   }
 
@@ -276,6 +311,9 @@ class JiraApiService {
     _mockFilters = null;
     _thumbnails.clear();
     _tickets.clear();
+    _livePins.clear();
+    _samplePins.clear();
+    await _storage.delete(key: _pinsKey);
     drafts.clear();
     draftMentions.clear();
     await SearchHistory.clear();
@@ -351,6 +389,51 @@ class JiraApiService {
         for (final issue in _mockIssues ?? sampleIssues())
           if (issue.assignee.accountId == 'sample-me' && !issue.isDone) issue,
       ];
+
+  Future<IssuePage> inbox(String view) async {
+    final connection = _connection;
+    if (connection == null) return IssuePage([]);
+    if (view == 'Recent') {
+      return IssuePage(
+          _tickets.values.toList().reversed.map((t) => t.issue).toList());
+    }
+    if (view == 'Pinned' && _pins.isEmpty) return IssuePage([]);
+    if (isMock) {
+      final now = DateTime.now();
+      final all = _mockIssues ?? sampleIssues();
+      final matches = all
+          .where((i) => switch (view) {
+                'Pinned' => pinned(i.key),
+                'Reported by me' => i.reporter.accountId == 'sample-me',
+                'Due today' => i.assignee.accountId == 'sample-me' &&
+                    !i.isDone &&
+                    i.dueDate == DateTime(now.year, now.month, now.day),
+                'Mentions' =>
+                  i.comments.any((c) => c.body.contains('@Alex Kim')),
+                _ => i.assignee.accountId == 'sample-me',
+              })
+          .toList()
+        ..sort((a, b) => b.updated.compareTo(a.updated));
+      return IssuePage(matches);
+    }
+    if (view == 'Mentions') {
+      final response = await _get(connection, _apiToken!, '/rest/api/3/myself');
+      _check(response);
+      final id = _decode(response)['accountId'] as String?;
+      if (id == null || id.isEmpty || connection != _connection) {
+        throw const JiraApiException('Could not check mentions.');
+      }
+      return searchIssuesByJql('updated >= -7d ORDER BY updated DESC',
+          mention: id);
+    }
+    return searchIssuesByJql(switch (view) {
+      'Pinned' => 'key in (${_pins.join(',')}) ORDER BY updated DESC',
+      'Reported by me' => 'reporter = currentUser() ORDER BY updated DESC',
+      'Due today' =>
+        'assignee = currentUser() AND statusCategory != Done AND duedate = startOfDay() ORDER BY priority DESC',
+      _ => 'assignee = currentUser() ORDER BY updated DESC',
+    });
+  }
 
   /// What the Search tab runs unless JQL mode is on. In live mode a ticket
   /// key (or a bare ticket number) is looked up directly, because Jira's
@@ -476,7 +559,8 @@ class JiraApiService {
     return issues;
   }
 
-  Future<IssuePage> searchIssuesByJql(String jql, {String? pageToken}) async {
+  Future<IssuePage> searchIssuesByJql(String jql,
+      {String? pageToken, String? mention}) async {
     if (_connection == null || isMock) {
       return searchIssues(jql);
     }
@@ -495,9 +579,27 @@ class JiraApiService {
     _check(response);
     final data = _decode(response);
     final next = data['nextPageToken'] as String?;
+    if (mention != null) {
+      bool matches(dynamic node) {
+        if (node is List) return node.any(matches);
+        if (node is! Map) return false;
+        if (node['type'] == 'mention') return node['attrs']?['id'] == mention;
+        return matches(node['content']);
+      }
+
+      data['issues'] = [
+        for (final item in data['issues'] as List? ?? [])
+          if (matches(item['fields']?['description']) ||
+              (item['fields']?['comment']?['comments'] as List? ?? [])
+                  .any((c) => matches(c['body'])))
+            item
+      ];
+    }
     return IssuePage(
       _issuesFrom(data),
-      more: next == null ? null : () => searchIssuesByJql(jql, pageToken: next),
+      more: next == null
+          ? null
+          : () => searchIssuesByJql(jql, pageToken: next, mention: mention),
     );
   }
 

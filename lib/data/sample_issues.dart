@@ -54,7 +54,7 @@ List<Issue> sampleIssues() {
           id: 'c1',
           author: _priya,
           body:
-              'Support confirmed this is affecting real customers this week — please prioritise. They are happy with a timeout increase as a first fix.',
+              '@Alex Kim Support confirmed this is affecting real customers this week — please prioritise. They are happy with a timeout increase as a first fix.',
           created: _days(-2),
         ),
         IssueComment(
@@ -130,7 +130,7 @@ List<Issue> sampleIssues() {
       projectKey: 'OPS',
       assignee: _me,
       reporter: _ahmad,
-      dueDate: _days(1), // due soon
+      dueDate: _days(0), // due today
       created: _days(-3),
       updated: _days(-1),
       labels: ['portal', 'booking'],

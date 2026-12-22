@@ -4,12 +4,13 @@ import 'package:flutter/services.dart';
 import '../services/jira_api_service.dart';
 import '../theme.dart';
 import '../widgets/open_from.dart';
+import 'inbox_screen.dart';
 import 'search_screen.dart';
 import 'settings_screen.dart';
 import 'tickets_screen.dart';
 import 'ticket_detail_screen.dart';
 
-/// Bottom navigation shell: My Tickets, Search, Settings.
+/// Bottom navigation shell: My Tickets, Inbox, Search, Settings.
 /// [onSignedOut] sends the user back to Connect; [onModeChanged]
 /// rebuilds so the mock / live badge updates everywhere.
 
@@ -113,6 +114,12 @@ class _HomeScreenState extends State<HomeScreen>
         service: widget.service,
         onSignIn: widget.onConnectJira,
       ),
+      InboxScreen(
+        key: ValueKey('inbox-${widget.service.isMock}'),
+        service: widget.service,
+        onSignIn: widget.onConnectJira,
+        visible: _index == 1,
+      ),
       SearchScreen(
         key: ValueKey('search-${widget.service.isMock}'),
         service: widget.service,
@@ -120,7 +127,7 @@ class _HomeScreenState extends State<HomeScreen>
       ),
       SettingsScreen(
         service: widget.service,
-        visible: _index == 2,
+        visible: _index == 3,
         onSignedOut: widget.onSignedOut,
         onModeChanged: () => setState(() {}),
         onConnectJira: widget.onConnectJira,
@@ -156,6 +163,11 @@ class _HomeScreenState extends State<HomeScreen>
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment),
               label: 'My Tickets',
+            ),
+            NavigationDestination(
+              icon: Icon(Icons.inbox_outlined),
+              selectedIcon: Icon(Icons.inbox),
+              label: 'Inbox',
             ),
             NavigationDestination(
               icon: Icon(Icons.search_outlined),

@@ -40,9 +40,17 @@ shows how many are open and overdue.
 - Tickets load 50 at a time. Tap **Load more tickets** for the next page. A
   `+` after a count means there are more to load.
 
+## Inbox
+
+Open Inbox and tap Updated to switch views. Updated lists tickets assigned to you, most recently changed first. Due today shows unfinished work assigned to you. Reported by me includes closed tickets. Pull down or tap Refresh inbox to check again.
+
+Mentions checks descriptions and the comments Jira returns for tickets updated in the last seven days. Tap Check next 50 tickets even if a page has no matches. Older comments can be missing. This is a manual check, with no background alerts.
+
+For Pinned, open the Ticket menu (⋮) on a ticket and choose Pin to inbox or Unpin from inbox. Up to 50 ticket keys are saved on this phone until sign-out. Sample pins stay in memory. Recent shows up to 20 tickets viewed this session and may clear when memory runs low.
+
 ## A ticket
 
-Tap a ticket in My Tickets or Search to open it. The copy button in the top bar copies its key. On live tickets, open Ticket links (⋮) for Copy link, Share ticket or Open in Jira. Sharing sends the link to the app you choose. Tap a ticket link in a description or comment to open it here. From another app, share a ticket link to Pocket Tickets or paste it into Search. Use one HTTPS ticket link from your connected site. If Android offers Open supported links in the app settings, enable it for direct opening of Atlassian Cloud /browse/ links. Android may still open your browser.
+Tap a ticket in My Tickets, Inbox or Search to open it. The copy button in the top bar copies its key. On live tickets, open Ticket menu (⋮) for Copy link, Share ticket or Open in Jira. Sharing sends the link to the app you choose. Tap a ticket link in a description or comment to open it here. From another app, share a ticket link to Pocket Tickets or paste it into Search. Use one HTTPS ticket link from your connected site. If Android offers Open supported links in the app settings, enable it for direct opening of Atlassian Cloud /browse/ links. Android may still open your browser.
 Press **Back** to fold the ticket back into its card before the list refreshes.
 Android's **Remove animations** setting skips this effect.
 

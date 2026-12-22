@@ -39,6 +39,7 @@ These exclusions were absent in 0.6.1.
 | `jira_api_token` | API token | Yes |
 | `jira_site_url` | Site address | Yes |
 | `jira_email` | Email | Yes |
+| `inbox_pins` | Up to 50 pinned ticket keys | Yes |
 | `recent_searches` | Last six searches | Yes |
 | `hidden_ticket_fields` | Fields switched off | Custom field names only |
 | `ticket_field_order` | Field order | Custom field names only |
