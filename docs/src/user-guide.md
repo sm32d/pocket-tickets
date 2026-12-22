@@ -219,3 +219,9 @@ are not kept: that text shows as plain text, one section after another.
 | "Cannot reach Jira" | Check your connection. |
 | "Jira sent an unreadable reply" | Often a Wi-Fi sign-in page. Check the connection and site address. |
 | "[… : see Attachments]" in a description | The app could not tell which file belongs there. Open it from Attachments. |
+
+## Reporting a problem
+
+Found a security issue? [Report it privately on GitHub](https://github.com/sm32d/pocket-tickets/security/advisories/new).
+For other bugs or feature requests, [open a public issue](https://github.com/sm32d/pocket-tickets/issues).
+Leave API tokens, email addresses, Jira site URLs and real ticket data out of all reports.
