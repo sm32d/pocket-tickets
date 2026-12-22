@@ -66,3 +66,5 @@ Opening a description or comment with a standalone HTTPS search link on the conn
 Upload one attachment via POST /rest/api/3/issue/{key}/attachments with multipart field file and X-Atlassian-Token set to no-check. Redirects and automatic retries are disabled.
 
 Inbox uses paged JQL for assignee, due date, reporter and pinned keys. Mentions gets the account ID from /myself and matches ADF mention nodes in descriptions and returned comments for updated >= -7d, 50 tickets per request.
+
+Notifications resolves the current account with /myself. Paged /search/jql requests use expand=changelog for Notifications and Updated. Notifications queries updated >= -7d for assigned, reported, watched and pinned tickets. Only returned history, comments and attachment metadata contribute. No native notification API is called. Due by sends inclusive date bounds from the phone calendar.

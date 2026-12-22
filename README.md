@@ -37,7 +37,7 @@ A free, open source, third-party Android app for Jira Cloud.
 | **Act** | Change a ticket's status, assignee, priority, due date or labels. Comment, and type `@` to mention someone. |
 | **Read** | Open a ticket from a card or a shared Jira link. Copy or share its link. Read paged comment threads and embedded Jira filter results. Reorder custom fields and browse subtasks, linked issues and attachments. Upload screenshots and files up to 10 MB. Back returns you to the card before the list refreshes. |
 | **Offline** | Read up to 20 recent tickets and draft comments offline. Refresh before posting. Sign out to clear secure local copies and drafts. |
-| **Inbox** | Check assigned updates, deadlines, recent mentions and tickets you reported. Pin tickets or reopen recent ones. |
+| **Inbox** | Choose notification types and track unread activity locally. Filter updated or reported tickets and set a Due by date. Pin tickets or reopen recent ones. |
 | **Find** | Search by key, words or label, with results as you type, or choose JQL for your own queries. Run, star and save your Jira filters. |
 | **Connect** | Check the site address and your organisation’s rules. Review the Terms of use and Privacy policy above Connect. |
 | **Try first** | Tap **Try sample tickets** to look around with no account. |

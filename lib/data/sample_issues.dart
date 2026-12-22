@@ -1,4 +1,5 @@
 import '../models/issue.dart';
+import '../models/inbox_event.dart';
 import '../models/saved_filter.dart';
 
 /// SAMPLE DATA ONLY — clearly labelled in the UI, never real tickets.
@@ -20,6 +21,45 @@ const _bot = JiraUser(
 DateTime _days(int offset) {
   final now = DateTime.now();
   return DateTime(now.year, now.month, now.day).add(Duration(days: offset));
+}
+
+List<InboxEvent> sampleActivity(List<Issue> issues) {
+  final now = DateTime.now();
+  final web =
+      issues.firstWhere((i) => i.key == 'WEB-123', orElse: () => issues.first);
+  final ops = issues.firstWhere((i) => i.key == 'OPS-45', orElse: () => web);
+  return [
+    InboxEvent(
+        's1',
+        web,
+        'Mentions',
+        _priya,
+        'mentioned you',
+        '@Alex Kim, can you confirm the login fix on a slow connection?',
+        now.subtract(const Duration(minutes: 12))),
+    InboxEvent('s2', ops, 'Assignments', _ahmad, 'assigned this to you',
+        ops.summary, now.subtract(const Duration(hours: 1))),
+    InboxEvent('s3', web, 'Status', _mei, 'changed the status',
+        'To Do → In Progress', _days(-1).add(const Duration(hours: 15))),
+    InboxEvent('s4', ops, 'Due date', _priya, 'changed the due date',
+        'Tomorrow → Today', _days(-1).add(const Duration(hours: 9))),
+    InboxEvent('s5', web, 'Attachments', _bot, 'attached a file',
+        'slow-3g-repro.png', _days(-2)),
+    InboxEvent('s6', ops, 'Priority', _me, 'changed the priority',
+        'High → Highest', _days(-1)),
+    InboxEvent('s7', web, 'Labels', _mei, 'changed the labels',
+        'login → login, mobile', _days(-2)),
+    for (final i in issues)
+      for (final c in i.comments)
+        InboxEvent(
+            '${i.key}:${c.id}',
+            i,
+            c.body.contains('@Alex Kim') ? 'Mentions' : 'Comments',
+            c.author,
+            c.body.contains('@Alex Kim') ? 'mentioned you' : 'commented',
+            c.body,
+            c.created),
+  ];
 }
 
 /// A fresh list of made-up tickets for sample mode.

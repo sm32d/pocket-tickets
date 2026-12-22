@@ -139,7 +139,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               gone(Icons.key_outlined, 'Your API token'),
               gone(Icons.history,
                   'Saved tickets, pins, recent searches and unposted comments'),
-              gone(Icons.tune, 'Field choices and opened files'),
+              gone(Icons.tune,
+                  'Field choices, inbox preferences, read states and opened files'),
               const SizedBox(height: 16),
               Text(
                 'Signing in again needs your site URL, email and token. '

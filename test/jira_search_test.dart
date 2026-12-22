@@ -201,6 +201,134 @@ void main() {
     });
   }
 
+  test('notification activity uses Jira identities and stable per-change IDs',
+      () async {
+    final now = DateTime.now().toUtc().toIso8601String();
+    final actor = {'accountId': 'other', 'displayName': 'Casey'};
+    final service = await _live((request) async {
+      if (request.url.path.endsWith('/myself')) {
+        return http.Response('{"accountId":"me"}', 200);
+      }
+      expect(request.url.queryParameters['expand'], 'changelog');
+      expect(_jql(request), contains('watcher = currentUser()'));
+      return http.Response(
+          jsonEncode({
+            'issues': [
+              {
+                'key': 'WEB-7',
+                'id': '7',
+                'fields': {
+                  'comment': {
+                    'comments': [
+                      {
+                        'id': '42',
+                        'author': actor,
+                        'created': now,
+                        'body': {
+                          'type': 'doc',
+                          'content': [
+                            {
+                              'type': 'mention',
+                              'attrs': {'id': 'me', 'text': '@Alex'}
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        'id': '43',
+                        'author': actor,
+                        'created': now,
+                        'body': 'Hi'
+                      },
+                    ]
+                  },
+                  'attachment': [
+                    {
+                      'id': '9',
+                      'filename': 'photo.png',
+                      'author': actor,
+                      'created': now
+                    }
+                  ],
+                },
+                'changelog': {
+                  'histories': [
+                    {
+                      'id': '12',
+                      'author': actor,
+                      'created': now,
+                      'items': [
+                        for (final field in [
+                          'status',
+                          'priority',
+                          'assignee',
+                          'duedate',
+                          'labels'
+                        ])
+                          {
+                            'fieldId': field,
+                            'to': 'me',
+                            'fromString': 'Before',
+                            'toString': 'After'
+                          }
+                      ]
+                    }
+                  ]
+                }
+              }
+            ]
+          }),
+          200);
+    });
+    final events = (await service.inbox('Notifications')).events;
+    expect(events.map((e) => e.kind).toSet(), {
+      'Status',
+      'Priority',
+      'Assignments',
+      'Labels',
+      'Due date',
+      'Mentions',
+      'Comments',
+      'Attachments'
+    });
+    expect(events.map((e) => e.id).toSet().length, 8);
+    expect(events.first.actor.displayName, 'Casey');
+    service.readEvents.add(events.first.id);
+    service.inboxPrefs['event:Status'] = 'no';
+    await service.saveInbox();
+    final restored = JiraApiService();
+    await restored.restoreSavedSession();
+    expect(restored.readEvents, contains(events.first.id));
+    expect(restored.inboxPrefs['event:Status'], 'no');
+    await restored.setMockMode(true);
+    expect(restored.readEvents, isEmpty);
+    expect(restored.inboxPrefs, isEmpty);
+    await restored.setMockMode(false);
+    expect(restored.readEvents, contains(events.first.id));
+    await restored.signOut();
+    expect(await const FlutterSecureStorage().read(key: 'inbox_preferences_v1'),
+        isNull);
+  });
+
+  test('deadline windows follow calendar boundaries and custom dates',
+      () async {
+    final service = await _live((request) async {
+      expect(_jql(request), contains('duedate <= "2030-01-10"'));
+      expect(_jql(request), isNot(contains('duedate >=')));
+      return _issues([]);
+    });
+    final day = DateTime(2026, 12, 31, 20);
+    expect(service.dueWindow(day).to, DateTime(2026, 12, 31));
+    service.inboxPrefs['deadline'] = 'This week';
+    expect(service.dueWindow(day).to, DateTime(2027, 1, 3));
+    service.inboxPrefs['deadline'] = 'Overdue';
+    expect(service.dueWindow(day).from, isNull);
+    expect(service.dueWindow(day).to, DateTime(2026, 12, 30));
+    service.inboxPrefs['deadline'] = '2030-01-10';
+    service.inboxPrefs['overdue'] = 'yes';
+    await service.inbox('Due by');
+  });
+
   test('finds a ticket by its key, ahead of tickets that mention it', () async {
     final service = await _live((request) async {
       return _jql(request) == 'key = "WEB-7"'

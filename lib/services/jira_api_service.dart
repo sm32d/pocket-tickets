@@ -12,6 +12,7 @@ import 'package:intl/intl.dart';
 
 import '../data/sample_issues.dart';
 import '../models/issue.dart';
+import '../models/inbox_event.dart';
 import '../models/mentions.dart';
 import '../models/saved_filter.dart';
 import 'device_files.dart';
@@ -130,7 +131,8 @@ class PriorityChoice {
 
 /// One page of tickets. [more] fetches the next, and is null on the last.
 class IssuePage extends UnmodifiableListView<Issue> {
-  IssuePage(super.source, {this.more});
+  IssuePage(super.source, {this.more, this.events = const []});
+  final List<InboxEvent> events;
 
   final Future<IssuePage> Function()? more;
 }
@@ -248,6 +250,9 @@ class JiraApiService {
   void _resetLocal() {
     _tickets.clear();
     _recent.clear();
+    inboxPrefs.clear();
+    readEvents.clear();
+    inboxAccount = '';
     drafts.clear();
     draftMentions.clear();
     uncertainPosts.clear();
@@ -257,6 +262,7 @@ class JiraApiService {
   Future<void> _forgetLocal() async {
     _resetLocal();
     await _writes;
+    await _storage.delete(key: _inboxKey);
     await _storage.delete(key: _draftKey);
     await _storage.delete(key: _recentKey);
   }
@@ -264,9 +270,15 @@ class JiraApiService {
   Future<void> _restoreLocal() async {
     _resetLocal();
     await _writes;
-    for (final key in [_draftKey, _recentKey]) {
+    for (final key in [_inboxKey, _draftKey, _recentKey]) {
       try {
         final items = jsonDecode(await _storage.read(key: key) ?? '{}') as Map;
+        if (key == _inboxKey) {
+          inboxPrefs
+              .addAll(Map<String, String>.from(items['prefs'] as Map? ?? {}));
+          readEvents.addAll((items['read'] as List? ?? []).whereType<String>());
+          continue;
+        }
         for (final entry in items.entries) {
           final id = entry.key as String;
           final item = entry.value as Map<String, dynamic>;
@@ -530,6 +542,39 @@ class JiraApiService {
           if (issue.assignee.accountId == 'sample-me' && !issue.isDone) issue,
       ];
 
+  static const _inboxKey = 'inbox_preferences_v1';
+  final inboxPrefs = <String, String>{};
+  final readEvents = <String>{};
+  String inboxAccount = '';
+  Future<void> saveInbox() async {
+    if (isMock) return;
+    while (readEvents.length > 2000) {
+      readEvents.remove(readEvents.first);
+    }
+    await _saveLocal(_inboxKey,
+        jsonEncode({'prefs': inboxPrefs, 'read': readEvents.toList()}));
+  }
+
+  ({DateTime? from, DateTime to}) dueWindow(DateTime now) {
+    final start = DateTime(now.year, now.month, now.day);
+    final choice = inboxPrefs['deadline'] ?? 'Today';
+    DateTime day(int offset) => DateTime(now.year, now.month, now.day + offset);
+    final end = switch (choice) {
+      'Overdue' => day(-1),
+      'Tomorrow' => day(1),
+      'Next 3 days' => day(3),
+      'Next 7 days' => day(7),
+      'This week' => day(7 - now.weekday),
+      'This month' => DateTime(now.year, now.month + 1, 0),
+      _ => DateTime.tryParse(choice) ?? start,
+    };
+    return (
+      from:
+          choice == 'Overdue' || inboxPrefs['overdue'] == 'yes' ? null : start,
+      to: end
+    );
+  }
+
   Future<IssuePage> inbox(String view) async {
     final connection = _connection;
     if (connection == null) return IssuePage([]);
@@ -542,41 +587,64 @@ class JiraApiService {
           _tickets.values.toList().reversed.map((t) => t.issue).toList());
     }
     if (view == 'Pinned' && _pins.isEmpty) return IssuePage([]);
+    final window = dueWindow(DateTime.now());
+    final activity = view == 'Notifications' || view == 'Updated';
     if (isMock) {
-      final now = DateTime.now();
+      inboxAccount = 'sample-me';
       final all = _mockIssues ?? sampleIssues();
       final matches = all
           .where((i) => switch (view) {
                 'Pinned' => pinned(i.key),
                 'Reported by me' => i.reporter.accountId == 'sample-me',
-                'Due today' => i.assignee.accountId == 'sample-me' &&
+                'Notifications' => true,
+                'Due by' => i.assignee.accountId == 'sample-me' &&
                     !i.isDone &&
-                    i.dueDate == DateTime(now.year, now.month, now.day),
+                    i.dueDate != null &&
+                    !i.dueDate!.isAfter(window.to) &&
+                    (window.from == null || !i.dueDate!.isBefore(window.from!)),
                 'Mentions' =>
                   i.comments.any((c) => c.body.contains('@Alex Kim')),
                 _ => i.assignee.accountId == 'sample-me',
               })
           .toList()
         ..sort((a, b) => b.updated.compareTo(a.updated));
-      return IssuePage(matches);
+      return IssuePage(matches,
+          events: activity ? sampleActivity(matches) : const []);
     }
-    if (view == 'Mentions') {
+    if (view == 'Mentions' ||
+        view == 'Notifications' ||
+        (view == 'Updated' && inboxAccount.isEmpty)) {
       final response = await _get(connection, _apiToken!, '/rest/api/3/myself');
       _check(response);
       final id = _decode(response)['accountId'] as String?;
       if (id == null || id.isEmpty || connection != _connection) {
         throw const JiraApiException('Could not check mentions.');
       }
-      return searchIssuesByJql('updated >= -7d ORDER BY updated DESC',
-          mention: id);
+      inboxAccount = id;
+      if (view == 'Notifications') {
+        final pins = _pins.isEmpty ? '' : ' OR key in (${_pins.join(',')})';
+        return searchIssuesByJql(
+            'updated >= -7d AND (assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()$pins) ORDER BY updated DESC',
+            activity: true);
+      }
+      if (view == 'Mentions') {
+        return searchIssuesByJql('updated >= -7d ORDER BY updated DESC',
+            mention: id);
+      }
     }
-    return searchIssuesByJql(switch (view) {
-      'Pinned' => 'key in (${_pins.join(',')}) ORDER BY updated DESC',
-      'Reported by me' => 'reporter = currentUser() ORDER BY updated DESC',
-      'Due today' =>
-        'assignee = currentUser() AND statusCategory != Done AND duedate = startOfDay() ORDER BY priority DESC',
-      _ => 'assignee = currentUser() ORDER BY updated DESC',
-    });
+    final format = DateFormat('yyyy-MM-dd');
+    final lower = window.from == null
+        ? ''
+        : ' AND duedate >= "${format.format(window.from!)}"';
+    return searchIssuesByJql(
+        switch (view) {
+          'Pinned' => 'key in (${_pins.join(',')}) ORDER BY updated DESC',
+          'Reported by me' => 'reporter = currentUser() ORDER BY updated DESC',
+          'Due by' =>
+            'assignee = currentUser() AND statusCategory != Done$lower AND duedate <= "${format.format(window.to)}" ORDER BY duedate ASC',
+          _ => 'assignee = currentUser() ORDER BY updated DESC',
+        },
+        activity: activity);
   }
 
   /// What the Search tab runs unless JQL mode is on. In live mode a ticket
@@ -704,10 +772,12 @@ class JiraApiService {
   }
 
   Future<IssuePage> searchIssuesByJql(String jql,
-      {String? pageToken, String? mention}) async {
+      {String? pageToken, String? mention, bool activity = false}) async {
     if (_connection == null || isMock) {
       return searchIssues(jql);
     }
+    final session = _connection;
+    final expand = activity ? '&expand=changelog' : '';
     final encoded = Uri.encodeQueryComponent(jql);
     final after = pageToken == null
         ? ''
@@ -715,13 +785,16 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/search/jql?jql=$encoded&maxResults=50$after&fields='
+      '/rest/api/3/search/jql?jql=$encoded&maxResults=50$after$expand&fields='
       'summary,description,status,priority,issuetype,project,'
       'assignee,reporter,duedate,created,updated,labels,comment,'
       'subtasks,attachment',
     );
     _check(response);
     final data = _decode(response);
+    if (session != _connection) {
+      throw const JiraApiException('Session changed.');
+    }
     final next = data['nextPageToken'] as String?;
     if (mention != null) {
       bool matches(dynamic node) {
@@ -739,11 +812,21 @@ class JiraApiService {
             item
       ];
     }
+    final issues = _issuesFrom(data);
+    final raw = (data['issues'] as List? ?? [])
+        .whereType<Map<String, dynamic>>()
+        .toList();
     return IssuePage(
-      _issuesFrom(data),
+      issues,
+      events: [
+        if (activity)
+          for (var i = 0; i < issues.length; i++)
+            ...InboxEvent.fromTicket(issues[i], raw[i], inboxAccount)
+      ],
       more: next == null
           ? null
-          : () => searchIssuesByJql(jql, pageToken: next, mention: mention),
+          : () => searchIssuesByJql(jql,
+              pageToken: next, mention: mention, activity: activity),
     );
   }
 

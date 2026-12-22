@@ -267,3 +267,5 @@ Inbox uses one tonal view selector and a bottom sheet with a check beside the ac
 A saved ticket shows its local fetch time and a Refresh action above the summary. The composer explains when posting is unavailable. Confirm a repeat submission in a dialog.
 
 My Tickets reports search progress beside Clear all. Partial comment counts and retry guidance appear above the composer.
+
+Notifications uses a chronological list grouped by day. The leading icon identifies the event. A filled dot and bold action mark unread rows. An outlined dot marks read rows. All and Unread sit above the feed. View-specific sheets keep Reset and Apply visible while options scroll.

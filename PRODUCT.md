@@ -33,6 +33,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - Jira Cloud only (REST API v3). Jira Server and Data Center are not supported.
 - Auth is email plus API token. No SSO or OAuth.
 - The token is kept only in secure storage on the device and sent only to the user's own Jira site over HTTPS.
+- Inbox opens on Notifications. Activity is derived from Jira results, with device-local read state and event choices. Updated and Reported by me have separate filters. Due by remembers its deadline.
 - Inbox → Recent opens secure offline copies of up to 20 tickets. Draft comments survive restarts. Users decide when to post or resend.
 - Lists load 50 results at a time, with "Load more". My Tickets searches and filters fetch remaining pages automatically. Ticket detail checks comment totals and retrieves missing pages.
 - Standalone Jira search links in descriptions and comments show a table of matching tickets.

@@ -133,3 +133,5 @@ HomeScreen consumes pending Android links after connection and when notified. Se
 InboxScreen loads the selected view when visible. JiraApiService keeps pin keys in secure storage and uses secure snapshots for live Recent and the in-memory ticket cache for sample Recent. JiraApiService serialises writes, restores drafts and selected mentions with the live session, and records uncertain posts before submitting. Sample pins stay separate.
 
 My Tickets follows page tokens while a filter or search is active. Issue preserves comment offsets and totals. Ticket detail replaces partial comments only after retrieving a complete thread with distinct IDs.
+
+InboxEvent turns returned comments, attachments and expanded histories into per-ticket event IDs. InboxScreen sorts and deduplicates results and reports the loaded unread count to HomeScreen. Preferences and read identifiers follow the same secure session lifecycle as drafts. Sample activity is generated locally.

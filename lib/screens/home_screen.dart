@@ -89,6 +89,7 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
+  int _unread = 0;
   late int _index = widget.initialTab;
 
   /// Runs each time a tab is chosen: the new page settles in.
@@ -119,6 +120,9 @@ class _HomeScreenState extends State<HomeScreen>
         service: widget.service,
         onSignIn: widget.onConnectJira,
         visible: _index == 1,
+        onUnread: (count) {
+          if (mounted && count != _unread) setState(() => _unread = count);
+        },
       ),
       SearchScreen(
         key: ValueKey('search-${widget.service.isMock}'),
@@ -129,7 +133,9 @@ class _HomeScreenState extends State<HomeScreen>
         service: widget.service,
         visible: _index == 3,
         onSignedOut: widget.onSignedOut,
-        onModeChanged: () => setState(() {}),
+        onModeChanged: () => setState(() {
+          _unread = 0;
+        }),
         onConnectJira: widget.onConnectJira,
       ),
     ];
@@ -158,23 +164,29 @@ class _HomeScreenState extends State<HomeScreen>
             if (index != _index && !stillOf(context)) _settle.forward(from: 0);
             setState(() => _index = index);
           },
-          destinations: const [
-            NavigationDestination(
+          destinations: [
+            const NavigationDestination(
               icon: Icon(Icons.assignment_outlined),
               selectedIcon: Icon(Icons.assignment),
               label: 'My Tickets',
             ),
             NavigationDestination(
-              icon: Icon(Icons.inbox_outlined),
-              selectedIcon: Icon(Icons.inbox),
+              icon: Badge.count(
+                  count: _unread,
+                  isLabelVisible: _unread > 0,
+                  child: const Icon(Icons.inbox_outlined)),
+              selectedIcon: Badge.count(
+                  count: _unread,
+                  isLabelVisible: _unread > 0,
+                  child: const Icon(Icons.inbox)),
               label: 'Inbox',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.search_outlined),
               selectedIcon: Icon(Icons.search),
               label: 'Search',
             ),
-            NavigationDestination(
+            const NavigationDestination(
               icon: Icon(Icons.settings_outlined),
               selectedIcon: Icon(Icons.settings),
               label: 'Settings',

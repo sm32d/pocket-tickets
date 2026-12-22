@@ -41,6 +41,7 @@ These exclusions were absent in 0.6.1.
 | `jira_email` | Email | Yes |
 | `offline_recent_v1` | Up to 20 recent ticket snapshots and fetch times (512 KB each, 2 MB total) | Yes |
 | `offline_drafts_v1` | Draft text, mention names and account IDs, pending delivery flags | Yes |
+| `inbox_preferences_v1` | Event choices, deadline, filters including names and project keys, up to 2,000 read event IDs | Yes |
 | `inbox_pins` | Up to 50 pinned ticket keys | Yes |
 | `recent_searches` | Last six searches | Yes |
 | `hidden_ticket_fields` | Fields switched off | Custom field names only |

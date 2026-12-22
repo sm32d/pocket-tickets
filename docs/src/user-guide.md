@@ -41,7 +41,15 @@ shows how many are open and overdue.
 
 ## Inbox
 
-Open Inbox and tap Updated to switch views. Updated lists tickets assigned to you, most recently changed first. Due today shows unfinished work assigned to you. Reported by me includes closed tickets. Pull down or tap Refresh inbox to check again.
+Inbox opens on Notifications. Tap the view name to switch. The feed uses the last seven days of activity returned for tickets assigned to you, reported by you, watched or pinned. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.
+
+Tap a notification to open its ticket and mark it read. Use the dot to mark it read or unread without opening it. All and Unread switch the list. The Inbox badge counts unread items in the loaded feed. Mark all read covers loaded notifications matching your preferences. Read states stay on this phone and do not change the Jira bell.
+
+Use Notification preferences (sliders) to choose mentions in comments, assignments, comments, status, due date, priority, attachments and labels. A comment mentioning you counts as a mention. Automation and My own activity are off by default. Turn them on to include matching activity from apps or yourself. Tap Apply to save or Reset then Apply to restore defaults.
+
+Updated lists assigned tickets. Reported by me hides completed tickets by default. In either view, tap Filters for project, status, priority, update period and Include completed. Updated also offers Change type and Reported by me offers Assignee. Options come from loaded tickets. Tap Load more tickets for more choices. Apply saves each view separately. Reset then Apply clears its filters.
+
+Due by shows unfinished assigned tickets. Tap Deadline to choose Overdue, Today, Tomorrow, Next 3 days, Next 7 days, This week (through Sunday), This month or Custom date. Ranges include today through the chosen deadline. Include overdue adds earlier dates. Apply saves your choice. Reset then Apply returns to Today. Signing out clears inbox preferences and read states.
 
 Mentions checks descriptions and the comments Jira returns for tickets updated in the last seven days. Tap Check next 50 tickets even if a page has no matches. Older comments can be missing. This is a manual check, with no background alerts.
 
