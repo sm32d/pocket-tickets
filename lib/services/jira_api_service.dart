@@ -954,7 +954,46 @@ class JiraApiService {
     }
     _check(response);
     final data = _decode(response);
-    final issue = Issue.fromJson(data);
+    var issue = Issue.fromJson(data);
+    if (issue.incompleteComments) {
+      // Jira may embed the tail of the thread. Start at zero in a known order.
+      final comments = <String, Map<String, dynamic>>{};
+      var offset = 0;
+      var total = issue.commentCount;
+      try {
+        do {
+          if (session != _connection) {
+            throw const JiraApiException('Session changed.');
+          }
+          final page = await _get(session!, _apiToken!,
+              '/rest/api/3/issue/$key/comment?orderBy=created&startAt=$offset&maxResults=100&expand=renderedBody');
+          _check(page);
+          final body = _decode(page);
+          final rows = body['comments'] as List? ?? [];
+          if ((body['startAt'] ?? offset) != offset || rows.isEmpty) break;
+          total = body['total'] as int? ?? total;
+          for (final row in rows.whereType<Map<String, dynamic>>()) {
+            if (row['id'] != null) comments[row['id'].toString()] = row;
+          }
+          offset += rows.length;
+          if (comments.length < offset) break;
+        } while (offset < total);
+        if (comments.length == total && total > 0) {
+          data['fields']['comment'] = {
+            'startAt': 0,
+            'total': total,
+            'comments': comments.values.toList()
+          };
+          issue = Issue.fromJson(data);
+        }
+      } on JiraApiException catch (e) {
+        if (e.statusCode == 401) rethrow;
+        // The embedded comments remain readable with an incomplete-thread warning.
+      }
+    }
+    if (session != _connection) {
+      throw const JiraApiException('Session changed.');
+    }
     await _rememberIssue(issue.key, data);
     return issue;
   }

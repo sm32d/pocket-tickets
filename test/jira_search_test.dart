@@ -158,6 +158,49 @@ void main() {
     expect(find.text('edited offline'), findsOneWidget);
   });
 
+  for (final failPage in [false, true]) {
+    test(
+        'comment pages start from zero and preserve partial status on failure: $failPage',
+        () async {
+      Map<String, dynamic> comment(int id) =>
+          {'id': '$id', 'body': 'reply $id'};
+      final offsets = <int>[];
+      final service = await _live((request) async {
+        if (request.url.path.endsWith('/comment')) {
+          final offset = int.parse(request.url.queryParameters['startAt']!);
+          offsets.add(offset);
+          if (failPage && offset == 2) return http.Response('', 503);
+          return http.Response(
+              jsonEncode({
+                'total': 3,
+                'startAt': offset,
+                'comments':
+                    offset == 0 ? [comment(1), comment(2)] : [comment(3)]
+              }),
+              200);
+        }
+        return http.Response(
+            jsonEncode({
+              'key': 'WEB-1',
+              'fields': {
+                'comment': {
+                  'total': 3,
+                  'startAt': 2,
+                  'comments': [comment(3)]
+                }
+              }
+            }),
+            200);
+      });
+      final issue = await service.fetchIssue('WEB-1');
+      expect(offsets, [0, 2]);
+      expect(issue.commentCount, 3);
+      expect(issue.incompleteComments, failPage);
+      expect(
+          issue.comments.map((c) => c.id), failPage ? ['3'] : ['1', '2', '3']);
+    });
+  }
+
   test('finds a ticket by its key, ahead of tickets that mention it', () async {
     final service = await _live((request) async {
       return _jql(request) == 'key = "WEB-7"'

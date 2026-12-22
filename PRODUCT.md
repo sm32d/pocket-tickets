@@ -15,7 +15,7 @@ Any Jira Cloud user, working with their tickets from a phone.
 A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Check my tickets: what is assigned, open and overdue.
-- Act on a ticket: change status, assignee, priority, due date or labels add comments and upload screenshots or files up to 10 MB.
+- Act on a ticket: change status, assignee, priority, due date or labels, add comments and upload screenshots or files up to 10 MB.
 - Read full details, including custom fields and linked issues.
 - Find any ticket by text, JQL or a saved Jira filter, and save or star filters.
 
@@ -34,7 +34,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - Auth is email plus API token. No SSO or OAuth.
 - The token is kept only in secure storage on the device and sent only to the user's own Jira site over HTTPS.
 - Inbox → Recent opens secure offline copies of up to 20 tickets. Draft comments survive restarts. Users decide when to post or resend.
-- Lists load 50 results at a time, with "Load more".
+- Lists load 50 results at a time, with "Load more". My Tickets searches and filters fetch remaining pages automatically. Ticket detail checks comment totals and retrieves missing pages.
 - Standalone Jira search links in descriptions and comments show a table of matching tickets.
 - Rich text keeps bold, italics, headings, links, lists, tables, code, quotes, panels, images and files. Text colours, highlights and side-by-side columns show as plain text.
 - Complex custom fields, such as SLA timers and the Development panel, do not appear.

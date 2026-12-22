@@ -32,8 +32,7 @@ You stay signed in until you sign out.
 Lists unfinished tickets assigned to you, ordered by due date. The heading
 shows how many are open and overdue.
 
-- **Search my tickets** looks at the key, summary and description of the
-  tickets already loaded.
+- **Search my tickets** looks at the key, summary and description of all unfinished tickets assigned to you. Searching or applying a filter loads remaining pages automatically. If the search is incomplete, tap Load more tickets to retry.
 - **Overdue**, **Project**, **Status** and **Priority** narrow the list.
   **Clear all** removes every filter.
 - Pull down to refresh.
@@ -98,6 +97,8 @@ either.
 Tap **Comment** to jump to the comment box. The button shrinks to an icon
 while you scroll down, so it does not cover what you are reading. The newest comment is listed
 first.
+
+Ticket detail fetches missing comment pages automatically. If the number shown is less than the total, pull down to retry.
 
 Each comment is its own block, with who wrote it and how long ago ("3 days
 ago") above the text. Tap that line to see the exact date and time. Long

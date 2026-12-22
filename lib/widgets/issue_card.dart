@@ -33,11 +33,11 @@ class IssueCard extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     final quiet = TextStyle(color: scheme.onSurfaceVariant, fontSize: 12);
     final counts = [
-      if (issue.comments.isNotEmpty)
+      if (issue.commentCount > 0)
         _Count(
           icon: Icons.comment_outlined,
-          value: '${issue.comments.length}',
-          label: '${issue.comments.length} comments',
+          value: '${issue.commentCount}',
+          label: '${issue.commentCount} comments',
         ),
       if (issue.subtasks.isNotEmpty)
         _Count(

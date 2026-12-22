@@ -1029,7 +1029,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         children: [
                           Expanded(
                             child: Text(
-                              'Comments (${_issue.comments.length})',
+                              'Comments (${_issue.commentCount})',
                               style: Theme.of(context)
                                   .textTheme
                                   .titleSmall
@@ -1053,6 +1053,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
+                      if (_issue.incompleteComments)
+                        Text(
+                            'Showing ${_issue.comments.length} of ${_issue.commentCount} comments. Pull down to retry.'),
                       if (_draftWarning)
                         const Text('Could not save this draft on your phone.'),
                       if (_saved != null)
@@ -1096,7 +1099,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                           ),
                         ),
                       ),
-                      if (newestFirst.isEmpty) ...[
+                      if (newestFirst.isEmpty &&
+                          !_issue.incompleteComments) ...[
                         const SizedBox(height: 16),
                         const Text('No comments yet.'),
                       ],

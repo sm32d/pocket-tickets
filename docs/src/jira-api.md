@@ -25,6 +25,7 @@ your permissions.
 | `GET /jql/autocompletedata/suggestions` | Existing labels starting with what is typed (`fieldName=labels`, `fieldValue`); site-wide |
 | `GET /issue/{key}/editmeta` | The priorities a ticket allows (`fields.priority.allowedValues`), read with the ticket; if it fails or lists none, priority shows as text |
 | `PUT /issue/{key}` | Changing priority (`fields.priority.id`) and due date (`fields.duedate`, `yyyy-MM-dd` or null), and adding or removing one label (`update.labels`) |
+| `GET /issue/{key}/comment` | When the embedded thread is partial, request up to 100 at a time from startAt zero in creation order, with renderedBody. Advance by the actual number returned. |
 | `POST /issue/{key}/comment` | Adding a comment as ADF |
 | `GET /user/viewissue/search` | People to mention |
 | `GET /attachment/content/{id}?redirect=false` | Downloading a file |

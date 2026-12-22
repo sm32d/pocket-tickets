@@ -299,6 +299,14 @@ class Issue {
   final DateTime updated;
   final List<String> labels;
   final List<IssueComment> comments;
+  final int commentStart;
+  final int? reportedComments;
+  int get commentCount =>
+      (reportedComments ?? 0) > commentStart + comments.length
+          ? reportedComments!
+          : commentStart + comments.length;
+  bool get incompleteComments =>
+      commentStart > 0 || commentCount > comments.length;
   final List<Subtask> subtasks;
   final List<Attachment> attachments;
 
@@ -330,6 +338,8 @@ class Issue {
     required this.updated,
     required this.labels,
     required this.comments,
+    this.commentStart = 0,
+    this.reportedComments,
     required this.subtasks,
     required this.attachments,
     this.links = const [],
@@ -404,11 +414,13 @@ class Issue {
       labels: (fields['labels'] as List<dynamic>? ?? [])
           .map((e) => e.toString())
           .toList(),
+      commentStart: commentJson?['startAt'] as int? ?? 0,
+      reportedComments: commentJson?['total'] as int?,
       comments: commentList
           .whereType<Map<String, dynamic>>()
           .map(
-            (c) =>
-                IssueComment.fromJson(c, renderedComments[c['id']?.toString()]),
+            (c) => IssueComment.fromJson(
+                c, renderedComments[c['id']?.toString()] ?? c['renderedBody']),
           )
           .toList(),
       subtasks: subtaskList
@@ -471,6 +483,10 @@ class Issue {
       created: created,
       updated: updated,
       labels: labels ?? this.labels,
+      commentStart: commentStart,
+      reportedComments: comments == null
+          ? reportedComments
+          : commentCount + comments.length - this.comments.length,
       comments: comments ?? this.comments,
       subtasks: subtasks ?? this.subtasks,
       attachments: attachments ?? this.attachments,

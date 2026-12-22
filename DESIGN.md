@@ -265,3 +265,5 @@ On live tickets the overflow menu groups link actions beside the copy-key and fi
 Inbox uses one tonal view selector and a bottom sheet with a check beside the active view. A short line explains the scope above the existing grouped ticket rows.
 
 A saved ticket shows its local fetch time and a Refresh action above the summary. The composer explains when posting is unavailable. Confirm a repeat submission in a dialog.
+
+My Tickets reports search progress beside Clear all. Partial comment counts and retry guidance appear above the composer.
