@@ -85,6 +85,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
 
   /// Started from [JiraApiService.cachedTicket], so nothing is held back.
   bool _fromCache = false;
+  DateTime? _saved;
+  bool _draftWarning = false;
 
   /// A remembered ticket is being brought up to date; shows the refresh
   /// indicator meanwhile.
@@ -111,9 +113,18 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       _fromCache = true;
       _updating = true;
     }
-    _commentController.addListener(
-      () => widget.service.drafts[widget.issueKey] = _commentController.text,
-    );
+    final service = widget.service;
+    final session = service.connection;
+    _commentController.addListener(() async {
+      if (service.connection != session ||
+          (service.drafts[widget.issueKey] ?? '') == _commentController.text) {
+        return;
+      }
+      await service.saveDraft(widget.issueKey, _commentController.text);
+      if (mounted && service.storageFailed && !_draftWarning) {
+        setState(() => _draftWarning = true);
+      }
+    });
     _load();
   }
 
@@ -172,7 +183,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     _composerFocus.dispose();
     _fabExtended.dispose();
     // Keeps edits made here, so reopening shows them.
-    if (!_loading && _error == null) {
+    if (!_loading && _error == null && _saved == null) {
       widget.service.cacheTicket(widget.issueKey, (
         issue: _issue,
         transitions: _transitions,
@@ -206,6 +217,15 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         _hidden = hidden;
         _order = order;
         _showTip = !tipSeen;
+        final copy = widget.service.savedIssue(widget.issueKey);
+        if (!quiet && copy != null) {
+          setState(() {
+            _issue = copy;
+            _saved = widget.service.savedAt(widget.issueKey);
+            _loading = false;
+            _updating = true;
+          });
+        }
       }
       final results = await Future.wait([
         widget.service.fetchIssue(widget.issueKey),
@@ -218,6 +238,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       ]);
       if (mounted) {
         setState(() {
+          _saved = null;
           _issue = results[0] as Issue;
           _transitions = results[1] as List<Transition>;
           _priorityChoices = results[2] as List<PriorityChoice>;
@@ -226,7 +247,14 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     } on JiraApiException catch (e) {
       if (!mounted) return;
       // A failed refresh leaves the ticket readable, unless signed out.
-      if (quiet && e.statusCode != 401) {
+      final copy = widget.service.savedIssue(widget.issueKey);
+      if (copy != null && (e.statusCode == null || e.statusCode! >= 500)) {
+        setState(() {
+          _issue = copy;
+          _saved = widget.service.savedAt(widget.issueKey);
+          _error = null;
+        });
+      } else if (quiet && ![401, 403, 404].contains(e.statusCode)) {
         _say(e.message);
       } else {
         setState(() => _error = e);
@@ -616,13 +644,39 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Future<void> _addComment() async {
     final text = _commentController.text;
     if (text.trim().isEmpty) return;
+    final service = widget.service;
+    final session = service.connection;
+    if (service.uncertainPosts.contains(widget.issueKey)) {
+      final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: const Text('Send again?'),
+                content: const Text(
+                    'Jira may already have this comment. Check the latest comments before sending it again.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Send again')),
+                ],
+              ));
+      if (!mounted || confirmed != true) return;
+    }
     setState(() => _busy = true);
     try {
+      await service.saveDraft(widget.issueKey, text, uncertain: true);
+      if (!mounted || session != service.connection) return;
       final updated = await widget.service.addComment(
         _issue,
         text,
         mentions: Map.of(_commentController.mentions),
       );
+      if (session == service.connection &&
+          service.drafts[widget.issueKey] == text) {
+        await service.saveDraft(widget.issueKey, '');
+      }
       if (mounted) {
         setState(() => _issue = updated);
         _commentController.clear();
@@ -999,7 +1053,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         ],
                       ),
                       const SizedBox(height: 8),
+                      if (_draftWarning)
+                        const Text('Could not save this draft on your phone.'),
+                      if (_saved != null)
+                        const Text(
+                            'You can draft a comment. Refresh before posting.'),
                       TextField(
+                        readOnly: _busy,
                         key: _composer,
                         focusNode: _composerFocus,
                         controller: _commentController,
@@ -1019,7 +1079,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         child: ValueListenableBuilder<TextEditingValue>(
                           valueListenable: _commentController,
                           builder: (context, value, _) => FilledButton.icon(
-                            onPressed: _busy || value.text.trim().isEmpty
+                            onPressed: _saved != null ||
+                                    _busy ||
+                                    value.text.trim().isEmpty
                                 ? null
                                 : _addComment,
                             icon: _busy
@@ -1423,7 +1485,25 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                ..._header(context, scheme),
+                if (_saved != null)
+                  Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Wrap(
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        spacing: 8,
+                        children: [
+                          const Icon(Icons.offline_pin_outlined),
+                          Text(
+                              'Saved copy · ${DateFormat.yMMMd().add_jm().format(_saved!.toLocal())}'),
+                          TextButton(
+                              onPressed:
+                                  _updating ? null : () => _load(refresh: true),
+                              child: Text(
+                                  _updating ? 'Checking Jira…' : 'Refresh')),
+                        ],
+                      )),
+                for (final part in _header(context, scheme))
+                  IgnorePointer(ignoring: _saved != null, child: part),
                 if (_moving)
                   const Padding(
                     padding: EdgeInsets.only(bottom: 12),
@@ -1434,7 +1514,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 if (!_loading && _error == null && _tipSections > 0)
                   _tipCard(context, _tipSections),
                 for (final id in FieldPrefs.arrange(_fieldIds, _order))
-                  if (_shows(id)) ..._section(context, id),
+                  if (_shows(id))
+                    for (final part in _section(context, id))
+                      IgnorePointer(
+                          ignoring: _saved != null && id != 'Comments',
+                          child: part),
                 _hiddenNote(context),
                 // Room for the Comment button.
                 const SizedBox(height: 80),

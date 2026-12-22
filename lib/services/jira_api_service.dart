@@ -4,6 +4,8 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:flutter/services.dart'
+    show PlatformException, MissingPluginException;
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:http/http.dart' as http;
 import 'package:intl/intl.dart';
@@ -198,7 +200,140 @@ class JiraApiService {
       ..addAll(next);
   }
 
-  /// Unsent comments by ticket key, so leaving a ticket does not lose one.
+  static const _recentKey = 'offline_recent_v1';
+  static const _draftKey = 'offline_drafts_v1';
+  final _recent = <String, Map<String, dynamic>>{};
+  final uncertainPosts = <String>{};
+  Future<void> _writes = Future.value();
+  bool storageFailed = false;
+
+  // Serialise changes so a slow write cannot resurrect a cleared draft.
+  Future<void> _saveLocal(String key, String value) {
+    return _writes = _writes.then((_) async {
+      try {
+        await _storage.write(key: key, value: value);
+      } on PlatformException {
+        storageFailed = true;
+      } on MissingPluginException {
+        storageFailed = true;
+      }
+    });
+  }
+
+  Future<void> saveDraft(String key, String text, {bool? uncertain}) async {
+    if (_connection == null) return;
+    if (text.isEmpty) {
+      drafts.remove(key);
+      draftMentions[key]?.clear();
+      uncertainPosts.remove(key);
+    } else {
+      drafts[key] = text;
+      if (uncertain == true) uncertainPosts.add(key);
+      if (uncertain == false) uncertainPosts.remove(key);
+    }
+    if (!isMock) {
+      await _saveLocal(
+          _draftKey,
+          jsonEncode({
+            for (final entry in drafts.entries)
+              entry.key: {
+                'text': entry.value,
+                'mentions': draftMentions[entry.key],
+                'pending': uncertainPosts.contains(entry.key),
+              }
+          }));
+    }
+  }
+
+  void _resetLocal() {
+    _tickets.clear();
+    _recent.clear();
+    drafts.clear();
+    draftMentions.clear();
+    uncertainPosts.clear();
+    storageFailed = false;
+  }
+
+  Future<void> _forgetLocal() async {
+    _resetLocal();
+    await _writes;
+    await _storage.delete(key: _draftKey);
+    await _storage.delete(key: _recentKey);
+  }
+
+  Future<void> _restoreLocal() async {
+    _resetLocal();
+    await _writes;
+    for (final key in [_draftKey, _recentKey]) {
+      try {
+        final items = jsonDecode(await _storage.read(key: key) ?? '{}') as Map;
+        for (final entry in items.entries) {
+          final id = entry.key as String;
+          final item = entry.value as Map<String, dynamic>;
+          if (key == _draftKey) {
+            drafts[id] = item['text'] as String;
+            draftMentions[id] =
+                Map<String, String>.from(item['mentions'] as Map? ?? {});
+            if (item['pending'] == true) uncertainPosts.add(id);
+          } else {
+            DateTime.parse(item['saved']);
+            Issue.fromJson(item);
+            _recent[id] = item;
+          }
+        }
+      } on FormatException {
+        storageFailed = true;
+      } on TypeError {
+        storageFailed = true;
+      } on PlatformException {
+        storageFailed = true;
+      }
+    }
+  }
+
+  Issue? savedIssue(String key) =>
+      _recent.containsKey(key) ? Issue.fromJson(_recent[key]!) : null;
+  DateTime? savedAt(String key) =>
+      DateTime.tryParse(_recent[key]?['saved'] ?? '');
+
+  Future<void> _rememberIssue(String key, Map<String, dynamic> data) async {
+    final fields = data['fields'] as Map? ?? {};
+    // Keep reading fields only. Exclude rendered HTML, file bytes and unrelated Jira metadata.
+    final item = <String, dynamic>{
+      'saved': DateTime.now().toUtc().toIso8601String(),
+      'id': data['id'],
+      'key': data['key'],
+      'fields': {
+        for (final name in const [
+          'summary',
+          'description',
+          'status',
+          'priority',
+          'issuetype',
+          'project',
+          'assignee',
+          'reporter',
+          'duedate',
+          'created',
+          'updated',
+          'labels',
+          'comment',
+          'subtasks',
+          'issuelinks'
+        ])
+          if (fields.containsKey(name)) name: fields[name]
+      },
+    };
+    _recent.remove(key);
+    if (utf8.encode(jsonEncode(item)).length <= 512 * 1024) _recent[key] = item;
+    while (_recent.length > 20 ||
+        utf8.encode(jsonEncode(_recent)).length > 2 * 1024 * 1024) {
+      _recent.remove(_recent.keys.first);
+    }
+    await _saveLocal(_recentKey, jsonEncode(_recent));
+  }
+
+  /// Unsent comments by ticket key, kept separately from reading history.
   final Map<String, String> drafts = {};
 
   /// Who each draft mentions.
@@ -223,6 +358,7 @@ class JiraApiService {
     final trimmedEmail = email.trim();
 
     if (useSampleData) {
+      _resetLocal();
       _mockIssues = sampleIssues();
       _mockFilters = null;
       _connection = JiraConnection(
@@ -269,7 +405,9 @@ class JiraApiService {
         await _storage.read(key: _emailKey) != trimmedEmail) {
       await _storage.delete(key: _pinsKey);
       _livePins.clear();
+      await _forgetLocal();
     }
+    await _restoreLocal();
     _connection = connection;
     _apiToken = apiToken;
     _mockIssues = null;
@@ -295,6 +433,7 @@ class JiraApiService {
       isMock: false,
     );
     _apiToken = savedToken;
+    await _restoreLocal();
     _livePins
       ..clear()
       ..addAll((await _storage.read(key: _pinsKey) ?? '')
@@ -314,8 +453,7 @@ class JiraApiService {
     _livePins.clear();
     _samplePins.clear();
     await _storage.delete(key: _pinsKey);
-    drafts.clear();
-    draftMentions.clear();
+    await _forgetLocal();
     await SearchHistory.clear();
     await FieldPrefs.forgetCustom();
     await FieldPrefs.resetTip();
@@ -332,6 +470,7 @@ class JiraApiService {
     if (_connection == null) return;
     _tickets.clear();
     if (useSampleData) {
+      _resetLocal();
       _mockIssues ??= sampleIssues();
       _connection = JiraConnection(
         siteUrl: _connection!.siteUrl,
@@ -348,6 +487,7 @@ class JiraApiService {
       );
     }
     _apiToken = savedToken;
+    await _restoreLocal();
     _mockIssues = null;
     _connection = JiraConnection(
       siteUrl: _connection!.siteUrl,
@@ -394,6 +534,10 @@ class JiraApiService {
     final connection = _connection;
     if (connection == null) return IssuePage([]);
     if (view == 'Recent') {
+      if (!isMock) {
+        return IssuePage(
+            _recent.values.toList().reversed.map(Issue.fromJson).toList());
+      }
       return IssuePage(
           _tickets.values.toList().reversed.map((t) => t.issue).toList());
     }
@@ -782,6 +926,7 @@ class JiraApiService {
   /// Full detail for one issue, including comments / subtasks /
   /// attachments. In mock mode this just returns the in-memory copy.
   Future<Issue> fetchIssue(String key) async {
+    final session = _connection;
     if (_connection == null) {
       throw const JiraApiException('Not connected.');
     }
@@ -799,8 +944,19 @@ class JiraApiService {
       // fields can be shown.
       '/rest/api/3/issue/$key?fields=*all&expand=names,schema,renderedFields',
     );
+    if (session != _connection) {
+      throw const JiraApiException('Session changed.');
+    }
+    if ([401, 403, 404].contains(response.statusCode)) {
+      _tickets.remove(key);
+      _recent.remove(key);
+      await _saveLocal(_recentKey, jsonEncode(_recent));
+    }
     _check(response);
-    return Issue.fromJson(_decode(response));
+    final data = _decode(response);
+    final issue = Issue.fromJson(data);
+    await _rememberIssue(issue.key, data);
+    return issue;
   }
 
   /// The statuses this issue can move to, from
@@ -1285,7 +1441,7 @@ class JiraApiService {
 
   final Map<String, Future<Uint8List>> _thumbnails = {};
 
-  /// Tickets opened this session, in memory only: never saved to the phone,
+  /// Full screens in memory, separate from the limited offline copies,
   /// and dropped on sign-out or when switching between sample and live.
   final Map<String, CachedTicket> _tickets = {};
   static const _ticketsKept = 20;

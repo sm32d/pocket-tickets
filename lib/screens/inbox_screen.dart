@@ -137,7 +137,9 @@ class _InboxScreenState extends State<InboxScreen> {
         'Checks descriptions and returned comments on tickets updated in the last 7 days. Some mentions may be missing.',
       'Reported by me' => 'Tickets you reported, including closed ones',
       'Pinned' => 'Open a ticket and choose Pin to inbox from its menu.',
-      _ => 'The last 20 tickets viewed in this session',
+      _ => widget.service.isMock
+          ? 'Tickets viewed in this sample session'
+          : 'Up to 20 saved tickets, available offline',
     };
     return Scaffold(
       appBar: AppBar(title: const Text('Inbox'), actions: [

@@ -263,3 +263,5 @@ Attachments shows a leading paperclip action, an indeterminate progress bar whil
 On live tickets the overflow menu groups link actions beside the copy-key and field controls.
 
 Inbox uses one tonal view selector and a bottom sheet with a check beside the active view. A short line explains the scope above the existing grouped ticket rows.
+
+A saved ticket shows its local fetch time and a Refresh action above the summary. The composer explains when posting is unavailable. Confirm a repeat submission in a dialog.

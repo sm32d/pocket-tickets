@@ -5,3 +5,5 @@ Optional attachments can include photos, videos, audio, documents and other file
 Text shared into Pocket Tickets is parsed locally. Outgoing ticket links disclose the Jira site and ticket key to the recipient selected by the user.
 
 Optional inbox pins store up to 50 ticket keys in secure storage. Keys are sent to the connected Jira site for lookup and removed locally at sign-out.
+
+Offline snapshots and draft text with selected mention names and IDs persist in secure storage on the device. Opening Recent reads local data. Refresh fetches from the connected site. Drafts are sent to Jira only when the user posts. Sign-out deletes snapshots and drafts.

@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:material_ui/material_ui.dart';
+import 'package:jira_mobile/screens/ticket_detail_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
@@ -82,6 +84,78 @@ void main() {
     await restored.setMockMode(false);
     await restored.signOut();
     expect(restored.pinned('WEB-123'), isFalse);
+  });
+
+  test(
+      'offline copies and drafts restore, isolate samples and clear on sign out',
+      () async {
+    final service = await _live((request) async =>
+        http.Response(jsonEncode(_issue(request.url.pathSegments.last)), 200));
+    for (var i = 1; i <= 21; i++) {
+      await service.fetchIssue('WEB-$i');
+    }
+    service.draftMentions['WEB-21'] = {'@Alex': 'a'};
+    await service.saveDraft('WEB-21', '@Alex check', uncertain: true);
+    final restored =
+        JiraApiService(client: MockClient((_) async => http.Response('', 403)));
+    await restored.restoreSavedSession();
+    final recent = await restored.inbox('Recent');
+    expect(recent.length, 20);
+    expect(recent.first.key, 'WEB-21');
+    expect(restored.savedIssue('WEB-1'), isNull);
+    expect(restored.drafts['WEB-21'], '@Alex check');
+    expect(restored.draftMentions['WEB-21']?['@Alex'], 'a');
+    expect(restored.uncertainPosts, contains('WEB-21'));
+    await restored.setMockMode(true);
+    expect(restored.drafts, isEmpty);
+    expect(await restored.inbox('Recent'), isEmpty);
+    await restored.setMockMode(false);
+    expect(restored.savedAt('WEB-21'), isNotNull);
+    await expectLater(
+        restored.fetchIssue('WEB-21'), throwsA(isA<JiraApiException>()));
+    expect(restored.savedIssue('WEB-21'), isNull);
+    await restored.saveDraft('WEB-21', '');
+    expect(restored.uncertainPosts, isEmpty);
+    await restored.signOut();
+    expect(await restored.inbox('Recent'), isEmpty);
+    expect(await const FlutterSecureStorage().read(key: 'offline_recent_v1'),
+        isNull);
+    expect(await const FlutterSecureStorage().read(key: 'offline_drafts_v1'),
+        isNull);
+  });
+
+  testWidgets(
+      'offline details can draft without posting and recover on refresh',
+      (tester) async {
+    final service = await _live(
+        (request) async => http.Response(jsonEncode(_issue('WEB-7')), 200));
+    await service.fetchIssue('WEB-7');
+    await service.saveDraft('WEB-7', 'unfinished');
+    var online = false;
+    final restored = JiraApiService(client: MockClient((request) async {
+      expect(request.method, 'GET');
+      if (!online) throw http.ClientException('offline');
+      return http.Response(jsonEncode(_issue('WEB-7')), 200);
+    }));
+    await restored.restoreSavedSession();
+    await tester.pumpWidget(MaterialApp(
+        home: TicketDetailScreen(
+            service: restored,
+            issueKey: 'WEB-7',
+            initialIssue: (await restored.inbox('Recent')).single)));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Saved copy'), findsOneWidget);
+    expect(find.text('unfinished'), findsOneWidget);
+    await tester.enterText(find.byType(TextField), 'edited offline');
+    await tester.pumpAndSettle();
+    expect(restored.drafts['WEB-7'], 'edited offline');
+    await tester.ensureVisible(find.text('Refresh'));
+    await tester.pumpAndSettle();
+    online = true;
+    await tester.tap(find.text('Refresh'));
+    await tester.pumpAndSettle();
+    expect(find.textContaining('Saved copy'), findsNothing);
+    expect(find.text('edited offline'), findsOneWidget);
   });
 
   test('finds a ticket by its key, ahead of tickets that mention it', () async {

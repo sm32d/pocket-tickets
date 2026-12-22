@@ -137,7 +137,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 8),
               gone(Icons.key_outlined, 'Your API token'),
-              gone(Icons.history, 'Recent searches and unposted comments'),
+              gone(Icons.history,
+                  'Saved tickets, pins, recent searches and unposted comments'),
               gone(Icons.tune, 'Field choices and opened files'),
               const SizedBox(height: 16),
               Text(

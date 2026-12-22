@@ -39,6 +39,8 @@ These exclusions were absent in 0.6.1.
 | `jira_api_token` | API token | Yes |
 | `jira_site_url` | Site address | Yes |
 | `jira_email` | Email | Yes |
+| `offline_recent_v1` | Up to 20 recent ticket snapshots and fetch times (512 KB each, 2 MB total) | Yes |
+| `offline_drafts_v1` | Draft text, mention names and account IDs, pending delivery flags | Yes |
 | `inbox_pins` | Up to 50 pinned ticket keys | Yes |
 | `recent_searches` | Last six searches | Yes |
 | `hidden_ticket_fields` | Fields switched off | Custom field names only |
@@ -47,10 +49,7 @@ These exclusions were absent in 0.6.1.
 | `field_tip_seen:v1` | Whether the "choose fields" card was dealt with | Yes |
 | `theme_mode` | Dark, light or system | No |
 
-Held in memory only, and gone when the app closes: tickets, saved filters,
-picture previews and unposted comments. The last 20 tickets you opened are
-kept so that opening one again is instant; they are dropped on sign out, when
-you switch between sample and live data, and when Android reports low memory. Saving or starring a filter changes it
+Full screen state and previews use a separate memory cache. Saved snapshots contain standard ticket fields, people, comments, subtasks and issue links. They can remain available offline after permission changes. A 401, 403 or 404 on a ticket fetch removes its saved copy. Switching to sample mode hides live snapshots and drafts. Saving or starring a filter changes it
 in your Jira account.
 
 ## Opened and shared files

@@ -130,4 +130,4 @@ Ticket detail calls pickAttachment on the files channel and asks for confirmatio
 
 HomeScreen consumes pending Android links after connection and when notified. Search and RichBody share the same ticket key parser.
 
-InboxScreen loads the selected view when visible. JiraApiService keeps pin keys in secure storage and uses the in-memory ticket cache for Recent. Sample pins stay separate.
+InboxScreen loads the selected view when visible. JiraApiService keeps pin keys in secure storage and uses secure snapshots for live Recent and the in-memory ticket cache for sample Recent. JiraApiService serialises writes, restores drafts and selected mentions with the live session, and records uncertain posts before submitting. Sample pins stay separate.

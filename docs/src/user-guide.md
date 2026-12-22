@@ -46,7 +46,7 @@ Open Inbox and tap Updated to switch views. Updated lists tickets assigned to yo
 
 Mentions checks descriptions and the comments Jira returns for tickets updated in the last seven days. Tap Check next 50 tickets even if a page has no matches. Older comments can be missing. This is a manual check, with no background alerts.
 
-For Pinned, open the Ticket menu (⋮) on a ticket and choose Pin to inbox or Unpin from inbox. Up to 50 ticket keys are saved on this phone until sign-out. Sample pins stay in memory. Recent shows up to 20 tickets viewed this session and may clear when memory runs low.
+For Pinned, open the Ticket menu (⋮) on a ticket and choose Pin to inbox or Unpin from inbox. Up to 50 ticket keys are saved on this phone until sign-out. Sample pins stay in memory. In Inbox, choose Recent to read up to 20 saved live tickets even after restarting offline. The phone keeps up to 2 MB in total and skips tickets over 512 KB. Saved copy shows the time of the last successful fetch. Details may be stale or incomplete. Custom fields, attachments and live results need a connection. Tap Refresh to reconnect before editing or posting. Sign out to erase copies, pins and drafts. Sample data stays in memory.
 
 ## A ticket
 
@@ -111,7 +111,7 @@ To mention someone, type `@`. People already on the ticket are suggested;
 keep typing to search for others who can see it. Only names you pick from the
 suggestions notify anyone.
 
-A comment you have not posted is kept while the app stays open.
+Unposted live comments and selected mentions are saved on this phone as you type. If saving fails, keep your own copy. The app never posts automatically. If you see Send again?, check Jira for the original comment before confirming or tap Cancel. Empty the comment box to discard a draft.
 
 If posting times out, the comment may still have arrived. Reopen the ticket
 before sending it again.
