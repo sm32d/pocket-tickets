@@ -27,7 +27,9 @@ key.properties
 *.keystore
 
 # Local AI assistant tooling (not part of the app)
+.agents/
 .claude/
+.codex/
 .impeccable/
 
 # Generated documentation
