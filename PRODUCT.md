@@ -23,6 +23,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Connect with site URL, email and API token, or try the app with sample data and no credentials.
 - Screens: Onboarding (ending in the sign-in form), My Tickets, Ticket detail, Search, Settings.
+- Ticket detail opens from the tapped card. My Tickets and Search refresh after the return transition finishes.
 - Ticket detail fields can be chosen and reordered; the choice is saved on the device.
 
 ## Capabilities and Constraints

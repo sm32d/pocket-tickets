@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/gestures.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -11,7 +9,9 @@ class Motion {
   static const open = Duration(milliseconds: 520);
   static const close = Duration(milliseconds: 400);
   static const quick = Duration(milliseconds: 260);
-  static const curve = Curves.easeInOutCubicEmphasized;
+  static const pageOpen = Duration(milliseconds: 320);
+  static const pageClose = Duration(milliseconds: 240);
+  static const pageCurve = Curves.easeInOut;
   static const sheetCurve = Cubic(0.16, 1, 0.3, 1);
 }
 
@@ -99,11 +99,16 @@ class OpenFromRoute<T> extends MaterialPageRoute<T> {
 
   @override
   Duration get transitionDuration =>
-      origin == null ? super.transitionDuration : Motion.open;
+      origin == null ? super.transitionDuration : Motion.pageOpen;
 
   @override
   Duration get reverseTransitionDuration =>
-      origin == null ? super.reverseTransitionDuration : Motion.close;
+      origin == null ? super.reverseTransitionDuration : Motion.pageClose;
+
+  // Keep the source card still underneath the expanding screen.
+  @override
+  bool canTransitionFrom(TransitionRoute<dynamic> previousRoute) =>
+      origin == null && super.canTransitionFrom(previousRoute);
 
   @override
   Widget buildTransitions(
@@ -113,7 +118,8 @@ class OpenFromRoute<T> extends MaterialPageRoute<T> {
     Widget child,
   ) {
     final from = origin;
-    if (from == null || stillOf(context)) {
+    if (stillOf(context)) return child;
+    if (from == null) {
       return super
           .buildTransitions(context, animation, secondaryAnimation, child);
     }
@@ -152,35 +158,29 @@ class _Grow extends StatelessWidget {
       animation: animation,
       child: child,
       builder: (context, child) {
-        final t = Motion.curve.transform(animation.value.clamp(0.0, 1.0));
-        final shown = const Interval(0.2, 0.6).transform(t);
-        final tinted = 1 - const Interval(0.1, 0.55).transform(t);
+        final t = Motion.pageCurve.transform(animation.value);
+        final shown = const Interval(0.08, 0.72).transform(t);
         return Stack(
           fit: StackFit.expand,
           children: [
-            // The screen left behind sinks back.
-            IgnorePointer(
-              child: ColoredBox(color: scrim.withValues(alpha: 0.4 * t)),
-            ),
-            ClipPath(
+            if (t < 1)
+              IgnorePointer(
+                child: ColoredBox(color: scrim.withValues(alpha: 0.4 * t)),
+              ),
+            ClipRRect(
               clipper: _Opening(origin, radius, t),
               clipBehavior: Clip.antiAlias,
               child: Stack(
                 fit: StackFit.expand,
                 children: [
-                  ColoredBox(color: tint),
-                  Opacity(
-                    opacity: shown,
-                    child: Transform.translate(
-                      offset: Offset(0, 36 * (1 - t)),
-                      child: child,
+                  child!,
+                  // Fade a solid cover instead of compositing the whole page.
+                  if (shown < 1)
+                    IgnorePointer(
+                      child: ColoredBox(
+                        color: tint.withValues(alpha: 1 - shown),
+                      ),
                     ),
-                  ),
-                  IgnorePointer(
-                    child: ColoredBox(
-                      color: tint.withValues(alpha: 0.9 * tinted * (1 - shown)),
-                    ),
-                  ),
                 ],
               ),
             ),
@@ -191,7 +191,7 @@ class _Grow extends StatelessWidget {
   }
 }
 
-class _Opening extends CustomClipper<Path> {
+class _Opening extends CustomClipper<RRect> {
   const _Opening(this.from, this.radius, this.t);
 
   final Rect from;
@@ -199,15 +199,10 @@ class _Opening extends CustomClipper<Path> {
   final double t;
 
   @override
-  Path getClip(Size size) {
-    return Path()
-      ..addRRect(
-        RRect.fromRectAndRadius(
-          Rect.lerp(from, Offset.zero & size, t)!,
-          Radius.circular(lerpDouble(radius, 0, t)!),
-        ),
+  RRect getClip(Size size) => RRect.fromRectAndRadius(
+        Rect.lerp(from, Offset.zero & size, t)!,
+        Radius.circular(radius * (1 - t)),
       );
-  }
 
   @override
   bool shouldReclip(_Opening old) =>

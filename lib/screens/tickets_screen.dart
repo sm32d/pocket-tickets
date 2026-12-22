@@ -146,20 +146,20 @@ class _TicketsScreenState extends State<TicketsScreen> {
   }
 
   Future<void> _openDetail(Issue issue) async {
-    await Navigator.of(context).push(
-      OpenFromRoute<void>(
-        origin: OpenOrigin.takeRect(),
-        radius: 24,
-        builder: (_) => TicketDetailScreen(
-          service: widget.service,
-          issueKey: issue.key,
-          initialIssue: issue,
-          onSignIn: widget.onSignIn,
-        ),
+    final route = OpenFromRoute<void>(
+      origin: OpenOrigin.takeRect(),
+      radius: 24,
+      builder: (_) => TicketDetailScreen(
+        service: widget.service,
+        issueKey: issue.key,
+        initialIssue: issue,
+        onSignIn: widget.onSignIn,
       ),
     );
-    // Refresh on return, so status / comment changes show up.
-    if (mounted) _load();
+    await Navigator.of(context).push(route);
+    await route.completed;
+    if (!mounted) return;
+    _load();
   }
 
   @override

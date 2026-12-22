@@ -40,7 +40,8 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 
 Every open and close grows out of what was touched and folds back into it, as the onboarding does.
 
-- `OpenFromRoute` is a `MaterialPageRoute` that clips the new screen to a rounded rectangle growing from a source `Rect`, and reverses on pop (also under the back gesture). With no origin, or with system animations off, it is the platform's own transition.
+- `OpenFromRoute` keeps the source still and reveals the destination with a rounded rectangle and a fading cover. With no origin it uses the platform transition. With system animations off it shows the page directly.
+- My Tickets and Search wait for `route.completed` before refreshing so the source card stays in place throughout the return.
 - `OpenOrigin` remembers what was last touched. A tapped card marks its own rectangle (`mark`); anything else falls back to a pill round the last touch (`takeRectOrTouch`). The next route takes it once, so callers pass no rectangles. `main.dart` starts it listening.
 - `showOpenFromDialog` replaces `showDialog`: the dialog scales out of the touch point and back.
 - Bottom sheets use `sheetMotion`, one shared curve and duration.

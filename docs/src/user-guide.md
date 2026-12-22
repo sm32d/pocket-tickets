@@ -42,7 +42,9 @@ shows how many are open and overdue.
 
 ## A ticket
 
-Tap a ticket to open it. The copy button in the top bar copies its key.
+Tap a ticket in My Tickets or Search to open it. The copy button in the top bar copies its key.
+Press **Back** to fold the ticket back into its card before the list refreshes.
+Android's **Remove animations** setting skips this effect.
 
 ### Change status
 

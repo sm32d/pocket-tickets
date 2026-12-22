@@ -384,18 +384,19 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _openDetail(Issue issue) async {
     // A result worth opening makes its search worth keeping.
     if (_filter == null) _remember(_query, jql: _useJql);
-    await Navigator.of(context).push(
-      OpenFromRoute<void>(
-        origin: OpenOrigin.takeRect(),
-        radius: 24,
-        builder: (_) => TicketDetailScreen(
-          service: widget.service,
-          issueKey: issue.key,
-          initialIssue: issue,
-          onSignIn: widget.onSignIn,
-        ),
+    final route = OpenFromRoute<void>(
+      origin: OpenOrigin.takeRect(),
+      radius: 24,
+      builder: (_) => TicketDetailScreen(
+        service: widget.service,
+        issueKey: issue.key,
+        initialIssue: issue,
+        onSignIn: widget.onSignIn,
       ),
     );
+    await Navigator.of(context).push(route);
+    await route.completed;
+    if (!mounted) return;
     // Its status or comments may have changed: read that one again.
     try {
       final fresh = await widget.service.fetchIssue(issue.key);

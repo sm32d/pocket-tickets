@@ -251,3 +251,7 @@ The footer's brand column ends, on every page, with "Made with [heart] in Singap
 - **Don't** wrap content in rounded cards on coloured bands; rules and bands do the dividing.
 - **Don't** reach for a dark phone-mockup landing page; screenshots are printed onto ink, not floated in device chrome.
 - **Don't** use the page's grain or ink shapes as anything that intercepts input.
+
+## Android app motion
+
+Keep the tapped card still. Reveal the next screen from its rounded bounds over 320 ms and fold it back over 240 ms. Use the same ease-in-out curve in both directions so a quick reversal follows the same path. Keep text stationary and fade the cover as the screen expands. Skip the reveal when Android's Remove animations setting is on.
