@@ -62,7 +62,11 @@ void main() {
       'https://ptix.sume.uk/terms/',
       'https://ptix.sume.uk/privacy/',
     ];
-    expect(opened, [...pages, ...pages]);
+    await tester.ensureVisible(find.text('Help & Support'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Help & Support'));
+    await tester.pumpAndSettle();
+    expect(opened, [...pages, ...pages, 'https://ptix.sume.uk/help/']);
     expect(tester.takeException(), isNull);
   });
 

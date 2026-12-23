@@ -271,3 +271,5 @@ My Tickets reports search progress beside Clear all. Partial comment counts and 
 Notifications uses a chronological list grouped by day. The leading icon identifies the event. A filled dot and bold action mark unread rows. An outlined dot marks read rows. All and Unread sit above the feed. View-specific sheets keep Reset and Apply visible while options scroll.
 
 The comment toolbar wraps at phone width. A tonal fill indicates active formatting. Pending files show their size, placement and a remove action. Ticket attachments use four rows per page with range and arrow controls. Owned items expose actions in the Expressive overflow menu.
+
+Comment editing uses a full-screen route with the ticket key below the title. A rounded tonal toolbar keeps formatting and Save changes above the keyboard. Mentions and attachments stay in reading order.

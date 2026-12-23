@@ -22,7 +22,7 @@ It is for four jobs:
 
 ## Where to go
 
-- Using the app: [User guide](user-guide.md)
+- Using the app: [Help & Support](user-guide.md)
 - What it stores and sends: [Data and security](security.md)
 - Building and testing: [Development](development.md)
 - How the code fits together: [Architecture](architecture.md)

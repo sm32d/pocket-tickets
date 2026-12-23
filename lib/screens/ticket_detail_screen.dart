@@ -660,61 +660,15 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             ]
           }
         : jsonDecode(jsonEncode(c.document)) as Map<String, dynamic>;
-    final parts = <Map>[];
-    void collect(dynamic node) {
-      if (node is Map) {
-        if (node['type'] == 'text') parts.add(node);
-        if (node['content'] is List) {
-          for (final child in node['content']) {
-            collect(child);
-          }
-        }
-      }
-    }
-
-    collect(doc);
-    if (parts.isEmpty) {
-      doc['content'].add({
-        'type': 'paragraph',
-        'content': [
-          {'type': 'text', 'text': ''}
-        ]
-      });
-      collect(doc);
-    }
-    final save = await showDialog<bool>(
-        context: context,
-        builder: (ctx) => AlertDialog(
-              title: const Text('Edit comment'),
-              content: SingleChildScrollView(
-                  child: Column(mainAxisSize: MainAxisSize.min, children: [
-                if (c.document != null)
-                  const Text('Formatting, mentions and files stay in place.'),
-                for (final part in parts)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: TextFormField(
-                          initialValue: part['text'],
-                          minLines: 1,
-                          maxLines: 6,
-                          onChanged: (v) => part['text'] = v)),
-              ])),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Cancel')),
-                FilledButton(
-                    onPressed: () => Navigator.pop(ctx, true),
-                    child: const Text('Save changes'))
-              ],
-            ));
-    if (save != true || !mounted) return;
-    if (parts.any((p) => p['text'].isEmpty) ||
-        parts.every((p) => p['text'].trim().isEmpty)) {
-      _say('Keep text in each field or delete the comment.');
-      return;
-    }
-    await _change(() => widget.service.changeComment(_issue, c, doc));
+    final updated = await Navigator.of(context).push<Issue>(MaterialPageRoute(
+      fullscreenDialog: true,
+      builder: (_) => _CommentEditor(
+        ticket: _issue.key,
+        document: doc,
+        save: () => widget.service.changeComment(_issue, c, doc),
+      ),
+    ));
+    if (mounted && updated != null) setState(() => _issue = updated);
   }
 
   Widget _actions({IssueComment? comment, Attachment? file}) => MenuAnchor(
@@ -867,29 +821,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                       tooltip: 'Attach to comment',
                       onPressed: _busy || _picking ? null : _pickForComment,
                       icon: const Icon(Icons.attach_file)),
-                  for (final item in const [
-                    (1, 'Bold', Icons.format_bold),
-                    (2, 'Italic', Icons.format_italic),
-                    (4, 'Underline', Icons.format_underline),
-                    (8, 'Inline code', Icons.code)
-                  ])
-                    IconButton.filledTonal(
-                        style: !c.active(item.$1)
-                            ? IconButton.styleFrom(
-                                backgroundColor: Colors.transparent,
-                                foregroundColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant)
-                            : null,
-                        tooltip: item.$2,
-                        isSelected: c.active(item.$1),
-                        onPressed: _busy
-                            ? null
-                            : () {
-                                _composerFocus.requestFocus();
-                                c.toggle(item.$1);
-                              },
-                        icon: Icon(item.$3)),
+                  ..._formatActions(context, c, _composerFocus, _busy),
                   IconButton(
                       tooltip: 'Bulleted list',
                       onPressed: _busy
@@ -1753,6 +1685,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                 // Out of the way while typing.
                 MediaQuery.viewInsetsOf(context).bottom == 0
             ? FloatingActionButton.extended(
+                heroTag: null,
                 onPressed: _jumpToComment,
                 tooltip: 'Add a comment',
                 // Shrinks to its icon while reading on, so it stops
@@ -2477,4 +2410,323 @@ class _SpinState extends State<_Spin> with SingleTickerProviderStateMixin {
   Widget build(BuildContext context) => MediaQuery.disableAnimationsOf(context)
       ? widget.child
       : RotationTransition(turns: _turns, child: widget.child);
+}
+
+List<Widget> _formatActions(BuildContext context, MentionController c,
+        FocusNode focus, bool busy) =>
+    [
+      for (final item in const [
+        (1, 'Bold', Icons.format_bold),
+        (2, 'Italic', Icons.format_italic),
+        (4, 'Underline', Icons.format_underline),
+        (8, 'Inline code', Icons.code)
+      ])
+        IconButton.filledTonal(
+            style: !c.active(item.$1)
+                ? IconButton.styleFrom(
+                    backgroundColor: Colors.transparent,
+                    foregroundColor:
+                        Theme.of(context).colorScheme.onSurfaceVariant)
+                : null,
+            tooltip: item.$2,
+            isSelected: c.active(item.$1),
+            onPressed: busy
+                ? null
+                : () {
+                    focus.requestFocus();
+                    c.toggle(item.$1);
+                  },
+            icon: Icon(item.$3)),
+    ];
+
+class _CommentEditor extends StatefulWidget {
+  const _CommentEditor(
+      {required this.ticket, required this.document, required this.save});
+  final String ticket;
+  final Map<String, dynamic> document;
+  final Future<Issue> Function() save;
+
+  @override
+  State<_CommentEditor> createState() => _CommentEditorState();
+}
+
+class _CommentEditorState extends State<_CommentEditor> {
+  static const marks = {'strong': 1, 'em': 2, 'underline': 4, 'code': 8};
+  final fields = <MentionController, FocusNode>{};
+  final sections = <Widget>[];
+  final write = <void Function()>[];
+  final original = <MentionController, (String, String)>{};
+  MentionController? active;
+  bool saving = false;
+  String? error;
+  bool get changed =>
+      fields.keys.any((c) => original[c] != (c.text, c.formats));
+
+  @override
+  void initState() {
+    super.initState();
+    collect(widget.document);
+    if (fields.isEmpty) {
+      final paragraph = <String, dynamic>{
+        'type': 'paragraph',
+        'content': <dynamic>[
+          {'type': 'text', 'text': ''}
+        ]
+      };
+      widget.document['content'].add(paragraph);
+      collect(paragraph);
+    }
+  }
+
+  // Combine adjacent Jira text runs into a single editable sentence. Keep
+  // structural nodes and unfamiliar marks intact, including link targets.
+  void collect(Map parent) {
+    final children = parent['content'] as List? ?? [];
+    final output = <List<Map> Function()>[];
+    if (children.isNotEmpty) {
+      write.add(
+          () => parent['content'] = [for (final build in output) ...build()]);
+    }
+    for (int i = 0; i < children.length;) {
+      final node = children[i++] as Map<String, dynamic>;
+      final type = node['type'];
+      if (type != 'text' && type != 'hardBreak') {
+        output.add(() => [node]);
+        if (node['content'] is List) {
+          collect(node);
+        } else {
+          final attrs = node['attrs'] as Map? ?? {};
+          final mention = type == 'mention';
+          final label = attrs['text'] ??
+              attrs['alt'] ??
+              attrs['url'] ??
+              attrs['shortName'] ??
+              (mention
+                  ? 'Mention'
+                  : type == 'media'
+                      ? 'Attachment'
+                      : '$type');
+          sections.add(Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(children: [
+                Icon(mention ? Icons.person_outline : Icons.attach_file,
+                    size: 18),
+                const SizedBox(width: 8),
+                Flexible(
+                    child: Text('$label',
+                        maxLines: 2, overflow: TextOverflow.ellipsis)),
+              ])));
+        }
+        continue;
+      }
+      bool supported(Map n) =>
+          n['type'] == 'hardBreak' ||
+          parent['type'] != 'codeBlock' &&
+              n['type'] == 'text' &&
+              (n['marks'] as List? ?? [])
+                  .every((m) => marks.containsKey(m['type']));
+      final rich = supported(node);
+      final runs = [node];
+      while (rich && i < children.length && supported(children[i])) {
+        runs.add(children[i++] as Map<String, dynamic>);
+      }
+      int mask(Map n) => (n['marks'] as List? ?? [])
+          .fold<int>(0, (v, m) => v | (marks[m['type']] ?? 0));
+      String content(Map n) =>
+          n['type'] == 'hardBreak' ? '\n' : n['text'] as String;
+      final c = MentionController(
+          text: runs.map(content).join(),
+          formats: runs
+              .map((n) => String.fromCharCode(48 + mask(n)) * content(n).length)
+              .join());
+      final focus = FocusNode();
+      original[c] = (c.text, c.formats);
+      focus.addListener(() {
+        if (focus.hasFocus) setState(() => active = rich ? c : null);
+      });
+      if (fields.isEmpty && rich) active = c;
+      fields[c] = focus;
+      sections.add(TextFormField(
+        controller: c,
+        focusNode: focus,
+        autofocus: fields.length == 1,
+        textCapitalization: TextCapitalization.sentences,
+        minLines: 1,
+        maxLines: null,
+        decoration: InputDecoration(
+            prefixIcon: rich
+                ? null
+                : Icon(parent['type'] == 'codeBlock'
+                    ? Icons.code
+                    : Icons.lock_outline),
+            hintText: 'Write a comment',
+            filled: false,
+            border: InputBorder.none,
+            enabledBorder: InputBorder.none,
+            focusedBorder: InputBorder.none,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12)),
+      ));
+      output.add(() {
+        if (original[c] == (c.text, c.formats)) return runs;
+        final result = <Map>[];
+        for (int pos = 0; pos < c.text.length;) {
+          final start = pos;
+          final bits = c.styleAt(pos++);
+          if (c.text[start] == '\n' && parent['type'] != 'codeBlock') {
+            result.add({'type': 'hardBreak'});
+            continue;
+          }
+          while (pos < c.text.length &&
+              c.styleAt(pos) == bits &&
+              c.text[pos] != '\n') {
+            pos++;
+          }
+          final styles = [
+            for (final entry in marks.entries)
+              if (bits & entry.value != 0) {'type': entry.key}
+          ];
+          result.add(<String, dynamic>{
+            ...node,
+            'type': 'text',
+            'text': c.text.substring(start, pos),
+            if (rich) 'marks': styles
+          }..removeWhere((key, value) =>
+              key == 'marks' && value is List && value.isEmpty));
+        }
+        return result;
+      });
+    }
+  }
+
+  @override
+  void dispose() {
+    fields.forEach((c, f) {
+      f.dispose();
+      c.dispose();
+    });
+    super.dispose();
+  }
+
+  Future<void> close() async {
+    if (saving) return;
+    if (changed) {
+      final discard = await showDialog<bool>(
+          context: context,
+          builder: (ctx) =>
+              AlertDialog(title: const Text('Discard changes?'), actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Keep editing')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Discard')),
+              ]));
+      if (discard != true || !mounted) return;
+    }
+    Navigator.pop(context);
+  }
+
+  Future<void> submit() async {
+    setState(() {
+      saving = true;
+      error = null;
+    });
+    for (final apply in write) {
+      apply();
+    }
+    try {
+      final result = await widget.save();
+      if (mounted) Navigator.pop(context, result);
+    } on JiraApiException catch (e) {
+      if (mounted) {
+        setState(() {
+          saving = false;
+          error = e.message;
+        });
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colours = theme.colorScheme;
+    return ListenableBuilder(
+        listenable: Listenable.merge(fields.keys.toList()),
+        builder: (context, _) {
+          final c = active;
+          final valid = fields.keys.any((item) => item.text.trim().isNotEmpty);
+          return PopScope(
+              canPop: !changed && !saving,
+              onPopInvokedWithResult: (popped, _) {
+                if (!popped) close();
+              },
+              child: Scaffold(
+                  appBar: AppBar(
+                      leading: IconButton(
+                          tooltip: 'Close',
+                          onPressed: saving ? null : close,
+                          icon: const Icon(Icons.close)),
+                      title: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text('Edit comment',
+                                style: theme.textTheme.titleLarge),
+                            Text(widget.ticket,
+                                style: theme.textTheme.labelMedium
+                                    ?.copyWith(color: colours.primary)),
+                          ])),
+                  body: SafeArea(
+                      top: false,
+                      child: Column(children: [
+                        Expanded(
+                            child: AbsorbPointer(
+                                absorbing: saving,
+                                child: SingleChildScrollView(
+                                    padding: const EdgeInsets.fromLTRB(
+                                        20, 16, 20, 32),
+                                    child: Column(
+                                        crossAxisAlignment:
+                                            CrossAxisAlignment.stretch,
+                                        children: sections)))),
+                        if (error != null || !valid)
+                          Padding(
+                              padding: const EdgeInsets.all(8),
+                              child: Text(
+                                  error ??
+                                      'Enter some text to save your comment.',
+                                  style: TextStyle(color: colours.error))),
+                        Padding(
+                            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+                            child: Material(
+                                borderRadius: BorderRadius.circular(28),
+                                color: colours.surfaceContainerHigh,
+                                child: Padding(
+                                    padding: const EdgeInsets.symmetric(
+                                        horizontal: 8, vertical: 8),
+                                    child: Wrap(
+                                        alignment: WrapAlignment.center,
+                                        crossAxisAlignment:
+                                            WrapCrossAlignment.center,
+                                        children: [
+                                          if (c != null)
+                                            TextFieldTapRegion(
+                                                child: Wrap(
+                                                    children: _formatActions(
+                                                        context,
+                                                        c,
+                                                        fields[c]!,
+                                                        saving))),
+                                          FilledButton(
+                                              onPressed:
+                                                  !saving && changed && valid
+                                                      ? submit
+                                                      : null,
+                                              child: Text(saving
+                                                  ? 'Saving…'
+                                                  : 'Save changes')),
+                                        ])))),
+                      ]))));
+        });
+  }
 }

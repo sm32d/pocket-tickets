@@ -13,7 +13,7 @@ A free, open source, third-party Android app for Jira Cloud.
 
 [**Download**](https://github.com/sm32d/pocket-tickets/releases/latest) ·
 [Website](https://ptix.sume.uk) ·
-[User guide](https://ptix.sume.uk/guide/) ·
+[Help & Support](https://ptix.sume.uk/help/) ·
 [Privacy](https://ptix.sume.uk/privacy/)
 
 <br>
@@ -34,7 +34,7 @@ A free, open source, third-party Android app for Jira Cloud.
 | | |
 | --- | --- |
 | **Check** | Everything assigned to you, ordered by due date, with an overdue count. Search all pages and filter by project, status or priority. |
-| **Act** | Change a ticket's status, assignee, priority, due date or labels. Format replies, mention people and attach files at the cursor. Edit or delete your comments and manage your own uploads. |
+| **Act** | Change a ticket's status, assignee, priority, due date or labels. Format replies, mention people and attach files at the cursor. Edit your comments full screen or delete them and manage your own uploads. |
 | **Read** | Open a ticket from a card or a shared Jira link. Copy or share its link. Read paged comment threads and embedded Jira filter results. Reorder custom fields and browse subtasks, linked issues and attachments. Attach screenshots and files up to 10 MB to the ticket. Back returns you to the card before the list refreshes. |
 | **Offline** | Read up to 20 recent tickets and draft comments offline. Refresh before posting. Sign out to clear secure local copies and drafts. |
 | **Inbox** | Choose notification types for assigned and reported tickets, include direct mentions across Jira and track unread activity locally. Filter updated or reported tickets and set a Due by date. Pin tickets or reopen recent ones. |
@@ -58,7 +58,7 @@ Server, Data Center, SSO and OAuth are not supported.
 ## Install
 
 Download the [signed APK for 0.6.1](https://github.com/sm32d/pocket-tickets/releases/download/v0.6.1/pocket-tickets-0.6.1.apk) and
-open it on your phone. The [user guide](https://ptix.sume.uk/guide/) walks
+open it on your phone. The [Help & Support](https://ptix.sume.uk/help/) page walks
 through connecting your Jira site.
 
 ## Build from source
@@ -83,7 +83,7 @@ Tap **Try sample tickets**, or connect your site with an
 
 | | |
 | --- | --- |
-| [User guide](https://ptix.sume.uk/guide/) | Using the app and fixing common problems |
+| [Help & Support](https://ptix.sume.uk/help/) | Using the app and fixing common problems |
 | [Changelog](https://ptix.sume.uk/changelog/) | What changed in each release |
 | [Privacy policy](https://ptix.sume.uk/privacy/) | How the app, website, support and closed testing handle data |
 | [Terms of use](https://ptix.sume.uk/terms/) | Free use, voluntary donations, account responsibilities and licence terms |

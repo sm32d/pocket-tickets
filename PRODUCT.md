@@ -15,7 +15,7 @@ Any Jira Cloud user, working with their tickets from a phone.
 A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Check my tickets: what is assigned, open and overdue.
-- Act on a ticket: change status, assignee, priority, due date or labels, add comments and attach screenshots or files up to 10 MB to the ticket. The comment composer supports rich text, mentions and files at the cursor. Users can correct or delete their own comments and upload corrections or delete their own files. Attachments page four at a time.
+- Act on a ticket: change status, assignee, priority, due date or labels, add comments and attach screenshots or files up to 10 MB to the ticket. The comment composer supports rich text, mentions and files at the cursor. Users can edit their own comments full screen, change formatting or delete comments and upload corrections or delete their own files. Attachments page four at a time.
 - Read full details, including custom fields and linked issues.
 - Find any ticket by text, JQL or a saved Jira filter, and save or star filters.
 
@@ -50,3 +50,5 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Sample tickets in `lib/data/sample_issues.dart` are made up and must stay labelled `SAMPLE` in the UI.
 - There are no testimonials, usage figures or customer claims; do not invent any.
+
+Settings opens Help & Support at /help/.

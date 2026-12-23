@@ -105,6 +105,43 @@ void main() {
       await service.uploadAttachment(issue, 'page$n.txt', Uint8List(10));
     }
     issue = await service.fetchIssue(issue.key);
+    issue = await service.changeComment(issue, issue.comments[1], {
+      'type': 'doc',
+      'version': 1,
+      'content': [
+        {
+          'type': 'paragraph',
+          'content': [
+            {
+              'type': 'mention',
+              'attrs': {'id': 'sample-other', 'text': '@Priya'}
+            },
+            {'type': 'text', 'text': 'I checked the '},
+            {
+              'type': 'text',
+              'text': 'login fix',
+              'marks': [
+                {'type': 'strong'}
+              ]
+            },
+            {'type': 'text', 'text': ' on a slow connection. It works now.'},
+          ]
+        },
+        {
+          'type': 'mediaGroup',
+          'content': [
+            {
+              'type': 'media',
+              'attrs': {
+                'type': 'file',
+                'id': 'sample-file',
+                'alt': 'login-check.png'
+              }
+            }
+          ]
+        }
+      ]
+    });
     await tester.pumpWidget(MaterialApp(
         home: TicketDetailScreen(
             service: service, issueKey: issue.key, initialIssue: issue)));
@@ -126,10 +163,26 @@ void main() {
     expect((await service.fetchIssue(issue.key)).attachments, hasLength(6));
     await tap(find.byTooltip('Comment actions'));
     await tap(find.text('Edit comment'));
+    expect(find.byType(TextFormField), findsOneWidget);
+    final editor = tester
+        .widget<TextFormField>(find.byType(TextFormField))
+        .controller! as MentionController;
+    expect(editor.styleAt(15), 1);
+    expect(find.text('login-check.png'), findsOneWidget);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 310);
     await tester.enterText(find.byType(TextFormField), 'Corrected sample');
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.text('Save changes')).dy, lessThan(510));
+    await tap(find.byTooltip('Close'));
+    await tap(find.text('Keep editing'));
+    expect(find.text('Corrected sample'), findsOneWidget);
+    tester.view.resetViewInsets();
     await tap(find.text('Save changes'));
-    expect((await service.fetchIssue(issue.key)).comments[1].body,
-        'Corrected sample');
+    final saved =
+        (await service.fetchIssue(issue.key)).comments[1].document!['content'];
+    expect(saved[0]['content'][1]['text'], 'Corrected sample');
+    expect(saved[0]['content'][0]['attrs']['id'], 'sample-other');
+    expect(saved[1]['content'][0]['attrs']['id'], 'sample-file');
     await tap(find.byTooltip('Comment actions'));
     await tap(find.text('Delete comment'));
     await tap(find.text('Delete'));

@@ -136,4 +136,4 @@ My Tickets follows page tokens while a filter or search is active. Issue preserv
 
 InboxEvent turns returned comments, attachments and expanded histories into per-ticket event IDs. InboxScreen sorts and deduplicates results and reports the loaded unread count to HomeScreen. Preferences and read identifiers follow the same secure session lifecycle as drafts. Sample activity is generated locally.
 
-MentionController tracks formatting per UTF-16 offset and adjusts file positions during edits. commentBlocks produces ADF paragraphs and bullet lists. Pending file bytes and uploaded references live in the session. Editing modifies text nodes in the original comment document.
+MentionController tracks formatting per UTF-16 offset and adjusts file positions during edits. commentBlocks produces ADF paragraphs and bullet lists. Pending file bytes and uploaded references live in the session. The full-screen comment editor groups adjacent styled text and hard breaks in a MentionController, then writes changes to a copy of the Jira document. It preserves mention and media nodes and keeps edits open if Jira rejects the save.

@@ -1,4 +1,4 @@
-# User guide
+# Help & Support
 
 ## Getting started
 
@@ -112,7 +112,7 @@ Put the cursor where a file should appear and tap the paperclip above the commen
 
 Tap Post comment, then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.
 
-On your own comments open Comment actions (⋮). Edit comment lets you correct text sections separately while keeping formatting, mentions and media. Tap Save changes. Delete comment asks for confirmation and leaves files on the ticket. Jira permissions apply.
+On your own comments open Comment actions (⋮). Edit comment opens a full-screen editor. Select text to change bold, italic, underline or inline code using the bottom toolbar. Mentions and files stay in place. Tap Save changes, or close and choose Keep editing or Discard. Delete comment asks for confirmation and leaves files on the ticket. Jira permissions apply.
 
 Ticket detail fetches missing comment pages automatically. If the number shown is less than the total, pull down to retry.
 
@@ -215,6 +215,8 @@ close the app.
 
 ## Settings
 
+Tap **Help & Support** to open the [online help page](https://ptix.sume.uk/help/) in your browser.
+
 - **Account** shows your site and email, and whether Jira still accepts your
   token. If Jira cannot be reached, tap **Retry**.
 - **Try sample tickets** switches to sample tickets until you close the app or
@@ -225,7 +227,7 @@ close the app.
   **Leave sample data**.
 - **Theme** is System (the default), Light or Dark. On Android 12 and newer
   the colours follow your phone's wallpaper and colour style.
-- **About** links to this guide, your API tokens, the terms of use, the privacy
+- **About** links to Help & Support, your API tokens, the terms of use, the privacy
   policy and the open source licences, and can replay the introduction.
 
 ## What text formatting shows
