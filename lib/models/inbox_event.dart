@@ -71,12 +71,18 @@ class InboxEvent {
             at);
       }
     }
+    final taggedDescription = mentions(fields['description']);
+    var descriptionAt = DateTime.tryParse(fields['created'] as String? ?? '');
     for (final history
         in (data['changelog']?['histories'] as List? ?? []).whereType<Map>()) {
       final at = DateTime.tryParse('${history['created']}');
       if (at == null) continue;
       for (final item in (history['items'] as List? ?? []).whereType<Map>()) {
         final field = '${item['fieldId'] ?? item['field']}'.toLowerCase();
+        if (field == 'description' &&
+            (descriptionAt == null || at.isAfter(descriptionAt))) {
+          descriptionAt = at;
+        }
         final kind = const {
           'status': 'Status',
           'priority': 'Priority',
@@ -99,6 +105,16 @@ class InboxEvent {
             "${item['fromString'] ?? 'None'} → ${item['toString'] ?? 'None'}",
             at);
       }
+    }
+    if (taggedDescription && descriptionAt != null) {
+      yield InboxEvent(
+          '$prefix:description:mention',
+          issue,
+          'Mentions',
+          const JiraUser(accountId: '', displayName: 'The description'),
+          'mentions you',
+          issue.summary,
+          descriptionAt);
     }
   }
 }

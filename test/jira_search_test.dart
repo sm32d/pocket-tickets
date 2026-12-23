@@ -389,8 +389,7 @@ void main() {
     });
   }
 
-  test('ignore unrelated changes even if Jira returns a watched ticket',
-      () async {
+  test('only direct mentions survive on unrelated tickets', () async {
     final service = await _live((request) async {
       if (request.url.path.endsWith('/myself')) {
         return http.Response('{"accountId":"me"}', 200);
@@ -401,11 +400,34 @@ void main() {
               {
                 'key': 'ABC-4',
                 'fields': {
+                  'created': DateTime.now().toIso8601String(),
+                  'description': {
+                    'type': 'doc',
+                    'content': [
+                      {
+                        'type': 'mention',
+                        'attrs': {'id': 'me'}
+                      }
+                    ]
+                  },
                   'assignee': {'accountId': 'other'},
                   'reporter': {'accountId': 'other'},
                   'comment': {
                     'comments': [
-                      {'id': '9', 'body': 'unrelated'}
+                      {'id': '9', 'body': 'unrelated'},
+                      for (final id in ['me', 'other'])
+                        {
+                          'id': id,
+                          'body': {
+                            'type': 'doc',
+                            'content': [
+                              {
+                                'type': 'mention',
+                                'attrs': {'id': id, 'text': '@Alex'}
+                              }
+                            ]
+                          }
+                        }
                     ]
                   }
                 }
@@ -414,7 +436,9 @@ void main() {
           }),
           200);
     });
-    expect((await service.inbox('Notifications')).events, isEmpty);
+    final events = (await service.inbox('Notifications')).events;
+    expect(events.map((e) => e.kind), ['Mentions', 'Mentions']);
+    expect(events.first.id, endsWith(':c:me'));
   });
 
   test('own comment edits and deletes and file removal use the right endpoints',

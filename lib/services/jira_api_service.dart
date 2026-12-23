@@ -631,7 +631,8 @@ class JiraApiService {
           .where((i) => switch (view) {
                 'Pinned' => pinned(i.key),
                 'Reported by me' => i.reporter.accountId == 'sample-me',
-                'Notifications' => related(i),
+                'Notifications' => related(i) ||
+                    i.comments.any((c) => c.body.contains('@Alex Kim')),
                 'Due by' => i.assignee.accountId == 'sample-me' &&
                     !i.isDone &&
                     i.dueDate != null &&
@@ -644,7 +645,14 @@ class JiraApiService {
           .toList()
         ..sort((a, b) => b.updated.compareTo(a.updated));
       return IssuePage(matches,
-          events: activity ? sampleActivity(matches) : const []);
+          events: activity
+              ? sampleActivity(matches)
+                  .where((e) =>
+                      view != 'Notifications' ||
+                      related(e.issue) ||
+                      e.kind == 'Mentions')
+                  .toList()
+              : const []);
     }
     if (view == 'Mentions' ||
         view == 'Notifications' ||
@@ -657,10 +665,8 @@ class JiraApiService {
       }
       inboxAccount = id;
       if (view == 'Notifications') {
-        return searchIssuesByJql(
-            'updated >= -7d AND (assignee = currentUser() OR reporter = currentUser()) ORDER BY updated DESC',
-            activity: true,
-            personal: true);
+        return searchIssuesByJql('updated >= -7d ORDER BY updated DESC',
+            activity: true, personal: true);
       }
       if (view == 'Mentions') {
         return searchIssuesByJql('updated >= -7d ORDER BY updated DESC',
@@ -859,8 +865,10 @@ class JiraApiService {
       events: [
         if (activity)
           for (var i = 0; i < issues.length; i++)
-            if (!personal || related(issues[i]))
-              ...InboxEvent.fromTicket(issues[i], raw[i], inboxAccount)
+            for (final event
+                in InboxEvent.fromTicket(issues[i], raw[i], inboxAccount))
+              if (!personal || event.kind == 'Mentions' || related(issues[i]))
+                event
       ],
       more: next == null
           ? null

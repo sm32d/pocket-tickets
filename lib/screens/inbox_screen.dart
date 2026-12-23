@@ -285,7 +285,7 @@ class _InboxScreenState extends State<InboxScreen> {
                                 child: ListView(shrinkWrap: true, children: [
                               if (feed) ...[
                                 const Text(
-                                    'Activity on tickets assigned to you or reported by you from the last 7 days. Read status stays on this phone.'),
+                                    'The last 7 days of activity on tickets you reported or are assigned to, plus direct mentions on any ticket. Read status stays on this phone.'),
                                 for (final k in InboxEvent.kinds)
                                   toggle(k, 'event:$k',
                                       InboxEvent.defaults.contains(k)),
@@ -500,7 +500,7 @@ class _InboxScreenState extends State<InboxScreen> {
     final theme = Theme.of(context);
     final hint = switch (view) {
       'Updated' => 'Assigned to you, newest changes first',
-      'Notifications' => 'Assigned to you or reported by you · Last 7 days',
+      'Notifications' => 'Assigned, reported or @mentioned · Last 7 days',
       'Due by' =>
         'Open tickets assigned to you · ${prefs['deadline'] ?? 'Today'}${prefs['overdue'] == 'yes' && prefs['deadline'] != 'Overdue' ? ' including overdue' : ''}',
       'Mentions' =>

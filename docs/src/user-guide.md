@@ -41,7 +41,7 @@ shows how many are open and overdue.
 
 ## Inbox
 
-Inbox opens on Notifications. Tap the view name to switch. The feed uses the last seven days of activity returned for tickets assigned to you or reported by you. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.
+Inbox opens on Notifications. Tap the view name to switch. The feed uses the last seven days of activity returned for tickets assigned to you or reported by you. On other tickets, only direct @mentions in returned comments and descriptions appear. Some comments may be missing. Description mentions use the latest available description edit time or the ticket creation time. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.
 
 Tap a notification to open its ticket and mark it read. Use the dot to mark it read or unread without opening it. All and Unread switch the list. The Inbox badge counts unread items in the loaded feed. Mark all read covers loaded notifications matching your preferences. Read states stay on this phone and do not change the Jira bell.
 
