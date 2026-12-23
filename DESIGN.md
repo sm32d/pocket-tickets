@@ -272,6 +272,6 @@ Notifications uses a chronological list grouped by day. The leading icon identif
 
 The comment toolbar wraps at phone width. A tonal fill indicates active formatting. Pending files show their size, placement and a remove action. Ticket attachments use four rows per page with range and arrow controls. Owned items expose actions in the Expressive overflow menu.
 
-Comment editing uses a full-screen route with the ticket key below the title. A rounded tonal toolbar keeps formatting and Save changes above the keyboard. Mentions and attachments stay in reading order.
+The expand button beside Comments opens a full-screen composer with the ticket key and Post in the top bar. The rounded toolbar sits above the keyboard. Return to ticket restores the inline draft. Comment editing uses a full-screen route with the ticket key below the title. A rounded tonal toolbar keeps formatting and Save changes above the keyboard. Mentions and attachments stay in reading order.
 
 Help & Support keeps its contents scrollable on short desktop screens. At 520px and below the decorative shapes yield space to the full heading. Website and Play screenshots use the same dark Material You palette, captured on a physical phone with sample tickets.

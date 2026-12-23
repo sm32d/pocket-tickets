@@ -71,7 +71,26 @@ void main() {
     }
 
     await tool('Bold');
+    tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
+    addTearDown(tester.view.reset);
+    await tester.pumpAndSettle();
+    await tool('Write in full screen');
+    tester.view.viewInsets = const FakeViewPadding(bottom: 310);
+    await tester.pumpAndSettle();
+    expect(tester.getBottomLeft(find.byTooltip('Bold')).dy, lessThan(490));
+    expect(find.text('Add comment'), findsOneWidget);
+    expect(controller.selection,
+        const TextSelection(baseOffset: 0, extentOffset: 7));
     await tool('Attach to comment');
+    await tester.binding.handlePopRoute();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Write in full screen'), findsOneWidget);
+    expect(find.text('evidence.png'), findsOneWidget);
+    expect(controller.text, 'Testing the update');
+    await tool('Write in full screen');
+    await tool('Return to ticket');
+    expect(find.text('Testing the update'), findsOneWidget);
     await tester.ensureVisible(find.text('Post comment'));
     await tester.pumpAndSettle();
     expect((await service.fetchIssue(issue.key)).attachments.length,
@@ -79,7 +98,9 @@ void main() {
     await tool('Remove file');
     expect(find.text('evidence.png'), findsNothing);
     await tool('Attach to comment');
-    await tap('Post comment');
+    await tool('Write in full screen');
+    await tap('Post');
+    expect(find.byTooltip('Return to ticket'), findsNothing);
     final updated = await service.fetchIssue(issue.key);
     expect(updated.attachments.last.filename, 'evidence.png');
     expect(updated.comments.last.body, contains('evidence.png'));
@@ -310,6 +331,8 @@ void main() {
     await tester.pumpAndSettle();
 
     final field = find.byType(TextField);
+    await tester.tap(find.byTooltip('Write in full screen'));
+    await tester.pumpAndSettle();
     await tester.enterText(field, 'Ask @pri');
     await tester.pump(const Duration(milliseconds: 300));
     await tester.pumpAndSettle();
@@ -318,6 +341,9 @@ void main() {
 
     final controller =
         tester.widget<TextField>(field).controller! as MentionController;
+    await tester.tap(find.byTooltip('Return to ticket'));
+    await tester.pumpAndSettle();
+    expect(tester.widget<TextField>(field).controller, same(controller));
     expect(controller.text, 'Ask @Priya Nair ');
     expect(controller.mentions.keys, ['@Priya Nair']);
     // The strip has gone.

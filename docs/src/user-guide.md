@@ -114,13 +114,15 @@ Tap **Comment** to jump to the comment box. The button shrinks to an icon
 while you scroll down, so it does not cover what you are reading. The newest comment is listed
 first.
 
+To write a longer reply, tap Write in full screen (diagonal arrows) beside Comments. The ticket key and Post stay at the top. The paperclip and formatting tools sit above the keyboard. Tap Return to ticket or use Back after closing the keyboard to continue inline. Switching views keeps your text, formatting, mentions and selected files without posting.
+
 Select text or turn on Bold, Italic, Underline or Inline code before typing. Bulleted list toggles a bullet at the start of the current line. To start another item, press Enter and tap the list button again.
 
 ### Attach a file to a comment
 
 Put the cursor where a file should appear and tap the paperclip above the comment box. Tap a selected file to move it to the current cursor position or use Remove file to drop it. Each file can be up to 10 MB, with up to 20 MB pending across drafts. Reselect files after restarting. Comment text, formatting and mentions survive a restart.
 
-For a live ticket with files selected, tap Post comment, then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.
+For a live ticket with files selected, tap Post comment (Post in full screen), then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.
 
 ### Edit or delete a comment
 

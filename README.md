@@ -34,7 +34,7 @@ A free, open source, third-party Android app for Jira Cloud.
 | | |
 | --- | --- |
 | **Check** | Everything assigned to you, ordered by due date, with an overdue count. Search all pages and filter by project, status or priority. |
-| **Act** | Change a ticket's status, assignee, priority, due date or labels. Format replies, mention people and attach files at the cursor. Edit your comments full screen or delete them and manage your own uploads. |
+| **Act** | Change a ticket's status, assignee, priority, due date or labels. Write replies inline or full screen, format text, mention people and attach files at the cursor. Edit your comments full screen or delete them and manage your own uploads. |
 | **Read** | Open a ticket from a card or a shared Jira link. Copy or share its link. Read paged comment threads and embedded Jira filter results. Reorder custom fields and browse subtasks, linked issues and attachments. Attach screenshots and files up to 10 MB to the ticket. Back returns you to the card before the list refreshes. |
 | **Offline** | Read up to 20 recent tickets and draft comments offline. Refresh before posting. Sign out to clear secure local copies and drafts. |
 | **Inbox** | Choose notification types for assigned and reported tickets, include direct mentions across Jira and track unread activity locally. Filter updated or reported tickets and set a Due by date. Pin tickets or reopen recent ones. |

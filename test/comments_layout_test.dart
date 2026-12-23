@@ -100,7 +100,10 @@ void main() {
 
     expect(find.textContaining('Alex Kim · 1 day ago'), findsOneWidget);
 
-    await tester.tap(find.textContaining('Alex Kim · '));
+    final header = find.textContaining('Alex Kim · ');
+    await tester.ensureVisible(header);
+    await tester.pumpAndSettle();
+    await tester.tap(header);
     await tester.pumpAndSettle();
 
     expect(find.textContaining('Alex Kim · 1 day ago'), findsNothing);

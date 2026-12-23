@@ -58,6 +58,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   final _composerFocus = FocusNode();
   bool _loading = true;
   bool _busy = false;
+  bool _expandedComposer = false;
   bool _uploading = false;
   bool _moving = false;
   final _togglingSubtasks = <String>{};
@@ -810,6 +811,134 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  void _switchComposer(bool expand) {
+    final selection = _commentController.selection;
+    setState(() => _expandedComposer = expand);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted || _expandedComposer != expand) return;
+      if (selection.isValid &&
+          selection.end <= _commentController.text.length) {
+        _commentController.selection = selection;
+      }
+      if (expand) _composerFocus.requestFocus();
+    });
+  }
+
+  List<Widget> _draftFields() => [
+        if (_draftWarning)
+          const Text('Could not save this draft on your phone.'),
+        if (_saved != null)
+          const Text('You can draft a comment. Refresh before posting.'),
+        if (!_expandedComposer) _toolbar(),
+        TextField(
+          readOnly: _busy,
+          focusNode: _composerFocus,
+          controller: _commentController,
+          minLines: _expandedComposer ? 5 : 1,
+          maxLines: _expandedComposer ? null : 5,
+          textCapitalization: TextCapitalization.sentences,
+          // Keeps "Post comment" above the keyboard too.
+          scrollPadding: const EdgeInsets.fromLTRB(20, 72, 20, 96),
+          decoration: _expandedComposer
+              ? const InputDecoration(
+                  hintText: 'Add a comment, @ to mention',
+                  filled: false,
+                  border: InputBorder.none,
+                  focusedBorder: InputBorder.none,
+                  enabledBorder: InputBorder.none,
+                  contentPadding: EdgeInsets.zero,
+                )
+              : const InputDecoration(
+                  hintText: 'Add a comment, @ to mention',
+                ),
+        ),
+        for (final file in _pending)
+          ListTile(
+              contentPadding: EdgeInsets.zero,
+              leading: const Icon(Icons.insert_drive_file_outlined),
+              title:
+                  Text(file.name, maxLines: 2, overflow: TextOverflow.ellipsis),
+              subtitle: ListenableBuilder(
+                  listenable: _commentController,
+                  builder: (_, __) => Text(
+                      '${_placement(file.name)} · ${Attachment(id: '', filename: file.name, sizeBytes: file.bytes.length).sizeLabel}')),
+              onTap: _busy ? null : () => _place(file.name),
+              trailing: IconButton(
+                  tooltip: 'Remove file',
+                  icon: const Icon(Icons.close),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _pending.remove(file)))),
+        if (_pending.isNotEmpty)
+          Text(
+              widget.service.isMock
+                  ? 'Sample only. Nothing will be uploaded.'
+                  : 'Tap a file to move it to the cursor. Reselect files after restarting.',
+              style: Theme.of(context).textTheme.bodySmall),
+        for (final file in _uploaded)
+          ListTile(
+              contentPadding: EdgeInsets.zero,
+              title: Text(file.filename),
+              subtitle: ListenableBuilder(
+                  listenable: _commentController,
+                  builder: (_, __) =>
+                      Text('Already on ticket · ${_placement(file.id)}')),
+              onTap: _busy ? null : () => _place(file.id),
+              trailing: IconButton(
+                  tooltip: 'Remove from comment',
+                  icon: const Icon(Icons.close),
+                  onPressed: _busy
+                      ? null
+                      : () => setState(() => _uploaded.remove(file)))),
+      ];
+
+  Widget _postButton() => ValueListenableBuilder<TextEditingValue>(
+        valueListenable: _commentController,
+        builder: (context, value, _) => FilledButton.icon(
+          onPressed: _saved != null ||
+                  _busy ||
+                  _picking ||
+                  (value.text.trim().isEmpty && !_hasFiles)
+              ? null
+              : _addComment,
+          icon: _busy
+              ? const SizedBox.square(
+                  dimension: 18,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                  ),
+                )
+              : const Icon(Icons.send_outlined),
+          label: Text(_busy
+              ? 'Posting'
+              : _expandedComposer
+                  ? 'Post'
+                  : 'Post comment'),
+        ),
+      );
+
+  Widget _fullComposer(ColorScheme scheme) => SafeArea(
+      top: false,
+      child: Column(children: [
+        Expanded(
+            child: SingleChildScrollView(
+          primary: false,
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 32),
+          child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: _draftFields()),
+        )),
+        Padding(
+            padding: const EdgeInsets.fromLTRB(8, 4, 8, 8),
+            child: Material(
+                color: scheme.surfaceContainerHigh,
+                borderRadius: BorderRadius.circular(28),
+                child: SingleChildScrollView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.all(4),
+                    child: _toolbar()))),
+      ]));
+
   Widget _toolbar() {
     final c = _commentController;
     return TextFieldTapRegion(
@@ -908,7 +1037,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         await service.saveDraft(widget.issueKey, '');
       }
       if (mounted) {
-        setState(() => _issue = updated);
+        setState(() {
+          _issue = updated;
+          _expandedComposer = false;
+        });
         _commentController.clear();
         FocusScope.of(context).unfocus();
       }
@@ -1282,6 +1414,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Row(
+                        key: _composer,
                         children: [
                           Expanded(
                             child: Text(
@@ -1291,6 +1424,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                                   .titleSmall
                                   ?.copyWith(color: scheme.primary),
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Write in full screen',
+                            onPressed: _busy || _picking
+                                ? null
+                                : () => _switchComposer(true),
+                            icon: const Icon(Icons.open_in_full),
                           ),
                           // Only worth a button when there is more than one
                           // long comment; one has its own Show more.
@@ -1312,91 +1452,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                       if (_issue.incompleteComments)
                         Text(
                             'Showing ${_issue.comments.length} of ${_issue.commentCount} comments. Pull down to retry.'),
-                      if (_draftWarning)
-                        const Text('Could not save this draft on your phone.'),
-                      if (_saved != null)
-                        const Text(
-                            'You can draft a comment. Refresh before posting.'),
-                      KeyedSubtree(key: _composer, child: _toolbar()),
-                      TextField(
-                        readOnly: _busy,
-                        focusNode: _composerFocus,
-                        controller: _commentController,
-                        minLines: 1,
-                        maxLines: 5,
-                        textCapitalization: TextCapitalization.sentences,
-                        // Keeps "Post comment" above the keyboard too.
-                        scrollPadding:
-                            const EdgeInsets.fromLTRB(20, 72, 20, 96),
-                        decoration: const InputDecoration(
-                          hintText: 'Add a comment, @ to mention',
-                        ),
-                      ),
-                      for (final file in _pending)
-                        ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            leading:
-                                const Icon(Icons.insert_drive_file_outlined),
-                            title: Text(file.name,
-                                maxLines: 2, overflow: TextOverflow.ellipsis),
-                            subtitle: ListenableBuilder(
-                                listenable: _commentController,
-                                builder: (_, __) => Text(
-                                    '${_placement(file.name)} · ${Attachment(id: '', filename: file.name, sizeBytes: file.bytes.length).sizeLabel}')),
-                            onTap: _busy ? null : () => _place(file.name),
-                            trailing: IconButton(
-                                tooltip: 'Remove file',
-                                icon: const Icon(Icons.close),
-                                onPressed: _busy
-                                    ? null
-                                    : () =>
-                                        setState(() => _pending.remove(file)))),
-                      if (_pending.isNotEmpty)
-                        Text(
-                            widget.service.isMock
-                                ? 'Sample only. Nothing will be uploaded.'
-                                : 'Tap a file to move it to the cursor. Reselect files after restarting.',
-                            style: Theme.of(context).textTheme.bodySmall),
-                      for (final file in _uploaded)
-                        ListTile(
-                            contentPadding: EdgeInsets.zero,
-                            title: Text(file.filename),
-                            subtitle: ListenableBuilder(
-                                listenable: _commentController,
-                                builder: (_, __) => Text(
-                                    'Already on ticket · ${_placement(file.id)}')),
-                            onTap: _busy ? null : () => _place(file.id),
-                            trailing: IconButton(
-                                tooltip: 'Remove from comment',
-                                icon: const Icon(Icons.close),
-                                onPressed: _busy
-                                    ? null
-                                    : () => setState(
-                                        () => _uploaded.remove(file)))),
+                      ..._draftFields(),
                       const SizedBox(height: 8),
                       Align(
-                        alignment: Alignment.centerRight,
-                        child: ValueListenableBuilder<TextEditingValue>(
-                          valueListenable: _commentController,
-                          builder: (context, value, _) => FilledButton.icon(
-                            onPressed: _saved != null ||
-                                    _busy ||
-                                    _picking ||
-                                    (value.text.trim().isEmpty && !_hasFiles)
-                                ? null
-                                : _addComment,
-                            icon: _busy
-                                ? const SizedBox.square(
-                                    dimension: 18,
-                                    child: CircularProgressIndicator(
-                                      strokeWidth: 2,
-                                    ),
-                                  )
-                                : const Icon(Icons.send_outlined),
-                            label: Text(_busy ? 'Posting' : 'Post comment'),
-                          ),
-                        ),
-                      ),
+                          alignment: Alignment.centerRight,
+                          child: _postButton()),
                       if (newestFirst.isEmpty &&
                           !_issue.incompleteComments) ...[
                         const SizedBox(height: 16),
@@ -1620,67 +1680,95 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return PopScope(
+      canPop: !_expandedComposer,
       onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && _expandedComposer) _switchComposer(false);
         if (didPop) ScaffoldMessenger.of(context).hideCurrentSnackBar();
       },
       child: Scaffold(
-        appBar: AppBar(
-          // Shrinks a long key to fit instead of cutting it off.
-          title: FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(widget.issueKey),
-          ),
-          actions: [
-            IconButton(
-              icon: const Icon(Icons.copy_outlined),
-              tooltip: 'Copy ticket key',
-              onPressed: _copyKey,
-            ),
-            IconButton(
-              icon: const Icon(Icons.tune),
-              tooltip: 'Customise fields',
-              onPressed: _loading ? null : _chooseFields,
-            ),
-            MenuAnchor(
-              alignmentOffset: const Offset(-12, 4),
-              menuChildren: [
-                MenuItemButton(
-                  leadingIcon: Icon(widget.service.pinned(widget.issueKey)
-                      ? Icons.push_pin
-                      : Icons.push_pin_outlined),
-                  onPressed: () => _ticketLink('pin'),
-                  child: Text(widget.service.pinned(widget.issueKey)
-                      ? 'Unpin from inbox'
-                      : 'Pin to inbox'),
+        appBar: _expandedComposer
+            ? AppBar(
+                leading: IconButton(
+                    tooltip: 'Return to ticket',
+                    icon: const Icon(Icons.close_fullscreen),
+                    onPressed: () => _switchComposer(false)),
+                title: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text('Add comment',
+                              style: Theme.of(context).textTheme.titleLarge),
+                          Text(widget.issueKey,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .labelMedium
+                                  ?.copyWith(color: scheme.primary))
+                        ])),
+                actions: [
+                  Padding(
+                      padding: const EdgeInsets.only(right: 8),
+                      child: _postButton())
+                ],
+              )
+            : AppBar(
+                // Shrinks a long key to fit instead of cutting it off.
+                title: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(widget.issueKey),
                 ),
-                if (!widget.service.isMock) ...[
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.link),
-                    onPressed: () => _ticketLink('copy'),
-                    child: const Text('Copy link'),
+                actions: [
+                  IconButton(
+                    icon: const Icon(Icons.copy_outlined),
+                    tooltip: 'Copy ticket key',
+                    onPressed: _copyKey,
                   ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.share_outlined),
-                    onPressed: () => _ticketLink('share'),
-                    child: const Text('Share ticket'),
+                  IconButton(
+                    icon: const Icon(Icons.tune),
+                    tooltip: 'Customise fields',
+                    onPressed: _loading ? null : _chooseFields,
                   ),
-                  MenuItemButton(
-                    leadingIcon: const Icon(Icons.open_in_new),
-                    onPressed: () => _ticketLink('open'),
-                    child: const Text('Open in Jira'),
+                  MenuAnchor(
+                    alignmentOffset: const Offset(-12, 4),
+                    menuChildren: [
+                      MenuItemButton(
+                        leadingIcon: Icon(widget.service.pinned(widget.issueKey)
+                            ? Icons.push_pin
+                            : Icons.push_pin_outlined),
+                        onPressed: () => _ticketLink('pin'),
+                        child: Text(widget.service.pinned(widget.issueKey)
+                            ? 'Unpin from inbox'
+                            : 'Pin to inbox'),
+                      ),
+                      if (!widget.service.isMock) ...[
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.link),
+                          onPressed: () => _ticketLink('copy'),
+                          child: const Text('Copy link'),
+                        ),
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.share_outlined),
+                          onPressed: () => _ticketLink('share'),
+                          child: const Text('Share ticket'),
+                        ),
+                        MenuItemButton(
+                          leadingIcon: const Icon(Icons.open_in_new),
+                          onPressed: () => _ticketLink('open'),
+                          child: const Text('Open in Jira'),
+                        ),
+                      ],
+                    ],
+                    builder: (context, menu, _) => IconButton(
+                      tooltip: 'Ticket menu',
+                      icon: const Icon(Icons.more_vert),
+                      onPressed: () => menu.isOpen ? menu.close() : menu.open(),
+                    ),
                   ),
                 ],
-              ],
-              builder: (context, menu, _) => IconButton(
-                tooltip: 'Ticket menu',
-                icon: const Icon(Icons.more_vert),
-                onPressed: () => menu.isOpen ? menu.close() : menu.open(),
               ),
-            ),
-          ],
-        ),
-        floatingActionButton: !_loading &&
+        floatingActionButton: !_expandedComposer &&
+                !_loading &&
                 _error == null &&
                 // Out of the way while typing.
                 MediaQuery.viewInsetsOf(context).bottom == 0
@@ -1717,7 +1805,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
           // The strip spans the screen however few people are in it.
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Expanded(child: _content(context, scheme)),
+            Expanded(
+                child: _expandedComposer
+                    ? _fullComposer(scheme)
+                    : _content(context, scheme)),
             // Below the ticket, so it rides on the keyboard.
             if (!_loading && _error == null && _shows('Comments'))
               MentionBar(
@@ -1806,6 +1897,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         onRefresh: () => _load(refresh: true),
         // Not a lazy list: Comment scrolls to the composer.
         child: SingleChildScrollView(
+          key: PageStorageKey(widget.issueKey),
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(16),
           child: SelectionArea(
