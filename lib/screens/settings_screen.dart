@@ -14,7 +14,7 @@ import 'onboarding_screen.dart';
 /// connect one.
 
 /// Must match `version` in pubspec.yaml; a test checks that it does.
-const appVersion = '0.6.1';
+const appVersion = '0.7.0';
 
 const _helpPage = 'https://ptix.sume.uk/help/';
 const _tokenPage =

@@ -18,10 +18,10 @@ A free, open source, third-party Android app for Jira Cloud.
 
 <br>
 
-<img src="site/assets/screens/tickets.webp" width="23%" alt="My Tickets list with overdue count and filters">
-<img src="site/assets/screens/ticket.webp" width="23%" alt="A ticket with status, people and labels">
-<img src="site/assets/screens/read.webp" width="23%" alt="Ticket description and subtasks">
-<img src="site/assets/screens/search.webp" width="23%" alt="Search with starred Jira filters">
+<img src="site/assets/screens/tickets.png" width="23%" alt="My Tickets list with overdue count and filters">
+<img src="site/assets/screens/ticket.png" width="23%" alt="A ticket with status, people and labels">
+<img src="site/assets/screens/read.png" width="23%" alt="Ticket description and subtasks">
+<img src="site/assets/screens/search.png" width="23%" alt="Search with starred Jira filters">
 
 <sub>Screenshots use sample data.</sub>
 
@@ -56,6 +56,8 @@ Server, Data Center, SSO and OAuth are not supported.
 > commit or share a token. Details in [Data and security](docs/src/security.md).
 
 ## Install
+
+**Testing on this branch** — 0.7.0 (build 8). See the [test build notes](site/changelog/index.html#v0-7-0).
 
 Download the [signed APK for 0.6.1](https://github.com/sm32d/pocket-tickets/releases/download/v0.6.1/pocket-tickets-0.6.1.apk) and
 open it on your phone. The [Help & Support](https://ptix.sume.uk/help/) page walks

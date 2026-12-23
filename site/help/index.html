@@ -42,9 +42,9 @@
 </div>
 
 <main id="main" class="wrap">
-  <div class="page-head">
+  <div class="page-head help-head">
     <h1>Help &amp; Support</h1>
-    <p>Install the app, connect your Jira, and get the most from each screen.</p>
+    <p>Connect Jira, manage notifications, work offline and fix common problems.</p>
   </div>
 
   <div class="doc">
@@ -55,7 +55,12 @@
         <li><a href="#connect">Connect your Jira</a></li>
         <li><a href="#my-tickets">My Tickets</a></li>
         <li><a href="#inbox">Inbox</a></li>
+        <li><a href="#filters">Filters and deadlines</a></li>
+        <li><a href="#offline">Offline tickets</a></li>
         <li><a href="#ticket">A ticket</a></li>
+        <li><a href="#comments">Comments and files</a></li>
+        <li><a href="#edit-comment">Edit or delete a comment</a></li>
+        <li><a href="#attachments">Attachments</a></li>
         <li><a href="#search">Search</a></li>
         <li><a href="#settings">Settings</a></li>
         <li><a href="#formatting">Text formatting</a></li>
@@ -93,8 +98,8 @@
         <p><strong>An API token is a password.</strong> Anyone who has it can do in Jira whatever you can. Never paste it into chats, tickets or screenshots. If your Jira belongs to an employer or client, check that they allow access from your phone.</p>
       </div>
       <figure class="shot">
-        <img src="/assets/screens/connect.webp" width="600" height="1319" alt="The Connect to Jira screen with fields for site URL, email and API token, a Create an API token link, and a Try sample tickets button.">
-        <figcaption>Earlier sign-in screen. The legal links now appear above Connect.</figcaption>
+        <img src="/assets/screens/connect.png" width="1080" height="2374" alt="Connect to Jira with fields for site URL, email and API token, plus links to the terms and privacy policy.">
+        <figcaption>Use your Jira site, email and API token, or tap Try sample tickets to explore without signing in.</figcaption>
       </figure>
 
       <h2 id="my-tickets">My Tickets</h2>
@@ -107,17 +112,22 @@
       </ul>
 
       <h2 id="inbox">Inbox</h2>
-      <p>Inbox opens on Notifications. Tap the view name to switch. The feed uses the last seven days of activity returned for tickets assigned to you or reported by you. On other tickets, only direct @mentions in returned comments and descriptions appear. Some comments may be missing. Description mentions use the latest available description edit time or the ticket creation time. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.</p>
+      <h3 id="notifications">Choose which notifications to see</h3>
+      <p>Inbox opens on Notifications. Tap the view name to switch. This feed refreshes in the app. It does not send Android push alerts. The feed uses the last seven days of activity returned for tickets assigned to you or reported by you. On other tickets, only direct @mentions in returned comments and descriptions appear. Some comments may be missing. Description mentions use the latest available description edit time or the ticket creation time. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.</p>
       <p>Tap a notification to open its ticket and mark it read. Use the dot to mark it read or unread without opening it. All and Unread switch the list. The Inbox badge counts unread items in the loaded feed. Mark all read covers loaded notifications matching your preferences. Read states stay on this phone and do not change the Jira bell.</p>
-      <p>Use Notification preferences (sliders) to choose mentions in comments, assignments, comments, status, due date, priority, attachments and labels. A comment mentioning you counts as a mention. Automation and My own activity are off by default. Turn them on to include matching activity from apps or yourself. Tap Apply to save or Reset then Apply to restore defaults.</p>
+      <p>Use Notification preferences (sliders) to choose mentions in descriptions and comments, assignments, comments, status, due date, priority, attachments and labels. A comment mentioning you counts as a mention. Automation and My own activity are off by default. Turn them on to include matching activity from apps or yourself. Tap Apply to save or Reset then Apply to restore defaults.</p>
+      <figure class="shot">
+        <img src="/assets/screens/inbox.png" width="1080" height="2374" alt="Notifications showing sample mentions, assignments and comments in dark mode.">
+        <figcaption>Sample activity grouped by day. A filled dot marks an unread item.</figcaption>
+      </figure>
+      <h3 id="filters">Filter tickets and set a deadline</h3>
       <p>Updated lists assigned tickets. Reported by me hides completed tickets by default. In either view, tap Filters for project, status, priority, update period and Include completed. Updated also offers Change type and Reported by me offers Assignee. Options come from loaded tickets. Tap Load more tickets for more choices. Apply saves each view separately. Reset then Apply clears its filters.</p>
       <p>Due by shows unfinished assigned tickets. Tap Deadline to choose Overdue, Today, Tomorrow, Next 3 days, Next 7 days, This week (through Sunday), This month or Custom date. Ranges include today through the chosen deadline. Include overdue adds earlier dates. Apply saves your choice. Reset then Apply returns to Today. Signing out clears inbox preferences and read states.</p>
       <p>Mentions checks descriptions and the comments Jira returns for tickets updated in the last seven days. Tap Check next 50 tickets even if a page has no matches. Older comments can be missing. This is a manual check, with no background alerts.</p>
-      <p>For Pinned, open the Ticket menu (⋮) on a ticket and choose Pin to inbox or Unpin from inbox. Up to 50 ticket keys are saved on this phone until sign-out. Sample pins stay in memory. In Inbox, choose Recent to read up to 20 saved live tickets even after restarting offline. The phone keeps up to 2 MB in total and skips tickets over 512 KB. Saved copy shows the time of the last successful fetch. Details may be stale or incomplete. Custom fields, attachments and live results need a connection. Tap Refresh to reconnect before editing or posting. Sign out to erase copies, pins and drafts. Sample data stays in memory.</p>
-      <figure class="shot">
-        <img src="/assets/screens/inbox.png" width="360" height="800" alt="Notifications showing sample mentions, assignments and comments in dark mode.">
-        <figcaption>Sample activity grouped by day. A filled dot marks an unread item.</figcaption>
-      </figure>
+      <h3 id="offline">Pin a ticket or read it offline</h3>
+      <p>For Pinned, open the Ticket menu (⋮) on a ticket and choose Pin to inbox or Unpin from inbox. Up to 50 ticket keys are saved on this phone until sign-out. Sample pins stay in memory.</p>
+      <p>In Inbox, choose Recent to read up to 20 saved live tickets even after restarting offline. The phone keeps up to 2 MB in total and skips tickets over 512 KB. Saved copy shows the time of the last successful fetch. Details may be stale or incomplete. Custom fields, attachments and live results need a connection. Tap Refresh to reconnect before editing or posting. Sign out to erase copies, pins and drafts. Sample data stays in memory.</p>
+
 
       <h2 id="ticket">A ticket</h2>
       <p>Tap a ticket in My Tickets, Inbox or Search to open it. The copy button in the top bar copies its key. On live tickets, open Ticket menu (⋮) for Copy link, Share ticket or Open in Jira. Sharing sends the link to the app you choose. Tap a ticket link in a description or comment to open it here. From another app, share a ticket link to Pocket Tickets or paste it into Search. Use one HTTPS ticket link from your connected site. If Android offers Open supported links in the app settings, enable it for direct opening of Atlassian Cloud /browse/ links. Android may still open your browser.</p>
@@ -144,13 +154,17 @@
       <h3>Add or remove labels</h3>
       <p><strong>Labels</strong> is always shown (a single line when there are none). Tap <strong>Add label</strong> and type one (labels cannot contain spaces, so a space you type becomes a hyphen). Labels that already exist in your Jira, starting with what you type, are suggested; tap one to use it. A label the ticket already has cannot be added twice. Suggestions cover the whole site, not just the project. Tap the cross on a label to remove it. <strong>Undo</strong> reverses either.</p>
 
-      <h3>Comment</h3>
+      <h3 id="comments">Write a comment</h3>
       <p>Tap <strong>Comment</strong> to jump to the comment box. The button shrinks to an icon while you scroll down, so it does not cover what you are reading. The newest comment is listed first.</p>
       <p>Select text or turn on Bold, Italic, Underline or Inline code before typing. Bulleted list toggles a bullet at the start of the current line. To start another item, press Enter and tap the list button again.</p>
+      <h3 id="comment-files">Attach a file to a comment</h3>
       <p>Put the cursor where a file should appear and tap the paperclip above the comment box. Tap a selected file to move it to the current cursor position or use Remove file to drop it. Each file can be up to 10 MB, with up to 20 MB pending across drafts. Reselect files after restarting. Comment text, formatting and mentions survive a restart.</p>
-      <p>Tap Post comment, then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.</p>
+      <p>For a live ticket with files selected, tap Post comment, then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.</p>
+      <figure class="shot"><img src="/assets/screens/composer.png" width="1080" height="2374" alt="A sample reply with bold text, formatting buttons and a paperclip above the comment box."><figcaption>Use the paperclip in the comment toolbar to select files.</figcaption></figure>
+      <h3 id="edit-comment">Edit or delete a comment</h3>
       <p>On your own comments open Comment actions (⋮). Edit comment opens a full-screen editor. Select text to change bold, italic, underline or inline code using the bottom toolbar. Mentions and files stay in place. Tap Save changes, or close and choose Keep editing or Discard. Delete comment asks for confirmation and leaves files on the ticket. Jira permissions apply.</p>
-      <figure class="shot"><img src="/assets/screens/composer.png" width="360" height="800" alt="Sample ticket with bold selected text and a file ready to post."><figcaption>Use the paperclip in the comment toolbar to select files.</figcaption></figure>
+      <figure class="shot"><img src="/assets/screens/actions.png" width="1080" height="2374" loading="lazy" alt="Edit comment and Delete comment in the menu beside Alex Kim’s sample reply."><figcaption>Tap ⋮ beside your own reply to edit or delete it.</figcaption></figure>
+      <h3>Read a thread and recover drafts</h3>
       <p>Ticket detail fetches missing comment pages automatically. If the number shown is less than the total, pull down to retry. Each comment is its own block, with who wrote it and how long ago (&ldquo;3 days ago&rdquo;) above the text. Tap that line to see the exact date and time. Long comments fold after a few lines: tap <strong>Show more</strong> to read the rest and <strong>Show less</strong> to fold it again. When two or more are long, <strong>Expand all</strong> at the top of the comments opens them all, and <strong>Collapse all</strong> folds them. Comments from apps and automation, such as Automation for Jira, are quieter and fold sooner, so they do not bury what people wrote.</p>
       <p>To mention someone, type <code>@</code>. People already on the ticket are suggested. Keep typing to search for others who can see it. Only names you pick from the suggestions notify anyone.</p>
       <p>Unposted live comments and selected mentions are saved on this phone as you type. If saving fails, keep your own copy. The app never posts automatically. If you see Send again?, check Jira for the original comment before confirming or tap Cancel. Empty the comment box to discard a draft. If posting times out, the comment may still have arrived, so reopen the ticket before sending it again.</p>
@@ -161,7 +175,7 @@
       <h3>Linked issues</h3>
       <p>Tickets linked to this one are listed with how they relate, such as "blocks" or "is blocked by", plus their status. Tap one to open it. Like any section, it can be hidden or moved with <strong>Customise fields</strong>.</p>
 
-      <h3>Attachments</h3>
+      <h3 id="attachments">Attachments</h3>
       <p>Attachments shows four files at a time. Use Previous attachments and Next attachments to page through them. On your own uploads, choose Attachment actions (⋮) and Upload corrected file to add a separate copy. Delete attachment removes the original for everyone after confirmation. Existing references may break. Under Attachments, tap Attach file and choose a screenshot, photo or document up to 10 MB. Check the ticket key, filename and size, then tap Upload or Cancel. Anyone who can see the ticket may see the file. Jira may set a smaller limit or restrict uploads. If the picker cannot read a file, choose another. If the connection drops, check Attachments before trying again. In sample mode, Add to sample lists the name and size for this session without uploading.</p>
       <ul>
         <li>Pictures open full screen with pinch to zoom, and can be shared or opened in another app.</li>
@@ -197,7 +211,7 @@
       </ul>
       <p>Sample data has a few made-up filters. Ones you save there last until you close the app.</p>
       <figure class="shot">
-        <img src="/assets/screens/search.webp" width="600" height="1319" alt="Search screen with five starred filters, an All filters button and a recent search, using sample data." loading="lazy">
+        <img src="/assets/screens/search.png" width="1080" height="2374" alt="Search screen with five starred filters and an All filters button, using sample data." loading="lazy">
         <figcaption>Starred filters on the Search screen, with sample data.</figcaption>
       </figure>
 
@@ -220,6 +234,10 @@
         <table>
           <thead><tr><th scope="col">What you see</th><th scope="col">What to do</th></tr></thead>
           <tbody>
+            <tr><td>Too many notifications</td><td>Open Inbox → Notifications → Notification preferences. Leave Mentions on, turn off the other event types and tap Apply. My own activity and Automation also affect mentions.</td></tr>
+            <tr><td>An @mention is missing</td><td>Refresh Inbox and tap Check next 50 tickets. Check that the author picked you from Jira’s suggestions. A typed name alone does not count. Older comments may be missing from search results.</td></tr>
+            <tr><td>A file appears as a link</td><td>Open the named link or check Attachments on the ticket. The upload may have succeeded even when Jira could not display the file inline. Check before uploading again.</td></tr>
+            <tr><td>I cannot change a comment or file</td><td>Refresh the live ticket and look for ⋮ on your own comment or upload. Jira permissions apply. To replace a file, upload the corrected copy and check it before deleting the original.</td></tr>
             <tr><td>“Sign-in failed (401/403)”</td><td>Check the email and token. Create a new token if unsure.</td></tr>
             <tr><td>“Could not reach Jira (404)” or similar</td><td>Check the site address.</td></tr>
             <tr><td>“Jira no longer accepts your API token”</td><td>The token was revoked or has expired. Tap <strong>Sign in again</strong>.</td></tr>
