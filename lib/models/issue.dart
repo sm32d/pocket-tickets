@@ -54,12 +54,14 @@ class IssueComment {
   final String id;
   final JiraUser author;
   final String body;
+  final Map<String, dynamic>? document;
   final DateTime created;
 
   const IssueComment({
     required this.id,
     required this.author,
     required this.body,
+    this.document,
     required this.created,
   });
 
@@ -70,6 +72,7 @@ class IssueComment {
       author: json['author'] is Map<String, dynamic>
           ? JiraUser.fromJson(json['author'] as Map<String, dynamic>)
           : JiraUser.unassigned,
+      document: json['body'] is Map<String, dynamic> ? json['body'] : null,
       body: _withFiles(extractText(json['body']), html),
       created:
           DateTime.tryParse(json['created'] as String? ?? '') ?? DateTime.now(),
@@ -157,12 +160,18 @@ class Attachment {
   final String filename;
   final int sizeBytes;
   final String? mimeType;
+  final String authorId;
+  final int? width, height;
+  bool get inlineImage => isImage && width != null && height != null;
 
   const Attachment({
     required this.id,
     required this.filename,
     required this.sizeBytes,
     this.mimeType,
+    this.authorId = '',
+    this.width,
+    this.height,
   });
 
   factory Attachment.fromJson(Map<String, dynamic> json) {
@@ -170,6 +179,7 @@ class Attachment {
       id: json['id']?.toString() ?? '',
       filename: json['filename'] as String? ?? 'attachment',
       sizeBytes: json['size'] as int? ?? 0,
+      authorId: json['author']?['accountId'] ?? '',
       mimeType: json['mimeType'] as String?,
     );
   }

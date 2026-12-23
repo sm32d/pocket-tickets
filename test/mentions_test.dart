@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -14,6 +15,127 @@ import 'package:jira_mobile/widgets/mentions.dart';
 import 'package:jira_mobile/widgets/rich_body.dart';
 
 void main() {
+  test('mixed marks and bullet items preserve picked mentions', () {
+    final c = MentionController(text: 'hello @Alex\n• item\n• more');
+    c.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
+    c.toggle(1);
+    c.toggle(2);
+    final blocks = commentBlocks(c.text, c.formats, {'@Alex': '7'});
+    expect(blocks.last['type'], 'bulletList');
+    expect(blocks.last['content'], hasLength(2));
+    expect(blocks.first['content'][0]['marks'], [
+      {'type': 'strong'},
+      {'type': 'em'}
+    ]);
+    expect(blocks.first['content'][2]['type'], 'mention');
+    c.clear();
+    c.toggle(8);
+    c.value = const TextEditingValue(
+        text: 'new', selection: TextSelection.collapsed(offset: 3));
+    expect(c.formats, '888');
+    c.dispose();
+  });
+
+  testWidgets('stage a file, remove it and post a formatted sample comment',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    final service = JiraApiService();
+    await service.connect(
+        siteUrl: '', email: '', apiToken: '', useSampleData: true);
+    final issue = (await service.fetchMyIssues()).first;
+    await tester.pumpWidget(MaterialApp(
+        home: TicketDetailScreen(
+            service: service, issueKey: issue.key, initialIssue: issue)));
+    await tester.pumpAndSettle();
+    Future<void> tap(String label) async {
+      await tester.ensureVisible(find.text(label).last);
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(label).last);
+      await tester.pumpAndSettle();
+    }
+
+    await tap('Comment');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    messenger.setMockMethodCallHandler(const MethodChannel('jira_mobile/files'),
+        (call) async => {'name': 'evidence.png', 'bytes': Uint8List(12000)});
+    final field = find.byType(TextField);
+    await tester.enterText(field, 'Testing the update');
+    final controller = tester.widget<TextField>(field).controller!;
+    controller.selection = const TextSelection(baseOffset: 0, extentOffset: 7);
+    await tester.pumpAndSettle();
+    Future<void> tool(String label) async {
+      await tester.ensureVisible(find.byTooltip(label));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byTooltip(label));
+      await tester.pumpAndSettle();
+    }
+
+    await tool('Bold');
+    await tool('Attach to comment');
+    await tester.ensureVisible(find.text('Post comment'));
+    await tester.pumpAndSettle();
+    expect((await service.fetchIssue(issue.key)).attachments.length,
+        issue.attachments.length);
+    await tool('Remove file');
+    expect(find.text('evidence.png'), findsNothing);
+    await tool('Attach to comment');
+    await tap('Post comment');
+    final updated = await service.fetchIssue(issue.key);
+    expect(updated.attachments.last.filename, 'evidence.png');
+    expect(updated.comments.last.body, contains('evidence.png'));
+    expect(updated.comments.last.body, contains('Testing'));
+    expect(updated.comments.last.document!['content'][1]['type'], 'mediaGroup');
+    expect(updated.comments.last.document!['content'][2]['content'][0]['text'],
+        'the update');
+    expect(service.drafts[issue.key], isNull);
+    expect(service.pendingFiles[issue.key], isEmpty);
+  });
+
+  testWidgets('file pages, own comment corrections and confirmed deletion',
+      (tester) async {
+    FlutterSecureStorage.setMockInitialValues({});
+    tester.view.physicalSize = const Size(390, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    final service = JiraApiService();
+    await service.connect(
+        siteUrl: '', email: '', apiToken: '', useSampleData: true);
+    var issue = (await service.fetchMyIssues()).first;
+    for (var n = 1; n <= 5; n++) {
+      await service.uploadAttachment(issue, 'page$n.txt', Uint8List(10));
+    }
+    issue = await service.fetchIssue(issue.key);
+    await tester.pumpWidget(MaterialApp(
+        home: TicketDetailScreen(
+            service: service, issueKey: issue.key, initialIssue: issue)));
+    await tester.pumpAndSettle();
+    Future<void> tap(Finder f) async {
+      await Scrollable.ensureVisible(tester.element(f.first), alignment: 0.45);
+      await tester.pumpAndSettle();
+      await tester.tap(f.first);
+      await tester.pumpAndSettle();
+    }
+
+    expect(find.text('1–4 of 7'), findsOneWidget);
+    await tap(find.byTooltip('Next attachments'));
+    expect(find.text('5–7 of 7'), findsOneWidget);
+    await tap(find.byTooltip('Previous attachments'));
+    await tap(find.byTooltip('Attachment actions'));
+    await tap(find.text('Delete attachment'));
+    await tap(find.text('Delete'));
+    expect((await service.fetchIssue(issue.key)).attachments, hasLength(6));
+    await tap(find.byTooltip('Comment actions'));
+    await tap(find.text('Edit comment'));
+    await tester.enterText(find.byType(TextFormField), 'Corrected sample');
+    await tap(find.text('Save changes'));
+    expect((await service.fetchIssue(issue.key)).comments[1].body,
+        'Corrected sample');
+    await tap(find.byTooltip('Comment actions'));
+    await tap(find.text('Delete comment'));
+    await tap(find.text('Delete'));
+    expect((await service.fetchIssue(issue.key)).comments, hasLength(2));
+  });
+
   test('only picked names become mentions, longest first', () {
     final parts = splitMentions(
       '@Sam Lee and @Sam, not @Samuel or a@Sam',

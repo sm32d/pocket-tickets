@@ -28,6 +28,9 @@ your permissions.
 | `GET /issue/{key}/comment` | When the embedded thread is partial, request up to 100 at a time from startAt zero in creation order, with renderedBody. Advance by the actual number returned. |
 | `POST /issue/{key}/comment` | Adding a comment as ADF |
 | `GET /user/viewissue/search` | People to mention |
+| `PUT` or `DELETE /issue/{key}/comment/{id}` | Correct text in an existing ADF document or delete an own comment |
+| `DELETE /attachment/{id}` | Delete an own attachment |
+| `GET /attachment/content/{id}?redirect=true` | Inspect a redirect for a media UUID without following it. Use a link if unavailable. |
 | `GET /attachment/content/{id}?redirect=false` | Downloading a file |
 | `GET /attachment/thumbnail/{id}?redirect=false` | Picture previews |
 
@@ -67,4 +70,4 @@ Upload one attachment via POST /rest/api/3/issue/{key}/attachments with multipar
 
 Inbox uses paged JQL for assignee, due date, reporter and pinned keys. Mentions gets the account ID from /myself and matches ADF mention nodes in descriptions and returned comments for updated >= -7d, 50 tickets per request.
 
-Notifications resolves the current account with /myself. Paged /search/jql requests use expand=changelog for Notifications and Updated. Notifications queries updated >= -7d for assigned, reported, watched and pinned tickets. Only returned history, comments and attachment metadata contribute. No native notification API is called. Due by sends inclusive date bounds from the phone calendar.
+Notifications resolves the current account with /myself. Paged /search/jql requests use expand=changelog for Notifications and Updated. Notifications queries updated >= -7d for assigned or reported tickets, with account IDs checked again locally. Only returned history, comments and attachment metadata contribute. No native notification API is called. Due by sends inclusive date bounds from the phone calendar.

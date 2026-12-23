@@ -1,5 +1,7 @@
 import 'dart:convert';
 
+import 'package:jira_mobile/models/issue.dart';
+import 'package:jira_mobile/data/sample_issues.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:jira_mobile/screens/ticket_detail_screen.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -210,7 +212,7 @@ void main() {
         return http.Response('{"accountId":"me"}', 200);
       }
       expect(request.url.queryParameters['expand'], 'changelog');
-      expect(_jql(request), contains('watcher = currentUser()'));
+      expect(_jql(request), isNot(contains('watcher')));
       return http.Response(
           jsonEncode({
             'issues': [
@@ -218,6 +220,7 @@ void main() {
                 'key': 'WEB-7',
                 'id': '7',
                 'fields': {
+                  'assignee': {'accountId': 'me'},
                   'comment': {
                     'comments': [
                       {
@@ -327,6 +330,131 @@ void main() {
     service.inboxPrefs['deadline'] = '2030-01-10';
     service.inboxPrefs['overdue'] = 'yes';
     await service.inbox('Due by');
+  });
+
+  for (final mode in ['native', 'missing', 'rejected', 'uncertain']) {
+    test('comment media $mode', () async {
+      const uuid = '12345678-1234-1234-1234-123456789abc';
+      final posts = <List>[];
+      final service = await _live((request) async {
+        if (request.url.path.endsWith('/content/42')) {
+          expect(request.followRedirects, isFalse);
+          return mode == 'missing'
+              ? http.Response('', 200)
+              : http.Response('', 303, headers: {
+                  'location':
+                      Uri.https('api.media.atlassian.com', '/file/$uuid/binary')
+                          .toString()
+                });
+        }
+        if (request.method == 'POST') {
+          posts.add(jsonDecode(request.body)['body']['content']);
+          if (mode == 'uncertain') return http.Response('', 503);
+          if (mode == 'rejected' && posts.length == 1) {
+            return http.Response('', 400);
+          }
+          return http.Response('{}', 201);
+        }
+        return http.Response(jsonEncode(_issue('WEB-7')), 200);
+      });
+      final submit = service
+          .addComment(sampleIssues().first, 'Hi', formats: '11', files: const [
+        Attachment(
+            id: '42',
+            filename: 'shot.png',
+            sizeBytes: 3,
+            mimeType: 'image/png',
+            width: 400,
+            height: 800)
+      ]);
+      if (mode == 'uncertain') {
+        await expectLater(submit, throwsA(isA<JiraApiException>()));
+      } else {
+        await submit;
+      }
+      expect(posts.length, mode == 'rejected' ? 2 : 1);
+      expect(posts.first.first['content'][0]['marks'][0]['type'], 'strong');
+      if (mode != 'missing') {
+        expect(posts.first.last['type'], 'mediaSingle');
+        final attrs = posts.first.last['content'][0]['attrs'];
+        expect(attrs['id'], uuid);
+        expect(attrs['height'], 800);
+      }
+      if (mode == 'missing' || mode == 'rejected') {
+        final node = posts.last.last['content'][0];
+        expect(node['text'], 'shot.png');
+        expect(node['marks'][0]['attrs']['href'],
+            endsWith('/attachment/content/42'));
+      }
+    });
+  }
+
+  test('ignore unrelated changes even if Jira returns a watched ticket',
+      () async {
+    final service = await _live((request) async {
+      if (request.url.path.endsWith('/myself')) {
+        return http.Response('{"accountId":"me"}', 200);
+      }
+      return http.Response(
+          jsonEncode({
+            'issues': [
+              {
+                'key': 'ABC-4',
+                'fields': {
+                  'assignee': {'accountId': 'other'},
+                  'reporter': {'accountId': 'other'},
+                  'comment': {
+                    'comments': [
+                      {'id': '9', 'body': 'unrelated'}
+                    ]
+                  }
+                }
+              }
+            ]
+          }),
+          200);
+    });
+    expect((await service.inbox('Notifications')).events, isEmpty);
+  });
+
+  test('own comment edits and deletes and file removal use the right endpoints',
+      () async {
+    final calls = <String>[];
+    final service = await _live((request) async {
+      if (request.url.path.endsWith('/myself')) {
+        return http.Response('{"accountId":"sample-me"}', 200);
+      }
+      calls.add('${request.method} ${request.url.path}');
+      return http.Response('', 200);
+    });
+    await service.resolveAccount();
+    final issue = sampleIssues().first;
+    final mine = issue.comments[1];
+    final edited = await service.changeComment(issue, mine, {
+      'type': 'doc',
+      'version': 1,
+      'content': [
+        {
+          'type': 'paragraph',
+          'content': [
+            {'type': 'text', 'text': 'Corrected'}
+          ]
+        }
+      ]
+    });
+    expect(edited.comments[1].body, 'Corrected');
+    await service.changeComment(edited, mine, null);
+    await service.removeAttachment(
+        edited,
+        const Attachment(
+            id: '31', filename: 'test', sizeBytes: 3, authorId: 'sample-me'));
+    await expectLater(service.changeComment(issue, issue.comments.first, null),
+        throwsA(isA<JiraApiException>()));
+    expect(calls, [
+      'PUT /rest/api/3/issue/WEB-123/comment/c2',
+      'DELETE /rest/api/3/issue/WEB-123/comment/c2',
+      'DELETE /rest/api/3/attachment/31'
+    ]);
   });
 
   test('finds a ticket by its key, ahead of tickets that mention it', () async {

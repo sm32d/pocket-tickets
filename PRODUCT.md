@@ -15,7 +15,7 @@ Any Jira Cloud user, working with their tickets from a phone.
 A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Check my tickets: what is assigned, open and overdue.
-- Act on a ticket: change status, assignee, priority, due date or labels, add comments and attach screenshots or files up to 10 MB to the ticket. The comment composer supports text and mentions.
+- Act on a ticket: change status, assignee, priority, due date or labels, add comments and attach screenshots or files up to 10 MB to the ticket. The comment composer supports rich text, mentions and files at the cursor. Users can correct or delete their own comments and upload corrections or delete their own files. Attachments page four at a time.
 - Read full details, including custom fields and linked issues.
 - Find any ticket by text, JQL or a saved Jira filter, and save or star filters.
 
@@ -33,7 +33,7 @@ A third-party mobile client for Jira Cloud. Four jobs matter equally:
 - Jira Cloud only (REST API v3). Jira Server and Data Center are not supported.
 - Auth is email plus API token. No SSO or OAuth.
 - The token is kept only in secure storage on the device and sent only to the user's own Jira site over HTTPS.
-- Inbox opens on Notifications. Activity is derived from Jira results, with device-local read state and event choices. Updated and Reported by me have separate filters. Due by remembers its deadline.
+- Inbox opens on Notifications. Activity is limited to tickets assigned to or reported by the signed-in user, with device-local read state and event choices. Updated and Reported by me have separate filters. Due by remembers its deadline.
 - Inbox → Recent opens secure offline copies of up to 20 tickets. Draft comments survive restarts. Users decide when to post or resend.
 - Lists load 50 results at a time, with "Load more". My Tickets searches and filters fetch remaining pages automatically. Ticket detail checks comment totals and retrieves missing pages.
 - Standalone Jira search links in descriptions and comments show a table of matching tickets.

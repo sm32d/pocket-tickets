@@ -10,8 +10,98 @@ import 'issue_card.dart';
 /// A comment box that knows which '@Name's are real mentions, and shows them
 /// in colour.
 class MentionController extends TextEditingController {
-  MentionController({super.text, Map<String, String>? mentions})
-      : mentions = mentions ?? {};
+  MentionController(
+      {super.text,
+      Map<String, String>? mentions,
+      String formats = '',
+      Map<String, int>? offsets})
+      : fileOffsets = offsets ?? {},
+        mentions = mentions ?? {} {
+    _styles = formats.length == text.length ? formats : '0' * text.length;
+  }
+
+  // One bit mask per UTF-16 offset, matching TextSelection.
+  late String _styles;
+  String get formats => _styles;
+  final Map<String, int> fileOffsets;
+  int _typingStyle = 0;
+  int styleAt(int i) =>
+      i < 0 || i >= _styles.length ? 0 : _styles.codeUnitAt(i) - 48;
+
+  bool active(int mask) {
+    if (!selection.isValid || selection.isCollapsed) {
+      return (_typingStyle & mask) != 0;
+    }
+    for (int i = selection.start; i < selection.end; i++) {
+      if ((styleAt(i) & mask) == 0) return false;
+    }
+    return true;
+  }
+
+  void toggle(int mask) {
+    final on = !active(mask);
+    int apply(int current) =>
+        on ? (mask == 8 ? 8 : (current & 7) | mask) : current & ~mask;
+    if (!selection.isValid || selection.isCollapsed) {
+      _typingStyle = apply(_typingStyle);
+    } else {
+      _styles = _styles.replaceRange(
+          selection.start,
+          selection.end,
+          String.fromCharCodes([
+            for (int i = selection.start; i < selection.end; i++)
+              48 + apply(styleAt(i))
+          ]));
+    }
+    notifyListeners();
+  }
+
+  void bullet() {
+    final point = selection.isValid ? selection.start : text.length;
+    final start = point == 0 ? 0 : text.lastIndexOf('\n', point - 1) + 1;
+    final remove = text.startsWith('• ', start);
+    value = TextEditingValue(
+        text: text.replaceRange(
+            start, start + (remove ? 2 : 0), remove ? '' : '• '),
+        selection: TextSelection.collapsed(
+            offset: (point + (remove ? -2 : 2)).clamp(start, text.length + 2)));
+  }
+
+  @override
+  set value(TextEditingValue next) {
+    final before = text;
+    final after = next.text;
+    if (before != after) {
+      var start = 0;
+      final limit = selection.isValid ? selection.start : before.length;
+      while (start < limit &&
+          start < after.length &&
+          before[start] == after[start]) {
+        start++;
+      }
+      var tail = 0;
+      while (tail < before.length - start &&
+          tail < after.length - start &&
+          before[before.length - 1 - tail] == after[after.length - 1 - tail]) {
+        tail++;
+      }
+      fileOffsets.updateAll((_, i) => i <= start
+          ? i
+          : i >= before.length - tail
+              ? i + after.length - before.length
+              : after.length - tail);
+      _styles = _styles.replaceRange(
+          start,
+          before.length - tail,
+          String.fromCharCode(48 + _typingStyle) *
+              (after.length - start - tail));
+    } else if (selection.isValid &&
+        selection != next.selection &&
+        next.selection.isValid) {
+      _typingStyle = styleAt(next.selection.start - 1);
+    }
+    super.value = next;
+  }
 
   /// '@Name' to account id, for each person picked.
   final Map<String, String> mentions;
@@ -49,6 +139,8 @@ class MentionController extends TextEditingController {
 
   @override
   void clear() {
+    _typingStyle = 0;
+    fileOffsets.clear();
     mentions.clear();
     super.clear();
   }
@@ -60,7 +152,8 @@ class MentionController extends TextEditingController {
     required bool withComposing,
   }) {
     final parts = splitMentions(text, mentions);
-    if (parts.every((part) => part.accountId == null)) {
+    if (_styles == ('0' * text.length) &&
+        parts.every((part) => part.accountId == null)) {
       return super.buildTextSpan(
         context: context,
         style: style,
@@ -71,16 +164,32 @@ class MentionController extends TextEditingController {
       color: Theme.of(context).colorScheme.primary,
       fontWeight: FontWeight.w700,
     );
-    return TextSpan(
-      style: style,
-      children: [
-        for (final part in parts)
-          TextSpan(
-            text: part.text,
-            style: part.accountId == null ? null : marked,
-          ),
-      ],
-    );
+    final children = <InlineSpan>[];
+    var pos = 0;
+    for (final part in parts) {
+      final end = pos + part.text.length;
+      while (pos < end) {
+        final start = pos;
+        final mask = styleAt(pos++);
+        while (pos < end && styleAt(pos) == mask) {
+          pos++;
+        }
+        children.add(TextSpan(
+            text: text.substring(start, pos),
+            style: part.accountId != null
+                ? marked
+                : TextStyle(
+                    fontWeight: mask & 1 != 0 ? FontWeight.bold : null,
+                    fontStyle: mask & 2 != 0 ? FontStyle.italic : null,
+                    decoration: mask & 4 != 0 ? TextDecoration.underline : null,
+                    fontFamily: mask & 8 != 0 ? 'monospace' : null,
+                    backgroundColor: mask & 8 != 0
+                        ? Theme.of(context).colorScheme.surfaceContainerHighest
+                        : null,
+                  )));
+      }
+    }
+    return TextSpan(style: style, children: children);
   }
 }
 

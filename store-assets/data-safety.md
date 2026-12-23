@@ -9,3 +9,5 @@ Optional inbox pins store up to 50 ticket keys in secure storage. Keys are sent 
 Offline snapshots and draft text with selected mention names and IDs persist in secure storage on the device. Opening Recent reads local data. Refresh fetches from the connected site. Drafts are sent to Jira only when the user posts. Sign-out deletes snapshots and drafts.
 
 Inbox stores chosen event types, deadline, filters (including selected project keys and assignee names) and up to 2,000 read identifiers locally in secure storage. Deadline and pinned keys may appear in Jira searches. No push service, background polling or notification permission is added. Sign-out removes these values.
+
+Draft formatting stays in secure storage with the draft. Pending file bytes remain in memory. Confirmed uploads go to Jira before posting comments. Deleting a comment does not remove its files.

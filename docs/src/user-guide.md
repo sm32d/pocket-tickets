@@ -41,7 +41,7 @@ shows how many are open and overdue.
 
 ## Inbox
 
-Inbox opens on Notifications. Tap the view name to switch. The feed uses the last seven days of activity returned for tickets assigned to you, reported by you, watched or pinned. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.
+Inbox opens on Notifications. Tap the view name to switch. The feed uses the last seven days of activity returned for tickets assigned to you or reported by you. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.
 
 Tap a notification to open its ticket and mark it read. Use the dot to mark it read or unread without opening it. All and Unread switch the list. The Inbox badge counts unread items in the loaded feed. Mark all read covers loaded notifications matching your preferences. Read states stay on this phone and do not change the Jira bell.
 
@@ -106,6 +106,14 @@ Tap **Comment** to jump to the comment box. The button shrinks to an icon
 while you scroll down, so it does not cover what you are reading. The newest comment is listed
 first.
 
+Select text or turn on Bold, Italic, Underline or Inline code before typing. Bulleted list toggles a bullet at the start of the current line. To start another item, press Enter and tap the list button again.
+
+Put the cursor where a file should appear and tap the paperclip above the comment box. Tap a selected file to move it to the current cursor position or use Remove file to drop it. Each file can be up to 10 MB, with up to 20 MB pending across drafts. Reselect files after restarting. Comment text, formatting and mentions survive a restart.
+
+Tap Post comment, then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.
+
+On your own comments open Comment actions (⋮). Edit comment lets you correct text sections separately while keeping formatting, mentions and media. Tap Save changes. Delete comment asks for confirmation and leaves files on the ticket. Jira permissions apply.
+
 Ticket detail fetches missing comment pages automatically. If the number shown is less than the total, pull down to retry.
 
 Each comment is its own block, with who wrote it and how long ago ("3 days
@@ -139,7 +147,7 @@ it can be hidden or moved with **Customise fields**.
 
 ### Attachments
 
-Files are attached to the ticket. The comment box supports text and mentions and cannot embed a file. Under Attachments, tap Attach file and choose a screenshot, photo or document up to 10 MB. Check the ticket key, filename and size, then tap Upload or Cancel. Anyone who can see the ticket may see the file. Jira may set a smaller limit or restrict uploads. If the picker cannot read a file, choose another. If the connection drops, check Attachments before trying again. In sample mode, Add to sample lists the name and size for this session without uploading.
+Attachments shows four files at a time. Use Previous attachments and Next attachments to page through them. On your own uploads, choose Attachment actions (⋮) and Upload corrected file to add a separate copy. Delete attachment removes the original for everyone after confirmation. Existing references may break. Under Attachments, tap Attach file and choose a screenshot, photo or document up to 10 MB. Check the ticket key, filename and size, then tap Upload or Cancel. Anyone who can see the ticket may see the file. Jira may set a smaller limit or restrict uploads. If the picker cannot read a file, choose another. If the connection drops, check Attachments before trying again. In sample mode, Add to sample lists the name and size for this session without uploading.
 
 - Pictures open full screen with pinch to zoom, and can be shared or opened
   in another app.

@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter/rendering.dart' show ScrollDirection;
@@ -77,6 +78,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
   JiraApiException? _error;
   late final _commentController = MentionController(
     text: widget.service.drafts[widget.issueKey],
+    offsets: widget.service.draftOffsets.putIfAbsent(widget.issueKey, () => {}),
+    formats: widget.service.draftFormats[widget.issueKey] ?? '',
     mentions:
         widget.service.draftMentions.putIfAbsent(widget.issueKey, () => {}),
   );
@@ -117,10 +120,13 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     final session = service.connection;
     _commentController.addListener(() async {
       if (service.connection != session ||
-          (service.drafts[widget.issueKey] ?? '') == _commentController.text) {
+          ((service.drafts[widget.issueKey] ?? '') == _commentController.text &&
+              (service.draftFormats[widget.issueKey] ?? '') ==
+                  _commentController.formats)) {
         return;
       }
-      await service.saveDraft(widget.issueKey, _commentController.text);
+      await service.saveDraft(widget.issueKey, _commentController.text,
+          formats: _commentController.formats);
       if (mounted && service.storageFailed && !_draftWarning) {
         setState(() => _draftWarning = true);
       }
@@ -235,6 +241,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
         widget.service
             .fetchPriorities(widget.issueKey)
             .onError<JiraApiException>((_, __) => <PriorityChoice>[]),
+        widget.service.resolveAccount().then((_) => true),
       ]);
       if (mounted) {
         setState(() {
@@ -593,6 +600,156 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  int _filePage = 0;
+  bool _mutating = false;
+  Future<bool> _confirmRemoval(String title, String detail) async =>
+      await showDialog<bool>(
+          context: context,
+          builder: (ctx) =>
+              AlertDialog(title: Text(title), content: Text(detail), actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancel')),
+                FilledButton(
+                    style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(ctx).colorScheme.error,
+                        foregroundColor: Theme.of(ctx).colorScheme.onError),
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Delete')),
+              ])) ??
+      false;
+
+  Future<void> _change(Future<Issue> Function() submit) async {
+    if (!mounted || _mutating) return;
+    setState(() => _mutating = true);
+    try {
+      final result = await submit();
+      if (mounted) {
+        setState(() {
+          _issue = result;
+          _filePage = 0;
+        });
+      }
+    } on JiraApiException catch (e) {
+      if (mounted) _say(e.message);
+    } finally {
+      if (mounted) setState(() => _mutating = false);
+    }
+  }
+
+  Future<void> _removeFile(Attachment file) async {
+    if (await _confirmRemoval('Delete attachment?',
+        '${file.filename} will be deleted from the ticket for everyone. Comments and descriptions using it may lose their preview.')) {
+      await _change(() => widget.service.removeAttachment(_issue, file));
+    }
+  }
+
+  Future<void> _editComment(IssueComment c) async {
+    // Change text runs in place. Preserve marks, mentions, links and media IDs.
+    final doc = c.document == null
+        ? <String, dynamic>{
+            'type': 'doc',
+            'version': 1,
+            'content': [
+              {
+                'type': 'paragraph',
+                'content': [
+                  {'type': 'text', 'text': c.body}
+                ]
+              }
+            ]
+          }
+        : jsonDecode(jsonEncode(c.document)) as Map<String, dynamic>;
+    final parts = <Map>[];
+    void collect(dynamic node) {
+      if (node is Map) {
+        if (node['type'] == 'text') parts.add(node);
+        if (node['content'] is List) {
+          for (final child in node['content']) {
+            collect(child);
+          }
+        }
+      }
+    }
+
+    collect(doc);
+    if (parts.isEmpty) {
+      doc['content'].add({
+        'type': 'paragraph',
+        'content': [
+          {'type': 'text', 'text': ''}
+        ]
+      });
+      collect(doc);
+    }
+    final save = await showDialog<bool>(
+        context: context,
+        builder: (ctx) => AlertDialog(
+              title: const Text('Edit comment'),
+              content: SingleChildScrollView(
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                if (c.document != null)
+                  const Text('Formatting, mentions and files stay in place.'),
+                for (final part in parts)
+                  Padding(
+                      padding: const EdgeInsets.only(top: 12),
+                      child: TextFormField(
+                          initialValue: part['text'],
+                          minLines: 1,
+                          maxLines: 6,
+                          onChanged: (v) => part['text'] = v)),
+              ])),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(ctx),
+                    child: const Text('Cancel')),
+                FilledButton(
+                    onPressed: () => Navigator.pop(ctx, true),
+                    child: const Text('Save changes'))
+              ],
+            ));
+    if (save != true || !mounted) return;
+    if (parts.any((p) => p['text'].isEmpty) ||
+        parts.every((p) => p['text'].trim().isEmpty)) {
+      _say('Keep text in each field or delete the comment.');
+      return;
+    }
+    await _change(() => widget.service.changeComment(_issue, c, doc));
+  }
+
+  Widget _actions({IssueComment? comment, Attachment? file}) => MenuAnchor(
+          menuChildren: [
+            if (comment != null)
+              MenuItemButton(
+                  leadingIcon: const Icon(Icons.edit_outlined),
+                  onPressed: () => _editComment(comment),
+                  child: const Text('Edit comment')),
+            if (file != null)
+              MenuItemButton(
+                  leadingIcon: const Icon(Icons.upload_file),
+                  onPressed: _attach,
+                  child: const Text('Upload corrected file')),
+            MenuItemButton(
+                leadingIcon: const Icon(Icons.delete_outline),
+                onPressed: () async {
+                  if (file != null) {
+                    await _removeFile(file);
+                  } else if (await _confirmRemoval('Delete comment?',
+                      'This removes your comment for everyone. Attached files stay on the ticket.')) {
+                    await _change(() =>
+                        widget.service.changeComment(_issue, comment!, null));
+                  }
+                },
+                child: Text(
+                    file == null ? 'Delete comment' : 'Delete attachment')),
+          ],
+          builder: (_, menu, child) => IconButton(
+              tooltip: file == null ? 'Comment actions' : 'Attachment actions',
+              onPressed: _mutating || _busy || _uploading
+                  ? null
+                  : () => menu.isOpen ? menu.close() : menu.open(),
+              icon: const Icon(Icons.more_vert)));
+
   Future<void> _attach() async {
     setState(() => _uploading = true);
     final connection = widget.service.connection;
@@ -627,6 +784,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
       if (!mounted) return;
       setState(() => _issue =
           _issue.copyWith(attachments: [..._issue.attachments, added]));
+      setState(() => _filePage = 0);
       _say('File attached.');
     } on PlatformException catch (e) {
       if (mounted) {
@@ -641,11 +799,132 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
   }
 
+  late final _pending =
+      widget.service.pendingFiles.putIfAbsent(widget.issueKey, () => []);
+  late final _uploaded =
+      widget.service.postedFiles.putIfAbsent(widget.issueKey, () => []);
+  bool get _hasFiles => _pending.isNotEmpty || _uploaded.isNotEmpty;
+  bool _picking = false;
+
+  int get _cursor => _commentController.selection.isValid
+      ? _commentController.selection.end
+      : _commentController.text.length;
+  void _place(String key) {
+    setState(() => _commentController.fileOffsets[key] = _cursor);
+  }
+
+  String _placement(String key) {
+    final text = _commentController.text;
+    final at = (_commentController.fileOffsets[key] ?? text.length)
+        .clamp(0, text.length);
+    if (at == 0) return 'At start';
+    if (at == text.length) return 'At end';
+    final before = text.substring(0, at).trim().split(RegExp(r'\s+'));
+    return 'After “${before.skip((before.length - 3).clamp(0, before.length)).join(' ')}”';
+  }
+
+  Future<void> _pickForComment() async {
+    final offset = _cursor;
+    setState(() => _picking = true);
+    final session = widget.service.connection;
+    try {
+      final file = await pickAttachment();
+      if (!mounted || file == null || session != widget.service.connection) {
+        return;
+      }
+      if (_pending.any((p) => p.name == file.name)) {
+        _say('A file with this name is already selected.');
+        return;
+      }
+      final total = widget.service.pendingFiles.values
+          .expand((list) => list)
+          .fold<int>(0, (sum, f) => sum + f.bytes.length);
+      if (total + file.bytes.length > 20 * 1024 * 1024) {
+        _say('Keep pending files across drafts under 20 MB.');
+        return;
+      }
+      _commentController.fileOffsets[file.name] = offset;
+      setState(() => _pending.add(file));
+    } on PlatformException catch (e) {
+      if (mounted) {
+        _say(e.code == 'large'
+            ? 'Choose a file up to 10 MB.'
+            : 'Could not read this file.');
+      }
+    } finally {
+      if (mounted) setState(() => _picking = false);
+    }
+  }
+
+  Widget _toolbar() {
+    final c = _commentController;
+    return TextFieldTapRegion(
+        child: ListenableBuilder(
+            listenable: c,
+            builder: (context, _) =>
+                Wrap(crossAxisAlignment: WrapCrossAlignment.center, children: [
+                  IconButton(
+                      tooltip: 'Attach to comment',
+                      onPressed: _busy || _picking ? null : _pickForComment,
+                      icon: const Icon(Icons.attach_file)),
+                  for (final item in const [
+                    (1, 'Bold', Icons.format_bold),
+                    (2, 'Italic', Icons.format_italic),
+                    (4, 'Underline', Icons.format_underline),
+                    (8, 'Inline code', Icons.code)
+                  ])
+                    IconButton.filledTonal(
+                        style: !c.active(item.$1)
+                            ? IconButton.styleFrom(
+                                backgroundColor: Colors.transparent,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant)
+                            : null,
+                        tooltip: item.$2,
+                        isSelected: c.active(item.$1),
+                        onPressed: _busy
+                            ? null
+                            : () {
+                                _composerFocus.requestFocus();
+                                c.toggle(item.$1);
+                              },
+                        icon: Icon(item.$3)),
+                  IconButton(
+                      tooltip: 'Bulleted list',
+                      onPressed: _busy
+                          ? null
+                          : () {
+                              c.bullet();
+                              _composerFocus.requestFocus();
+                            },
+                      icon: const Icon(Icons.format_list_bulleted)),
+                ])));
+  }
+
   Future<void> _addComment() async {
     final text = _commentController.text;
-    if (text.trim().isEmpty) return;
+    if (text.trim().isEmpty && !_hasFiles) return;
     final service = widget.service;
     final session = service.connection;
+    if (_pending.isNotEmpty && !service.isMock) {
+      final yes = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+                title: Text('Post to ${widget.issueKey}?'),
+                content: const Text(
+                    'Files upload to the ticket before the comment is sent. People with access may see them even if the comment fails.'),
+                actions: [
+                  TextButton(
+                      onPressed: () => Navigator.pop(context),
+                      child: const Text('Cancel')),
+                  FilledButton(
+                      onPressed: () => Navigator.pop(context, true),
+                      child: const Text('Upload and post')),
+                ],
+              ));
+      if (!mounted || yes != true || session != service.connection) return;
+    }
     if (service.uncertainPosts.contains(widget.issueKey)) {
       final confirmed = await showDialog<bool>(
           context: context,
@@ -666,15 +945,34 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
     }
     setState(() => _busy = true);
     try {
-      await service.saveDraft(widget.issueKey, text, uncertain: true);
+      while (_pending.isNotEmpty) {
+        final file = _pending.first;
+        final added =
+            await service.uploadAttachment(_issue, file.name, file.bytes);
+        if (session != service.connection) return;
+        _pending.removeAt(0);
+        _uploaded.add(added);
+        _filePage = 0;
+        _commentController.fileOffsets[added.id] =
+            _commentController.fileOffsets.remove(file.name) ?? text.length;
+        if (!mounted) return;
+        setState(() => _issue =
+            _issue.copyWith(attachments: [..._issue.attachments, added]));
+      }
+      await service.saveDraft(widget.issueKey, text,
+          uncertain: true, formats: _commentController.formats);
       if (!mounted || session != service.connection) return;
       final updated = await widget.service.addComment(
         _issue,
         text,
         mentions: Map.of(_commentController.mentions),
+        formats: _commentController.formats,
+        files: List.of(_uploaded),
+        fileOffsets: Map.of(_commentController.fileOffsets),
       );
+      if (session == service.connection) _uploaded.clear();
       if (session == service.connection &&
-          service.drafts[widget.issueKey] == text) {
+          (service.drafts[widget.issueKey] ?? '') == text) {
         await service.saveDraft(widget.issueKey, '');
       }
       if (mounted) {
@@ -983,6 +1281,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
             ),
         ];
       case 'Attachments':
+        final count = _issue.attachments.length;
+        final page = _filePage.clamp(0, count == 0 ? 0 : (count - 1) ~/ 4);
         return [
           _Section(
             title: 'Attachments',
@@ -996,8 +1296,32 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                       label: const Text('Attach file'),
                     )),
                 if (_uploading) const LinearProgressIndicator(),
-                for (final a in _issue.attachments)
-                  AttachmentTile(service: widget.service, attachment: a),
+                for (final a
+                    in _issue.attachments.reversed.skip(page * 4).take(4))
+                  Row(key: ValueKey(a.id), children: [
+                    Expanded(
+                        child: AttachmentTile(
+                            service: widget.service, attachment: a)),
+                    if (widget.service.mine(a.authorId)) _actions(file: a),
+                  ]),
+                if (count > 4)
+                  Row(mainAxisAlignment: MainAxisAlignment.center, children: [
+                    IconButton(
+                        tooltip: 'Previous attachments',
+                        onPressed: page == 0
+                            ? null
+                            : () => setState(() => _filePage = page - 1),
+                        icon: const Icon(Icons.chevron_left)),
+                    Flexible(
+                        child: Text(
+                            '${page * 4 + 1}–${(page * 4 + 4).clamp(1, count)} of $count')),
+                    IconButton(
+                        tooltip: 'Next attachments',
+                        onPressed: (page + 1) * 4 >= count
+                            ? null
+                            : () => setState(() => _filePage = page + 1),
+                        icon: const Icon(Icons.chevron_right)),
+                  ]),
               ],
             ),
           ),
@@ -1061,9 +1385,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                       if (_saved != null)
                         const Text(
                             'You can draft a comment. Refresh before posting.'),
+                      KeyedSubtree(key: _composer, child: _toolbar()),
                       TextField(
                         readOnly: _busy,
-                        key: _composer,
                         focusNode: _composerFocus,
                         controller: _commentController,
                         minLines: 1,
@@ -1071,11 +1395,52 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                         textCapitalization: TextCapitalization.sentences,
                         // Keeps "Post comment" above the keyboard too.
                         scrollPadding:
-                            const EdgeInsets.fromLTRB(20, 20, 20, 96),
+                            const EdgeInsets.fromLTRB(20, 72, 20, 96),
                         decoration: const InputDecoration(
                           hintText: 'Add a comment, @ to mention',
                         ),
                       ),
+                      for (final file in _pending)
+                        ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            leading:
+                                const Icon(Icons.insert_drive_file_outlined),
+                            title: Text(file.name,
+                                maxLines: 2, overflow: TextOverflow.ellipsis),
+                            subtitle: ListenableBuilder(
+                                listenable: _commentController,
+                                builder: (_, __) => Text(
+                                    '${_placement(file.name)} · ${Attachment(id: '', filename: file.name, sizeBytes: file.bytes.length).sizeLabel}')),
+                            onTap: _busy ? null : () => _place(file.name),
+                            trailing: IconButton(
+                                tooltip: 'Remove file',
+                                icon: const Icon(Icons.close),
+                                onPressed: _busy
+                                    ? null
+                                    : () =>
+                                        setState(() => _pending.remove(file)))),
+                      if (_pending.isNotEmpty)
+                        Text(
+                            widget.service.isMock
+                                ? 'Sample only. Nothing will be uploaded.'
+                                : 'Tap a file to move it to the cursor. Reselect files after restarting.',
+                            style: Theme.of(context).textTheme.bodySmall),
+                      for (final file in _uploaded)
+                        ListTile(
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(file.filename),
+                            subtitle: ListenableBuilder(
+                                listenable: _commentController,
+                                builder: (_, __) => Text(
+                                    'Already on ticket · ${_placement(file.id)}')),
+                            onTap: _busy ? null : () => _place(file.id),
+                            trailing: IconButton(
+                                tooltip: 'Remove from comment',
+                                icon: const Icon(Icons.close),
+                                onPressed: _busy
+                                    ? null
+                                    : () => setState(
+                                        () => _uploaded.remove(file)))),
                       const SizedBox(height: 8),
                       Align(
                         alignment: Alignment.centerRight,
@@ -1084,7 +1449,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                           builder: (context, value, _) => FilledButton.icon(
                             onPressed: _saved != null ||
                                     _busy ||
-                                    value.text.trim().isEmpty
+                                    _picking ||
+                                    (value.text.trim().isEmpty && !_hasFiles)
                                 ? null
                                 : _addComment,
                             icon: _busy
@@ -1114,6 +1480,10 @@ class _TicketDetailScreenState extends State<TicketDetailScreen> {
                     // comment is added above it.
                     key: ValueKey(_commentKey(newestFirst[i])),
                     comment: newestFirst[i],
+                    actions: _saved == null &&
+                            widget.service.mine(newestFirst[i].author.accountId)
+                        ? _actions(comment: newestFirst[i])
+                        : null,
                     shape: groupShape(i + 1, blocks),
                     body: (text, height) => _body(text, height: height),
                     open: _openComments.contains(_commentKey(newestFirst[i])),
@@ -1668,8 +2038,10 @@ class _CommentBlock extends StatefulWidget {
     required this.body,
     required this.open,
     required this.onToggle,
+    this.actions,
   });
 
+  final Widget? actions;
   final IssueComment comment;
   final BorderRadius shape;
   final Widget Function(String text, double height) body;
@@ -1755,6 +2127,7 @@ class _CommentBlockState extends State<_CommentBlock> {
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
+                    if (widget.actions != null) widget.actions!,
                   ],
                 ),
               ),

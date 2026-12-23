@@ -3,6 +3,7 @@ import 'dart:collection';
 import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:ui' as ui;
 
 import 'package:flutter/services.dart'
     show PlatformException, MissingPluginException;
@@ -173,6 +174,7 @@ class JiraApiService {
   // In-memory mock state, so status changes / comments / subtask ticks
   // made in mock mode stick around while the app is running.
   List<Issue>? _mockIssues;
+  int _sampleFileId = 0;
 
   /// Sample mode's saved filters, including any made while it runs.
   List<({SavedFilter filter, bool Function(Issue)? matches})>? _mockFilters;
@@ -222,10 +224,18 @@ class JiraApiService {
     });
   }
 
-  Future<void> saveDraft(String key, String text, {bool? uncertain}) async {
+  final draftOffsets = <String, Map<String, int>>{};
+  final draftFormats = <String, String>{};
+  final pendingFiles = <String, List<({String name, Uint8List bytes})>>{};
+  final postedFiles = <String, List<Attachment>>{};
+
+  Future<void> saveDraft(String key, String text,
+      {bool? uncertain, String? formats}) async {
+    if (formats != null) draftFormats[key] = formats;
     if (_connection == null) return;
-    if (text.isEmpty) {
+    if (text.isEmpty && uncertain != true) {
       drafts.remove(key);
+      draftFormats.remove(key);
       draftMentions[key]?.clear();
       uncertainPosts.remove(key);
     } else {
@@ -240,6 +250,7 @@ class JiraApiService {
             for (final entry in drafts.entries)
               entry.key: {
                 'text': entry.value,
+                'formats': draftFormats[entry.key],
                 'mentions': draftMentions[entry.key],
                 'pending': uncertainPosts.contains(entry.key),
               }
@@ -254,6 +265,10 @@ class JiraApiService {
     readEvents.clear();
     inboxAccount = '';
     drafts.clear();
+    draftFormats.clear();
+    draftOffsets.clear();
+    pendingFiles.clear();
+    postedFiles.clear();
     draftMentions.clear();
     uncertainPosts.clear();
     storageFailed = false;
@@ -284,6 +299,7 @@ class JiraApiService {
           final item = entry.value as Map<String, dynamic>;
           if (key == _draftKey) {
             drafts[id] = item['text'] as String;
+            draftFormats[id] = item['formats'] as String? ?? '';
             draftMentions[id] =
                 Map<String, String>.from(item['mentions'] as Map? ?? {});
             if (item['pending'] == true) uncertainPosts.add(id);
@@ -575,6 +591,25 @@ class JiraApiService {
     );
   }
 
+  bool mine(String id) =>
+      id.isNotEmpty && id == (isMock ? 'sample-me' : inboxAccount);
+  bool related(Issue issue) =>
+      mine(issue.assignee.accountId) || mine(issue.reporter.accountId);
+
+  Future<void> resolveAccount() async {
+    if (isMock || inboxAccount.isNotEmpty) return;
+    final session = _connection!;
+    try {
+      final response = await _get(session, _apiToken!, '/rest/api/3/myself');
+      _check(response);
+      if (session == _connection) {
+        inboxAccount = _decode(response)['accountId'] as String? ?? '';
+      }
+    } on JiraApiException {
+      // Leave editing controls hidden when the account cannot be verified.
+    }
+  }
+
   Future<IssuePage> inbox(String view) async {
     final connection = _connection;
     if (connection == null) return IssuePage([]);
@@ -596,7 +631,7 @@ class JiraApiService {
           .where((i) => switch (view) {
                 'Pinned' => pinned(i.key),
                 'Reported by me' => i.reporter.accountId == 'sample-me',
-                'Notifications' => true,
+                'Notifications' => related(i),
                 'Due by' => i.assignee.accountId == 'sample-me' &&
                     !i.isDone &&
                     i.dueDate != null &&
@@ -622,10 +657,10 @@ class JiraApiService {
       }
       inboxAccount = id;
       if (view == 'Notifications') {
-        final pins = _pins.isEmpty ? '' : ' OR key in (${_pins.join(',')})';
         return searchIssuesByJql(
-            'updated >= -7d AND (assignee = currentUser() OR reporter = currentUser() OR watcher = currentUser()$pins) ORDER BY updated DESC',
-            activity: true);
+            'updated >= -7d AND (assignee = currentUser() OR reporter = currentUser()) ORDER BY updated DESC',
+            activity: true,
+            personal: true);
       }
       if (view == 'Mentions') {
         return searchIssuesByJql('updated >= -7d ORDER BY updated DESC',
@@ -772,7 +807,10 @@ class JiraApiService {
   }
 
   Future<IssuePage> searchIssuesByJql(String jql,
-      {String? pageToken, String? mention, bool activity = false}) async {
+      {String? pageToken,
+      String? mention,
+      bool activity = false,
+      bool personal = false}) async {
     if (_connection == null || isMock) {
       return searchIssues(jql);
     }
@@ -821,12 +859,16 @@ class JiraApiService {
       events: [
         if (activity)
           for (var i = 0; i < issues.length; i++)
-            ...InboxEvent.fromTicket(issues[i], raw[i], inboxAccount)
+            if (!personal || related(issues[i]))
+              ...InboxEvent.fromTicket(issues[i], raw[i], inboxAccount)
       ],
       more: next == null
           ? null
           : () => searchIssuesByJql(jql,
-              pageToken: next, mention: mention, activity: activity),
+              pageToken: next,
+              mention: mention,
+              activity: activity,
+              personal: personal),
     );
   }
 
@@ -1421,6 +1463,42 @@ class JiraApiService {
     return updated;
   }
 
+  /// Jira's attachment ID is not the ADF media UUID. Read only the redirect
+  /// path, without following it or retaining the signed URL.
+  Future<String?> _mediaId(Attachment file) async {
+    if (isMock) return file.id;
+    final request = http.Request(
+        'GET',
+        Uri.parse(
+            '${_connection!.baseUrl}/rest/api/3/attachment/content/${Uri.encodeComponent(file.id)}?redirect=true'))
+      ..followRedirects = false
+      ..headers.addAll(
+          _headers(_connection!.email, _apiToken!)..remove('Content-Type'));
+    try {
+      final response =
+          await _client.send(request).timeout(const Duration(seconds: 12));
+      await response.stream.listen(null).cancel();
+      if (![301, 302, 303, 307, 308].contains(response.statusCode)) return null;
+      final uri = Uri.tryParse(response.headers['location'] ?? '');
+      if (uri == null ||
+          uri.scheme != 'https' ||
+          !uri.host.endsWith('.atlassian.com')) {
+        return null;
+      }
+      return RegExp(
+              r'/file/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:/|$)',
+              caseSensitive: false)
+          .firstMatch(uri.path)
+          ?.group(1);
+    } on TimeoutException {
+      return null;
+    } on IOException {
+      return null;
+    } on http.ClientException {
+      return null;
+    }
+  }
+
   /// Add a comment. Live mode posts ADF to
   /// POST /rest/api/3/issue/{key}/comment. [mentions] maps each '@Name' in
   /// [text] that should notify someone to their account id.
@@ -1428,26 +1506,94 @@ class JiraApiService {
     Issue issue,
     String text, {
     Map<String, String> mentions = const {},
+    String formats = '',
+    List<Attachment> files = const [],
+    Map<String, int> fileOffsets = const {},
   }) async {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return issue;
+    if (text.trim().isEmpty && files.isEmpty) return issue;
     if (_connection == null) return issue;
 
-    final parts = splitMentions(trimmed, mentions);
-    // As it would read back from Jira, with the mentions marked.
-    final shown = parts
-        .map((part) => part.accountId == null
-            ? part.text
-            : '$mentionStart${part.text}$mentionEnd')
-        .join();
+    final connection = _connection!;
+    final ids = <String, String>{};
+    for (final file in files) {
+      final id = await _mediaId(file);
+      if (connection != _connection) {
+        throw const JiraApiException('Session changed.');
+      }
+      if (id != null) ids[file.id] = id;
+    }
+    Map<String, dynamic> media(Attachment file) => ids.containsKey(file.id)
+        ? {
+            'type': file.inlineImage ? 'mediaSingle' : 'mediaGroup',
+            if (file.inlineImage) 'attrs': {'layout': 'center'},
+            'content': [
+              {
+                'type': 'media',
+                'attrs': {
+                  'type': 'file',
+                  'collection': '',
+                  'id': ids[file.id],
+                  if (file.inlineImage) ...{
+                    'width': file.width,
+                    'height': file.height
+                  },
+                  'alt': file.filename
+                }
+              }
+            ]
+          }
+        : {
+            'type': 'paragraph',
+            'content': [
+              {
+                'type': 'text',
+                'text': file.filename,
+                'marks': [
+                  {
+                    'type': 'link',
+                    'attrs': {
+                      'href':
+                          '${connection.baseUrl}/rest/api/3/attachment/content/${Uri.encodeComponent(file.id)}'
+                    }
+                  }
+                ]
+              }
+            ]
+          };
+    Map<String, dynamic> document() {
+      final blocks = <Map<String, dynamic>>[];
+      var start = 0;
+      void append(int end) {
+        blocks.addAll(commentBlocks(
+            text.substring(start, end),
+            formats.length == text.length ? formats.substring(start, end) : '',
+            mentions));
+        start = end;
+      }
 
+      final order = List<int>.generate(files.length, (i) => i)
+        ..sort((a, b) {
+          final x = fileOffsets[files[a].id] ?? text.length;
+          final y = fileOffsets[files[b].id] ?? text.length;
+          return x == y ? a.compareTo(b) : x.compareTo(y);
+        });
+      for (final i in order) {
+        final file = files[i];
+        append((fileOffsets[file.id] ?? text.length).clamp(start, text.length));
+        blocks.add(media(file));
+      }
+      append(text.length);
+      return {'type': 'doc', 'version': 1, 'content': blocks};
+    }
+
+    String getShown() => extractText(document());
     if (isMock) {
       final comment = IssueComment(
         // The count keeps two made within a millisecond apart.
         id: 'mock-${issue.comments.length}-'
             '${DateTime.now().millisecondsSinceEpoch}',
         author: const JiraUser(accountId: 'sample-me', displayName: 'Alex Kim'),
-        body: shown,
+        body: getShown(), document: document(),
         created: DateTime.now(),
       );
       final updated = issue.copyWith(
@@ -1457,32 +1603,18 @@ class JiraApiService {
       return updated;
     }
 
-    final body = {
-      'body': {
-        'type': 'doc',
-        'version': 1,
-        'content': [
-          {
-            'type': 'paragraph',
-            'content': [
-              for (final part in parts)
-                part.accountId == null
-                    ? {'type': 'text', 'text': part.text}
-                    : {
-                        'type': 'mention',
-                        'attrs': {'id': part.accountId, 'text': part.text},
-                      },
-            ],
-          },
-        ],
-      },
-    };
-    final response = await _post(
-      _connection!,
-      _apiToken!,
-      '/rest/api/3/issue/${issue.key}/comment',
-      body,
-    );
+    Future<http.Response> post() => _post(connection, _apiToken!,
+        '/rest/api/3/issue/${issue.key}/comment', {'body': document()});
+    var response = await post();
+    if (ids.isNotEmpty &&
+        [400, 422].contains(response.statusCode) &&
+        connection == _connection) {
+      ids.clear();
+      response = await post();
+    }
+    if (connection != _connection) {
+      throw const JiraApiException('Session changed.');
+    }
     _check(response);
     try {
       return await fetchIssue(issue.key);
@@ -1494,12 +1626,63 @@ class JiraApiService {
           IssueComment(
             id: 'posted-${DateTime.now().millisecondsSinceEpoch}',
             author: const JiraUser(accountId: '', displayName: 'You'),
-            body: shown,
+            body: getShown(),
             created: DateTime.now(),
           ),
         ],
       );
     }
+  }
+
+  Future<Issue> changeComment(
+      Issue issue, IssueComment comment, Map<String, dynamic>? document) async {
+    if (!mine(comment.author.accountId) || comment.id.isEmpty) {
+      throw const JiraApiException('You can only change your own comments.');
+    }
+    if (!isMock) {
+      final path =
+          '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}/comment/${Uri.encodeComponent(comment.id)}';
+      final response = document == null
+          ? await _delete(_connection!, _apiToken!, path)
+          : await _put(_connection!, _apiToken!, path, {'body': document});
+      _check(response);
+    }
+    final updated = issue.copyWith(comments: [
+      for (final c in issue.comments)
+        if (c.id != comment.id)
+          c
+        else if (document != null)
+          IssueComment(
+              id: c.id,
+              author: c.author,
+              created: c.created,
+              body: extractText(document),
+              document: document),
+    ]);
+    if (isMock) {
+      _replaceMockIssue(updated);
+    } else {
+      _recent.remove(issue.key);
+      _tickets.remove(issue.key);
+      await _saveLocal(_recentKey, jsonEncode(_recent));
+    }
+    return updated;
+  }
+
+  Future<Issue> removeAttachment(Issue issue, Attachment file) async {
+    if (!mine(file.authorId) || file.id.isEmpty) {
+      throw const JiraApiException('You can only delete your own attachments.');
+    }
+    if (!isMock) {
+      _check(await _delete(_connection!, _apiToken!,
+          '/rest/api/3/attachment/${Uri.encodeComponent(file.id)}'));
+    }
+    _thumbnails.remove(file.id);
+    postedFiles[issue.key]?.removeWhere((a) => a.id == file.id);
+    final updated = issue.copyWith(
+        attachments: issue.attachments.where((a) => a.id != file.id).toList());
+    if (isMock) _replaceMockIssue(updated);
+    return updated;
   }
 
   /// Tick or untick a subtask. A live subtask is a ticket of its own, so
@@ -1593,7 +1776,8 @@ class JiraApiService {
     if (isMock) {
       final ticket = await fetchIssue(issue.key);
       final file = Attachment(
-          id: 'mock-${ticket.attachments.length}',
+          id: 'mock-${++_sampleFileId}',
+          authorId: 'sample-me',
           filename: name,
           sizeBytes: bytes.length);
       _replaceMockIssue(
@@ -1620,7 +1804,32 @@ class JiraApiService {
     if (files.isEmpty || files.first is! Map<String, dynamic>) {
       throw const JiraApiException(uncertain);
     }
-    return Attachment.fromJson(files.first as Map<String, dynamic>);
+    final file = Attachment.fromJson(files.first as Map<String, dynamic>);
+    if (file.id.isEmpty) throw const JiraApiException(uncertain);
+    if (!file.isImage) return file;
+    // mediaSingle needs the actual pixel dimensions. Read only the header.
+    try {
+      final buffer = await ui.ImmutableBuffer.fromUint8List(bytes);
+      try {
+        final descriptor = await ui.ImageDescriptor.encoded(buffer);
+        try {
+          return Attachment(
+              id: file.id,
+              authorId: file.authorId,
+              filename: file.filename,
+              sizeBytes: file.sizeBytes,
+              mimeType: file.mimeType,
+              width: descriptor.width,
+              height: descriptor.height);
+        } finally {
+          descriptor.dispose();
+        }
+      } finally {
+        buffer.dispose();
+      }
+    } on Exception {
+      return file;
+    }
   }
 
   Future<Uint8List> fetchAttachment(String id, {bool thumbnail = false}) async {

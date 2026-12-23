@@ -269,3 +269,5 @@ A saved ticket shows its local fetch time and a Refresh action above the summary
 My Tickets reports search progress beside Clear all. Partial comment counts and retry guidance appear above the composer.
 
 Notifications uses a chronological list grouped by day. The leading icon identifies the event. A filled dot and bold action mark unread rows. An outlined dot marks read rows. All and Unread sit above the feed. View-specific sheets keep Reset and Apply visible while options scroll.
+
+The comment toolbar wraps at phone width. A tonal fill indicates active formatting. Pending files show their size, placement and a remove action. Ticket attachments use four rows per page with range and arrow controls. Owned items expose actions in the Expressive overflow menu.

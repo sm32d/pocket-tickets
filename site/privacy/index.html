@@ -88,7 +88,7 @@
             <tr><td>Jira site address</td><td>To know where to send requests</td><td>Yes</td></tr>
             <tr><td>Email address</td><td>To sign in to your Jira</td><td>Yes</td></tr>
             <tr><td>Up to 20 recent ticket snapshots and fetch times</td><td>Offline reading, including descriptions, returned comments, people, linked tickets, subtasks, labels, dates and status</td><td>Yes</td></tr>
-            <tr><td>Draft replies, selected mention names and account IDs, and whether delivery is uncertain</td><td>Restore edits and warn before resending</td><td>Yes</td></tr>
+            <tr><td>Draft replies, formatting, selected mention names and account IDs, and whether delivery is uncertain</td><td>Restore edits and warn before resending</td><td>Yes</td></tr>
             <tr><td>Inbox preferences and up to 2,000 read event identifiers</td><td>Remember read status, event types, deadlines and filters, which may contain project keys and assignee names. Reading an event does not update Jira’s notification bell.</td><td>Yes</td></tr>
             <tr><td>Up to 50 pinned ticket keys</td><td>To fetch pinned tickets in Inbox</td><td>Yes</td></tr>
             <tr><td>Last six searches</td><td>The Recent list. A search may contain words, a ticket key, JQL, or project or people names you typed</td><td>Yes</td></tr>
@@ -118,7 +118,7 @@
       </ul>
 
       <h2 id="files">Opened and shared files</h2>
-      <p>The app reads your selected file into memory. When you confirm Upload, it sends the file and filename directly to your Jira site, where ticket permissions and retention rules apply. Cancelling or adding to a sample sends nothing to Jira.</p>
+      <p>The app reads your selected file into memory. Pending comment files remain in memory until removed, uploaded or the session ends. When you confirm Upload or Upload and post, it sends the file and filename directly to your Jira site, where ticket permissions and retention rules apply. Files uploaded before a comment fails can remain on the ticket. Removing a comment does not remove its attachments. Sample uploads send nothing to Jira.</p>
       <p>When you share text into the app, it checks for a ticket link in memory. Only a matching ticket key is used to fetch the ticket from your connected site. Sharing a ticket out gives your chosen app the Jira site address and ticket key.</p>
       <p>To open or share an attachment, the app writes a copy to its own cache folder and gives the receiving app permission to read that one file. Copies stay until you sign out or Android clears the cache. An app you shared a file with may keep its own copy, and its handling is covered by its own policy.</p>
       <p>If you tap the copy button on a ticket, its key is copied to your phone's clipboard. Other apps or clipboard-sync services on your phone may be able to read it, under their own policies.</p>
