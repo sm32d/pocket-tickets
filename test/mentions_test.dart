@@ -12,9 +12,75 @@ import 'package:jira_mobile/models/mentions.dart';
 import 'package:jira_mobile/screens/ticket_detail_screen.dart';
 import 'package:jira_mobile/services/jira_api_service.dart';
 import 'package:jira_mobile/widgets/mentions.dart';
+import 'package:jira_mobile/widgets/open_from.dart';
 import 'package:jira_mobile/widgets/rich_body.dart';
 
 void main() {
+  testWidgets(
+      'composer reveals from the field, reverses and respects reduced motion',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 820);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+    FlutterSecureStorage.setMockInitialValues({});
+    final service = JiraApiService();
+    await service.connect(
+        siteUrl: '', email: '', apiToken: '', useSampleData: true);
+    final issue = (await service.fetchMyIssues()).first;
+    await tester.pumpWidget(MaterialApp(
+        home: TicketDetailScreen(
+            service: service, issueKey: issue.key, initialIssue: issue)));
+    await tester.pumpAndSettle();
+
+    final expand = find.byTooltip('Write in full screen');
+    await Scrollable.ensureVisible(tester.element(expand), alignment: 0.25);
+    await tester.pumpAndSettle();
+    expect(find.byType(FloatingActionButton), findsNothing);
+    expect(find.byTooltip('Attach to comment'), findsOneWidget);
+    expect(find.byTooltip('Bold'), findsNothing);
+    expect(find.byTooltip('Post comment'), findsNothing);
+    final field = find.byType(TextField);
+    await tester.tap(field);
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Bold'), findsOneWidget);
+    tester.widget<TextField>(field).focusNode!.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Bold'), findsNothing);
+    await tester.enterText(field, 'Ready for review');
+    await tester.pumpAndSettle();
+    final focus = tester.widget<TextField>(field).focusNode!;
+    final start = tester.getRect(field);
+    await tester.tap(expand);
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 160));
+    final reveal = tester.widget<PageReveal>(find.byType(PageReveal));
+    expect(reveal.origin.contains(start.center), isTrue);
+    expect(reveal.animation.value, closeTo(0.5, 0.05));
+    expect(focus.hasFocus, isTrue);
+    await tester.binding.handlePopRoute();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 60));
+    expect(reveal.animation.value, lessThan(0.5));
+    await tester.pumpAndSettle();
+    expect(focus.hasFocus, isTrue);
+    focus.unfocus();
+    await tester.pumpAndSettle();
+    expect(find.byTooltip('Post comment'), findsOneWidget);
+    tester.binding.platformDispatcher.accessibilityFeaturesTestValue =
+        const FakeAccessibilityFeatures(disableAnimations: true);
+    addTearDown(
+        tester.binding.platformDispatcher.clearAccessibilityFeaturesTestValue);
+    await tester.pumpAndSettle();
+    await tester.tap(expand);
+    await tester.pump();
+    expect(
+        tester.widget<PageReveal>(find.byType(PageReveal)).animation.value, 1);
+    await tester.tap(find.byTooltip('Return to ticket'));
+    await tester.pump();
+    expect(find.byType(PageReveal), findsNothing);
+    expect(find.text('Ready for review'), findsOneWidget);
+  });
+
   test('mixed marks and bullet items preserve picked mentions', () {
     final c = MentionController(text: 'hello @Alex\n• item\n• more');
     c.selection = const TextSelection(baseOffset: 0, extentOffset: 5);
@@ -91,7 +157,7 @@ void main() {
     await tool('Write in full screen');
     await tool('Return to ticket');
     expect(find.text('Testing the update'), findsOneWidget);
-    await tester.ensureVisible(find.text('Post comment'));
+    await tester.ensureVisible(find.byTooltip('Post comment'));
     await tester.pumpAndSettle();
     expect((await service.fetchIssue(issue.key)).attachments.length,
         issue.attachments.length);

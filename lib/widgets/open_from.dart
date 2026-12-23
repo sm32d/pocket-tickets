@@ -124,7 +124,7 @@ class OpenFromRoute<T> extends MaterialPageRoute<T> {
           .buildTransitions(context, animation, secondaryAnimation, child);
     }
     final scheme = Theme.of(context).colorScheme;
-    return _Grow(
+    return PageReveal(
       animation: animation,
       origin: from,
       radius: radius,
@@ -135,8 +135,9 @@ class OpenFromRoute<T> extends MaterialPageRoute<T> {
   }
 }
 
-class _Grow extends StatelessWidget {
-  const _Grow({
+class PageReveal extends StatelessWidget {
+  const PageReveal({
+    super.key,
     required this.animation,
     required this.origin,
     required this.radius,

@@ -15,7 +15,7 @@ Any Jira Cloud user, working with their tickets from a phone.
 A third-party mobile client for Jira Cloud. Four jobs matter equally:
 
 - Check my tickets: what is assigned, open and overdue.
-- Act on a ticket: change status, assignee, priority, due date or labels, add comments and attach screenshots or files up to 10 MB to the ticket. Comments start inline and can expand to full screen with the same draft. The comment composer supports rich text, mentions and files at the cursor. Users can edit their own comments full screen, change formatting or delete comments and upload corrections or delete their own files. Attachments page four at a time.
+- Act on a ticket: change status, assignee, priority, due date or labels, add comments and attach screenshots or files up to 10 MB to the ticket. Comments start in a compact field. Focus or a draft reveals the toolbar and send action. The field can expand to full screen with the same draft. The comment composer supports rich text, mentions and files at the cursor. Users can edit their own comments full screen, change formatting or delete comments and upload corrections or delete their own files. Attachments page four at a time.
 - Read full details, including custom fields and linked issues.
 - Find any ticket by text, JQL or a saved Jira filter, and save or star filters.
 

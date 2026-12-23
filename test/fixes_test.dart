@@ -209,7 +209,9 @@ void main() {
     await tester.pumpAndSettle();
     expect((await service.fetchIssue(issue.key)).status, issue.status);
 
-    await tester.tap(find.text('Comment'));
+    // The tall viewport already shows the composer.
+    expect(find.byType(FloatingActionButton), findsNothing);
+    await tester.tap(find.byType(TextField));
     await tester.pumpAndSettle();
     expect(
       tester.widget<TextField>(find.byType(TextField)).focusNode!.hasFocus,
