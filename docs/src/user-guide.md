@@ -19,7 +19,7 @@ up and marked `SAMPLE`. Changes last until the app is closed.
 2. On the last page of the introduction, tap **Connect to Jira**.
 3. Enter your site (`https://your-site.atlassian.net`), the email on your
    Atlassian account, and the token.
-4. Tap **Connect**. The app checks the details with Jira before saving them.
+4. Check the site address before sending your token. Make sure your organisation allows third-party apps. The Terms of use and Privacy policy links appear above Connect. By connecting to Jira, you agree to the Terms of use. Tap **Connect**. The app checks the details with Jira before saving them.
 
 The bottom of the sign-in form links to the
 [terms of use](https://ptix.sume.uk/terms/) and

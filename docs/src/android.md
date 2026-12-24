@@ -3,6 +3,10 @@
 The native code is in `android/app/src/main/kotlin/uk/sume/pockettickets/`.
 `MainActivity.kt` answers two method channels.
 
+## Backup and transfer
+
+The manifest disables backup. The XML resources in `res/xml/` exclude app files, preferences, databases and app-specific external storage from legacy backup and from cloud backup and device transfer on Android 12 and newer.
+
 ## System bars
 
 The app draws edge to edge: Android 15 does so by itself, and `main()` asks
