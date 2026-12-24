@@ -40,6 +40,21 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('sign-in shows the agreement and links above Connect',
+      (tester) async {
+    await start(tester);
+    await tester.tap(find.text('Skip'));
+    await tester.pumpAndSettle();
+    final connect = tester.getTopLeft(find.text('Connect')).dy;
+    for (final label in [
+      'By connecting to Jira, you agree to the Terms of use.',
+      'Terms of use',
+      'Privacy policy',
+    ]) {
+      expect(tester.getBottomLeft(find.text(label)).dy, lessThan(connect));
+    }
+  });
+
   testWidgets('sign-in has a way back after reopening the app', (tester) async {
     await start(tester);
     await tester.tap(find.text('Skip'));
