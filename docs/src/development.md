@@ -101,8 +101,10 @@ The built site goes to `docs/book/`, which is not committed.
 
 Follow [Signed Android builds](signed-builds.md) to create and verify the
 Play bundle and the downloadable APK. The [tag workflow](signed-builds.md#release-from-a-git-tag)
-uses Flutter 3.50.3. Keep both Flutter setup steps in
-`.github/workflows/release.yml` in sync when upgrading the release toolchain.
+uses Flutter 3.50.3. Both jobs verify the Linux SDK archive before extracting it.
+When upgrading Flutter, update the shared `install-flutter` step in
+`.github/workflows/release.yml` with the version, archive URL and SHA-256
+from the [Flutter Linux release manifest](https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json).
 
 The release build is signed with your upload key when `android/key.properties`
 exists. Without it, the build falls back to the debug key, which is fine for
