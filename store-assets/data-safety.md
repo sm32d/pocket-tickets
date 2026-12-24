@@ -13,3 +13,5 @@ Inbox stores chosen event types, deadline, filters (including selected project k
 Draft formatting stays in secure storage with the draft. Pending file bytes remain in memory. Confirmed uploads go to Jira before posting comments. Deleting a comment does not remove its files.
 
 A verified change of site or email clears local account data, including searches, custom field names and cached files. Inbox searches can include the selected update period and open status.
+
+Successful ticket edits update saved fields. Ticket fetches returning 403 or 404 remove the saved copy. An authentication failure (401) leaves it in secure storage.

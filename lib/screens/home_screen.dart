@@ -89,7 +89,7 @@ class _HomeScreenState extends State<HomeScreen>
     }
   }
 
-  int _unread = 0;
+  String _unread = '';
   late int _index = widget.initialTab;
 
   /// Runs each time a tab is chosen: the new page settles in.
@@ -120,8 +120,9 @@ class _HomeScreenState extends State<HomeScreen>
         service: widget.service,
         onSignIn: widget.onConnectJira,
         visible: _index == 1,
-        onUnread: (count) {
-          if (mounted && count != _unread) setState(() => _unread = count);
+        onUnread: (count, more) {
+          final label = count == 0 ? '' : '$count${more ? "+" : ""}';
+          if (mounted && label != _unread) setState(() => _unread = label);
         },
       ),
       SearchScreen(
@@ -134,7 +135,7 @@ class _HomeScreenState extends State<HomeScreen>
         visible: _index == 3,
         onSignedOut: widget.onSignedOut,
         onModeChanged: () => setState(() {
-          _unread = 0;
+          _unread = '';
         }),
         onConnectJira: widget.onConnectJira,
       ),
@@ -171,13 +172,13 @@ class _HomeScreenState extends State<HomeScreen>
               label: 'My Tickets',
             ),
             NavigationDestination(
-              icon: Badge.count(
-                  count: _unread,
-                  isLabelVisible: _unread > 0,
+              icon: Badge(
+                  label: Text(_unread),
+                  isLabelVisible: _unread.isNotEmpty,
                   child: const Icon(Icons.inbox_outlined)),
-              selectedIcon: Badge.count(
-                  count: _unread,
-                  isLabelVisible: _unread > 0,
+              selectedIcon: Badge(
+                  label: Text(_unread),
+                  isLabelVisible: _unread.isNotEmpty,
                   child: const Icon(Icons.inbox)),
               label: 'Inbox',
             ),

@@ -1,3 +1,4 @@
+import 'package:flutter/services.dart';
 import 'package:jira_mobile/services/field_prefs.dart';
 import 'package:jira_mobile/services/search_history.dart';
 import 'dart:convert';
@@ -42,6 +43,65 @@ String _jql(http.Request request) => request.url.queryParameters['jql'] ?? '';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test(
+      'account switch forgets projects, previews, opened files and saved issues',
+      () async {
+    const channel = MethodChannel('jira_mobile/files');
+    final messenger =
+        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+    var clears = 0;
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      if (call.method == 'clear') clears++;
+      return null;
+    });
+    addTearDown(() => messenger.setMockMethodCallHandler(channel, null));
+    var previews = 0;
+    final queries = <String>[];
+    final service = await _live((r) async {
+      if (r.url.path.contains('/thumbnail/')) {
+        return http.Response('preview${++previews}', 200);
+      }
+      if (r.url.path.endsWith('/jql')) {
+        queries.add(_jql(r));
+        return _issues(['WEB-7']);
+      }
+      return http.Response(jsonEncode(_issue('WEB-7')), 200);
+    });
+    await service.fetchIssue('WEB-7');
+    await service.searchIssues('words');
+    await service.thumbnail('42');
+    await service.connect(
+        siteUrl: 'example.atlassian.net',
+        email: 'another@example.com',
+        apiToken: 'test',
+        useSampleData: false);
+    expect(clears, 1);
+    expect(service.savedIssue('WEB-7'), isNull);
+    queries.clear();
+    await service.searchIssues('7');
+    expect(queries.any((q) => q.contains('WEB-7')), isFalse);
+    await service.thumbnail('42');
+    expect(previews, 2);
+    await service.setMockMode(true);
+    await expectLater(
+        service.thumbnail('42'), throwsA(isA<JiraApiException>()));
+  });
+
+  test('Inbox sends open and date filters without assignee display names',
+      () async {
+    final service = await _live((r) async {
+      expect(_jql(r), contains('statusCategory != Done'));
+      expect(_jql(r), contains('updated >= -3d'));
+      expect(_jql(r), isNot(contains('Example Person')));
+      return _issues([]);
+    });
+    service.inboxPrefs.addAll({
+      'Reported by me:days': '3',
+      'Reported by me:Assignee': 'Example Person'
+    });
+    await service.inbox('Reported by me');
+  });
+
   test('verified account changes clear data, equivalent origins retain it',
       () async {
     var status = 200;
@@ -83,6 +143,7 @@ void main() {
   test('status submits selected ID directly and rejects a redirect', () async {
     final service = await _live((r) async {
       expect(r.method, 'POST');
+      expect(r.followRedirects, isFalse);
       expect(jsonDecode(r.body)['transition']['id'], '2');
       return http.Response('', 303);
     });
@@ -381,6 +442,66 @@ void main() {
     service.inboxPrefs['deadline'] = '2030-01-10';
     service.inboxPrefs['overdue'] = 'yes';
     await service.inbox('Due by');
+  });
+
+  test(
+      'failed text lookup preserves key matches except on authentication failure',
+      () async {
+    var status = 503;
+    final service = await _live((r) async => _jql(r).startsWith('key =')
+        ? _issues(['WEB-7'])
+        : http.Response('', status));
+    expect((await service.searchIssues('WEB-7')).single.key, 'WEB-7');
+    status = 401;
+    await expectLater(
+        service.searchIssues('WEB-7'),
+        throwsA(isA<JiraApiException>()
+            .having((e) => e.statusCode, 'status', 401)));
+    expect(
+        service.linkedKey('See https://example.atlassian.net/browse/WEB-7).'),
+        'WEB-7');
+  });
+
+  test('saved edits survive expired credentials but not lost access', () async {
+    var status = 200;
+    final service = await _live(
+        (r) async => http.Response(jsonEncode(_issue('WEB-7')), status));
+    final issue = await service.fetchIssue('WEB-7');
+    await service.setDueDate(issue, DateTime(2030, 1, 2));
+    status = 401;
+    await expectLater(
+        service.fetchIssue('WEB-7'), throwsA(isA<JiraApiException>()));
+    expect(service.savedIssue('WEB-7')!.dueDate!.day, 2);
+    status = 403;
+    await expectLater(
+        service.fetchIssue('WEB-7'), throwsA(isA<JiraApiException>()));
+    expect(service.savedIssue('WEB-7'), isNull);
+  });
+
+  test('invalid field preferences fall back eagerly', () async {
+    FlutterSecureStorage.setMockInitialValues(
+        {'hidden_ticket_fields': '[1]', 'ticket_field_order': '{'});
+    expect(await FieldPrefs.load(), isEmpty);
+    expect(await FieldPrefs.loadOrder(), isEmpty);
+  });
+
+  test('files cannot split a list prefix or a picked mention', () async {
+    late List blocks;
+    final service = await _live((r) async {
+      if (r.method == 'POST') blocks = jsonDecode(r.body)['body']['content'];
+      return http.Response(jsonEncode(_issue('WEB-7')), 200);
+    });
+    for (final at in [1, 2, 4]) {
+      await service.addComment(sampleIssues().first, '• @Sam Lee', mentions: {
+        '@Sam Lee': 'me'
+      }, files: const [
+        Attachment(id: '42', filename: 'note.txt', sizeBytes: 3)
+      ], fileOffsets: {
+        'uploaded:42': at
+      });
+      expect(blocks.last['type'], 'bulletList');
+      expect(jsonEncode(blocks.last), contains('"type":"mention"'));
+    }
   });
 
   for (final mode in ['native', 'missing', 'rejected', 'uncertain']) {

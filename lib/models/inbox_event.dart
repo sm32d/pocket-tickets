@@ -46,6 +46,9 @@ class InboxEvent {
       final comment = IssueComment.fromJson(raw);
       final tagged = mentions(raw['body']);
       final preview = comment.body
+          .replaceAll(RegExp('$linkSplit.*?$linkEnd', dotAll: true), '')
+          .replaceAll(RegExp('[$headingStart$panelStart].'), '')
+          .replaceAll(RegExp('[$cellBreak$rowBreak$ruleMark]'), ' ')
           .replaceAll(RegExp(r'[\uE000-\uF8FF]'), '')
           .replaceAll(RegExp(r'\s+'), ' ')
           .trim();
@@ -108,7 +111,7 @@ class InboxEvent {
     }
     if (taggedDescription && descriptionAt != null) {
       yield InboxEvent(
-          '$prefix:description:mention',
+          '$prefix:description:mention:${descriptionAt.millisecondsSinceEpoch}',
           issue,
           'Mentions',
           const JiraUser(accountId: '', displayName: 'The description'),

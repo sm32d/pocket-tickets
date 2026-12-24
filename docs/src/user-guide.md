@@ -32,7 +32,7 @@ You stay signed in until you sign out. Settings shows the HTTPS site without a p
 Lists unfinished tickets assigned to you, ordered by due date. The heading
 shows how many are open and overdue.
 
-- **Search my tickets** looks at the key, summary and description of all unfinished tickets assigned to you. Searching or applying a filter loads remaining pages automatically. If the search is incomplete, tap Load more tickets to retry.
+- **Search my tickets** looks at the key, summary, labels and description of all unfinished tickets assigned to you. Searching or applying a filter loads remaining pages automatically. If the search is incomplete, tap Load more tickets to retry.
 - **Overdue**, **Project**, **Status** and **Priority** narrow the list.
   **Clear all** removes every filter.
 - Pull down to refresh.
@@ -45,7 +45,7 @@ shows how many are open and overdue.
 
 Inbox opens on Notifications. Tap the view name to switch. This feed refreshes in the app. It does not send Android push alerts. The feed uses the last seven days of activity returned for tickets assigned to you or reported by you. On other tickets, only direct @mentions in returned comments and descriptions appear. Some comments may be missing. Description mentions use the latest available description edit time or the ticket creation time. Pull down or tap Refresh inbox to check again. Check next 50 tickets scans another page. Jira can omit older comments or changes from search results.
 
-Tap a notification to open its ticket and mark it read. Use the dot to mark it read or unread without opening it. All and Unread switch the list. The Inbox badge counts unread items in the loaded feed. Mark all read covers loaded notifications matching your preferences. Read states stay on this phone and do not change the Jira bell.
+Tap a notification to open its ticket and mark it read. Use the dot to mark it read or unread without opening it. All and Unread switch the list. The Inbox badge counts unread items in the loaded feed. A + means more pages are available. Busy tickets may omit older comments and changes. Editing a description that mentions you can make it appear again. Mark all read covers loaded notifications matching your preferences. Read states stay on this phone and do not change the Jira bell.
 
 Use Notification preferences (sliders) to choose mentions in descriptions and comments, assignments, comments, status, due date, priority, attachments and labels. A comment mentioning you counts as a mention. Automation and My own activity are off by default. Turn them on to include matching activity from apps or yourself. Tap Apply to save or Reset then Apply to restore defaults.
 
@@ -61,7 +61,7 @@ Mentions checks descriptions and the comments Jira returns for tickets updated i
 
 For Pinned, open the Ticket menu (⋮) on a ticket and choose Pin to inbox or Unpin from inbox. Up to 50 ticket keys are saved on this phone until sign-out. Sample pins stay in memory.
 
-In Inbox, choose Recent to read up to 20 saved live tickets even after restarting offline. The phone keeps up to 2 MB in total and skips tickets over 512 KB. Saved copy shows the time of the last successful fetch. Details may be stale or incomplete. Custom fields, attachments and live results need a connection. Tap Refresh to reconnect before editing or posting. Sign out to erase copies, pins and drafts. Sample data stays in memory.
+In Inbox, choose Recent to read up to 20 saved live tickets even after restarting offline. The phone keeps up to 2 MB in total and skips tickets over 512 KB. Saved copy shows the time of the last successful fetch. Details may be stale or incomplete. Custom fields, attachments and live results need a connection. Editing controls are disabled on saved copies. Tap Refresh to reconnect before editing or posting. Signing in again to the same account after a token expires keeps saved copies. Sign out to erase copies, pins and drafts. Sample data stays in memory.
 
 ## A ticket
 
@@ -118,7 +118,7 @@ Select text or turn on Bold, Italic, Underline or Inline code before typing. Bul
 
 ### Attach a file to a comment
 
-Put the cursor where a file should appear and tap the paperclip in the composer. Tap a selected file to move it to the current cursor position or use Remove file to drop it. Each file can be up to 10 MB, with up to 20 MB pending across drafts. Reselect files after restarting. Comment text, formatting and mentions survive a restart.
+Files placed inside a picked mention or bullet prefix move before it to keep it intact. Put the cursor where a file should appear and tap the paperclip in the composer. Tap a selected file to move it to the current cursor position or use Remove file to drop it. Each file can be up to 10 MB, with up to 20 MB pending across drafts. Reselect files after restarting. Comment text, formatting and mentions survive a restart.
 
 For a live ticket with files selected, tap the send arrow (Post in full screen), then Upload and post. Files upload to the ticket first and can be visible to people with ticket access even if the comment fails. The app tries to place each file between text blocks. If Jira cannot embed it, the comment includes a named link. Already uploaded files can be reused on retry within this session. Remove from comment keeps the ticket attachment.
 
@@ -214,7 +214,7 @@ The search box scrolls away as you read down the results, leaving more room.
 
 These are Jira's own filters, so what you star or save also shows on the web.
 
-- Up to five **Starred filters** sit above Recent, by name. Tap one to run it.
+- Up to five **Starred filters** sit above Recent, by name. If you have more, Showing 5 of N gives the total. Tap one to run it.
   Its JQL appears in the search box, to read or change. Closing the filter
   returns the box to how it was.
 - **All filters** lists every filter you are allowed to see, starred ones

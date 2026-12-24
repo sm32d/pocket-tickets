@@ -149,7 +149,7 @@ class MainActivity : FlutterActivity() {
         return try {
             val view = Intent(Intent.ACTION_VIEW, uri.normalizeScheme())
                 .addCategory(Intent.CATEGORY_BROWSABLE)
-            if (uri.host?.endsWith(".atlassian.net") == true && uri.path?.startsWith("/browse/") == true) {
+            if (uri.host?.lowercase()?.endsWith(".atlassian.net") == true && uri.path?.startsWith("/browse/") == true) {
                 val chooser = Intent.createChooser(view, null)
                 chooser.putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(componentName))
                 startActivity(chooser)

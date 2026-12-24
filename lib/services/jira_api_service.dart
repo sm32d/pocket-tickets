@@ -337,6 +337,14 @@ class JiraApiService {
   DateTime? savedAt(String key) =>
       DateTime.tryParse(_recent[key]?['saved'] ?? '');
 
+  Future<void> _patchSaved(String key, Map<String, dynamic> fields) async {
+    _tickets.remove(key);
+    final item = _recent[key];
+    if (item == null) return;
+    (item['fields'] as Map).addAll(fields);
+    await _storeRecent(key, item);
+  }
+
   Future<void> _rememberIssue(String key, Map<String, dynamic> data) async {
     final fields = data['fields'] as Map? ?? {};
     // Keep reading fields only. Exclude rendered HTML, file bytes and unrelated Jira metadata.
@@ -365,6 +373,10 @@ class JiraApiService {
           if (fields.containsKey(name)) name: fields[name]
       },
     };
+    await _storeRecent(key, item);
+  }
+
+  Future<void> _storeRecent(String key, Map<String, dynamic> item) async {
     _recent.remove(key);
     if (utf8.encode(jsonEncode(item)).length <= 512 * 1024) _recent[key] = item;
     while (_recent.length > 20 ||
@@ -398,7 +410,6 @@ class JiraApiService {
     final trimmedEmail = email.trim();
 
     if (useSampleData) {
-      _tickets.clear();
       _thumbnails.clear();
       _resetLocal();
       _mockIssues = sampleIssues();
@@ -453,7 +464,6 @@ class JiraApiService {
         // Invalid legacy settings cannot identify the same account.
       }
     }
-    _tickets.clear();
     if (origin != connection.baseUrl ||
         oldEmail?.toLowerCase() != trimmedEmail.toLowerCase()) {
       await _forgetAccountData();
@@ -514,7 +524,6 @@ class JiraApiService {
   Future<void> _forgetAccountData() async {
     _projects.clear();
     _thumbnails.clear();
-    _tickets.clear();
     _livePins.clear();
     _samplePins.clear();
     await _storage.delete(key: _pinsKey);
@@ -530,9 +539,7 @@ class JiraApiService {
   /// always allowed.
   Future<void> setMockMode(bool useSampleData) async {
     if (_connection == null) return;
-    _tickets.clear();
     if (useSampleData) {
-      _tickets.clear();
       _thumbnails.clear();
       _resetLocal();
       _mockIssues ??= sampleIssues();
@@ -761,10 +768,25 @@ class JiraApiService {
         for (final project in _projects) '$project-$q',
     ];
     final jql = textSearchJql(q);
+    JiraApiException? textFailure;
     final results = await Future.wait([
       for (final key in keys) _findByKey(key),
-      if (jql != null) searchIssuesByJql(jql),
+      if (jql != null)
+        searchIssuesByJql(jql).onError<JiraApiException>((e, _) {
+          final status = e.statusCode;
+          if (status != null &&
+              status < 500 &&
+              status != 408 &&
+              status != 429) {
+            throw e;
+          }
+          textFailure = e;
+          return IssuePage([]);
+        }),
     ]);
+    if (textFailure != null && results.every((page) => page.isEmpty)) {
+      throw textFailure!;
+    }
     final seen = <String>{};
     return IssuePage(
       [
@@ -783,7 +805,8 @@ class JiraApiService {
     final urls =
         RegExp(r'https://[^\s<>]+', caseSensitive: false).allMatches(text);
     if (urls.length != 1) return null;
-    final uri = Uri.tryParse(urls.single.group(0)!);
+    final uri = Uri.tryParse(
+        urls.single.group(0)!.replaceFirst(RegExp(r'[.,;:!?\)\]\}]+$'), ''));
     if (uri == null ||
         uri.scheme != 'https' ||
         uri.host.isEmpty ||
@@ -1124,7 +1147,7 @@ class JiraApiService {
     if (session != _connection) {
       throw const JiraApiException('Session changed.');
     }
-    if ([401, 403, 404].contains(response.statusCode)) {
+    if ([403, 404].contains(response.statusCode)) {
       _tickets.remove(key);
       _recent.remove(key);
       await _saveLocal(_recentKey, jsonEncode(_recent));
@@ -1202,9 +1225,7 @@ class JiraApiService {
         .toList();
   }
 
-  /// Move an issue to a new status by transition name.
-  /// Live mode looks up the transition id for that name first, then
-  /// POSTs to /rest/api/3/issue/{key}/transitions.
+  /// Submit the selected transition ID. Sample tickets use the destination name.
   Future<Issue> transitionIssue(
     Issue issue,
     String newStatus, {
@@ -1297,6 +1318,7 @@ class JiraApiService {
       _replaceMockIssue(updated);
       return updated;
     }
+    final session = _connection;
     final response = await _put(
       _connection!,
       _apiToken!,
@@ -1308,6 +1330,11 @@ class JiraApiService {
       },
     );
     _check(response);
+    if (session == _connection) {
+      await _patchSaved(issue.key, {
+        'duedate': day == null ? null : DateFormat('yyyy-MM-dd').format(day)
+      });
+    }
     return updated;
   }
 
@@ -1363,6 +1390,7 @@ class JiraApiService {
       _replaceMockIssue(updated);
       return updated;
     }
+    final session = _connection;
     final response = await _put(
       _connection!,
       _apiToken!,
@@ -1376,6 +1404,9 @@ class JiraApiService {
       },
     );
     _check(response);
+    if (session == _connection) {
+      await _patchSaved(issue.key, {'labels': labels});
+    }
     return updated;
   }
 
@@ -1416,6 +1447,7 @@ class JiraApiService {
       _replaceMockIssue(updated);
       return updated;
     }
+    final session = _connection;
     final response = await _put(
       _connection!,
       _apiToken!,
@@ -1427,6 +1459,11 @@ class JiraApiService {
       },
     );
     _check(response);
+    if (session == _connection) {
+      await _patchSaved(issue.key, {
+        'priority': {'id': choice.id, 'name': choice.name}
+      });
+    }
     return updated;
   }
 
@@ -1487,6 +1524,7 @@ class JiraApiService {
       _replaceMockIssue(updated);
       return updated;
     }
+    final session = _connection;
     final response = await _put(
       _connection!,
       _apiToken!,
@@ -1494,6 +1532,13 @@ class JiraApiService {
       {'accountId': person?.accountId},
     );
     _check(response);
+    if (session == _connection) {
+      await _patchSaved(issue.key, {
+        'assignee': person == null
+            ? null
+            : {'accountId': person.accountId, 'displayName': person.displayName}
+      });
+    }
     return updated;
   }
 
@@ -1605,15 +1650,30 @@ class JiraApiService {
         start = end;
       }
 
+      int position(Attachment file) {
+        var at = (fileOffsets['uploaded:${file.id}'] ?? text.length)
+            .clamp(0, text.length);
+        var offset = 0;
+        for (final part in splitMentions(text, mentions)) {
+          final end = offset + part.text.length;
+          if (part.accountId != null && at > offset && at < end) at = offset;
+          offset = end;
+        }
+        final line = at == 0 ? 0 : text.lastIndexOf('\n', at - 1) + 1;
+        if (text.startsWith('• ', line) && at <= line + 2) return line;
+        return at;
+      }
+
+      final positions = files.map(position).toList();
       final order = List<int>.generate(files.length, (i) => i)
         ..sort((a, b) {
-          final x = fileOffsets[files[a].id] ?? text.length;
-          final y = fileOffsets[files[b].id] ?? text.length;
+          final x = positions[a];
+          final y = positions[b];
           return x == y ? a.compareTo(b) : x.compareTo(y);
         });
       for (final i in order) {
         final file = files[i];
-        append((fileOffsets[file.id] ?? text.length).clamp(start, text.length));
+        append(positions[i]);
         blocks.add(media(file));
       }
       append(text.length);
@@ -1726,9 +1786,13 @@ class JiraApiService {
   /// this moves it to a done status, or back to a not-done one, using a
   /// transition that needs nothing the app cannot supply.
   Future<Issue> toggleSubtask(Issue issue, Subtask subtask) async {
+    final session = _connection;
     final done = !subtask.done;
     if (_connection != null && !isMock) {
       final moves = await fetchTransitions(subtask.key);
+      if (session != _connection) {
+        throw const JiraApiException('Session changed.');
+      }
       final fits = moves.where(
         (t) => t.needs.isEmpty && t.id.isNotEmpty && t.closes == done,
       );
@@ -1767,6 +1831,25 @@ class JiraApiService {
         },
       );
       _check(post);
+      if (session != _connection) {
+        throw const JiraApiException('Session changed.');
+      }
+      final status = {
+        'name': move.name,
+        'statusCategory': {'key': move.category}
+      };
+      await _patchSaved(subtask.key, {'status': status});
+      if (session == _connection) {
+        final rows = _recent[issue.key]?['fields']['subtasks'] as List?;
+        if (rows != null) {
+          for (final row in rows.whereType<Map>()) {
+            if (row['key'] == subtask.key) {
+              (row['fields'] as Map)['status'] = status;
+            }
+          }
+          await _patchSaved(issue.key, {'subtasks': rows});
+        }
+      }
     }
     final updated = issue.copyWith(
       subtasks: issue.subtasks
@@ -1816,6 +1899,16 @@ class JiraApiService {
           id: 'mock-${++_sampleFileId}',
           authorId: 'sample-me',
           filename: name,
+          mimeType: switch (name.split('.').last.toLowerCase()) {
+            'jpg' || 'jpeg' => 'image/jpeg',
+            'png' => 'image/png',
+            'gif' => 'image/gif',
+            'webp' => 'image/webp',
+            'pdf' => 'application/pdf',
+            'txt' => 'text/plain',
+            'json' => 'application/json',
+            _ => 'application/octet-stream'
+          },
           sizeBytes: bytes.length);
       _replaceMockIssue(
           ticket.copyWith(attachments: [...ticket.attachments, file]));

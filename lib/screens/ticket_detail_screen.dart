@@ -232,7 +232,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
   }
 
   /// [refresh] keeps the ticket on screen while it is read again.
+  int _generation = 0;
   Future<void> _load({bool refresh = false}) async {
+    final generation = ++_generation;
     final started = DateTime.now();
     // Failures leave the ticket on screen, and nothing is held back.
     final quiet = refresh || _fromCache;
@@ -248,7 +250,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       final hidden = await FieldPrefs.load();
       final order = await FieldPrefs.loadOrder();
       final tipSeen = await FieldPrefs.tipSeen();
-      if (mounted) {
+      if (mounted && generation == _generation) {
         _hidden = hidden;
         _order = order;
         _showTip = !tipSeen;
@@ -262,6 +264,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
           });
         }
       }
+      if (!mounted || generation != _generation) return;
       final results = await Future.wait([
         widget.service.fetchIssue(widget.issueKey),
         widget.service.fetchTransitions(widget.issueKey),
@@ -272,7 +275,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
             .onError<JiraApiException>((_, __) => <PriorityChoice>[]),
         widget.service.resolveAccount().then((_) => true),
       ]);
-      if (mounted) {
+      if (mounted && generation == _generation) {
         setState(() {
           _saved = null;
           _issue = results[0] as Issue;
@@ -281,7 +284,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
         });
       }
     } on JiraApiException catch (e) {
-      if (!mounted) return;
+      if (!mounted || generation != _generation) return;
       // A failed refresh leaves the ticket readable, unless signed out.
       final copy = widget.service.savedIssue(widget.issueKey);
       if (copy != null && (e.statusCode == null || e.statusCode! >= 500)) {
@@ -305,7 +308,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
           await Future<void>.delayed(left);
         }
       }
-      if (mounted) {
+      if (mounted && generation == _generation) {
         setState(() {
           _loading = false;
           _updating = false;
@@ -600,8 +603,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
   }
 
   /// A tap in the priority menu.
-  Future<void> _changePriority(PriorityChoice choice) async {
-    if (_changingPriority || choice.name == _issue.priority) return;
+  Future<void> _changePriority(PriorityChoice choice,
+      {bool offerUndo = true}) async {
+    if (_saved != null || _changingPriority || choice.name == _issue.priority) {
+      return;
+    }
     final previous = _priorityChoices
         .where((option) => option.name == _issue.priority)
         .firstOrNull;
@@ -612,19 +618,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       setState(() => _issue = updated);
       _say(
         'Priority set to ${choice.name}',
-        action: previous == null
+        action: !offerUndo || previous == null
             ? null
             : SnackBarAction(
                 label: 'Undo',
-                onPressed: () async {
-                  try {
-                    final back =
-                        await widget.service.setPriority(_issue, previous);
-                    if (mounted) setState(() => _issue = back);
-                  } on JiraApiException catch (e) {
-                    if (mounted) _say(e.message);
-                  }
-                },
+                onPressed: () => _changePriority(previous, offerUndo: false),
               ),
       );
     } on JiraApiException catch (e) {
@@ -831,7 +829,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
         _say('Keep pending files across drafts under 20 MB.');
         return;
       }
-      _commentController.fileOffsets[file.name] = offset;
+      _commentController.fileOffsets['pending:${file.name}'] = offset;
       setState(() => _pending.add(file));
     } on PlatformException catch (e) {
       if (mounted) {
@@ -984,8 +982,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
               subtitle: ListenableBuilder(
                   listenable: _commentController,
                   builder: (_, __) => Text(
-                      '${_placement(file.name)} · ${Attachment(id: '', filename: file.name, sizeBytes: file.bytes.length).sizeLabel}')),
-              onTap: _busy ? null : () => _place(file.name),
+                      '${_placement('pending:${file.name}')} · ${Attachment(id: '', filename: file.name, sizeBytes: file.bytes.length).sizeLabel}')),
+              onTap: _busy ? null : () => _place('pending:${file.name}'),
               trailing: IconButton(
                   tooltip: 'Remove file',
                   icon: const Icon(Icons.close),
@@ -1004,9 +1002,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
               title: Text(file.filename),
               subtitle: ListenableBuilder(
                   listenable: _commentController,
-                  builder: (_, __) =>
-                      Text('Already on ticket · ${_placement(file.id)}')),
-              onTap: _busy ? null : () => _place(file.id),
+                  builder: (_, __) => Text(
+                      'Already on ticket · ${_placement('uploaded:${file.id}')}')),
+              onTap: _busy ? null : () => _place('uploaded:${file.id}'),
               trailing: IconButton(
                   tooltip: 'Remove from comment',
                   icon: const Icon(Icons.close),
@@ -1138,8 +1136,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
         _pending.removeAt(0);
         _uploaded.add(added);
         _filePage = 0;
-        _commentController.fileOffsets[added.id] =
-            _commentController.fileOffsets.remove(file.name) ?? text.length;
+        _commentController.fileOffsets['uploaded:${added.id}'] =
+            _commentController.fileOffsets.remove('pending:${file.name}') ??
+                text.length;
         if (!mounted) return;
         setState(() => _issue =
             _issue.copyWith(attachments: [..._issue.attachments, added]));
@@ -1201,6 +1200,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
 
   /// Reads the linked ticket first, so it opens with its own details.
   Future<void> _openLink(String key) async {
+    if (_openingLink || _saved != null) return;
     setState(() => _openingLink = true);
     try {
       final issue = await widget.service.fetchIssue(key);
@@ -1225,7 +1225,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
 
   RichBody _body(String text, {double height = 1.5}) => RichBody(
         text,
-        onIssue: _openLink,
+        onIssue: _saved == null ? _openLink : null,
         service: widget.service,
         attachments: _issue.attachments,
         height: height,
@@ -1298,7 +1298,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                 _PersonRow(
                   label: 'Assignee',
                   user: _issue.assignee,
-                  onTap: _assigning ? null : _chooseAssignee,
+                  onTap: _saved != null || _assigning ? null : _chooseAssignee,
                 ),
                 const SizedBox(height: 8),
                 _PersonRow(
@@ -1319,7 +1319,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
               trailing: TextButton.icon(
                 icon: const Icon(Icons.add, size: 18),
                 label: const Text('Set due date'),
-                onPressed: _changingDue ? null : _chooseDueDate,
+                onPressed:
+                    _saved != null || _changingDue ? null : _chooseDueDate,
               ),
             ),
           ];
@@ -1334,7 +1335,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                     button: true,
                     hint: 'Change due date',
                     child: InkWell(
-                      onTap: _changingDue ? null : _chooseDueDate,
+                      onTap: _saved != null || _changingDue
+                          ? null
+                          : _chooseDueDate,
                       borderRadius: BorderRadius.circular(8),
                       child: ConstrainedBox(
                         constraints: const BoxConstraints(minHeight: 48),
@@ -1360,7 +1363,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                 IconButton(
                   tooltip: 'Clear due date',
                   icon: const Icon(Icons.close),
-                  onPressed: _changingDue ? null : () => _setDue(null),
+                  onPressed: _saved != null || _changingDue
+                      ? null
+                      : () => _setDue(null),
                 ),
               ],
             ),
@@ -1370,7 +1375,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
         final addLabel = TextButton.icon(
           icon: const Icon(Icons.add, size: 18),
           label: const Text('Add label'),
-          onPressed: _changingLabel ? null : _addLabel,
+          onPressed: _saved != null || _changingLabel ? null : _addLabel,
         );
         // Always shown, so a ticket without labels can be given one.
         if (_issue.labels.isEmpty) {
@@ -1388,8 +1393,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                   InputChip(
                     label: Text(label),
                     deleteButtonTooltipMessage: 'Remove label $label',
-                    onDeleted:
-                        _changingLabel ? null : () => _removeLabel(label),
+                    onDeleted: _saved != null || _changingLabel
+                        ? null
+                        : () => _removeLabel(label),
                   ),
                 addLabel,
               ],
@@ -1430,7 +1436,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                     title: title,
                     subtitle: Text(subtask.key),
                     value: subtask.done,
-                    onChanged: _togglingSubtasks.contains(subtask.key)
+                    onChanged: _saved != null ||
+                            _togglingSubtasks.contains(subtask.key)
                         ? null
                         : (_) => _toggleSubtask(subtask),
                   );
@@ -1472,7 +1479,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                         ),
                       ),
                       trailing: const Icon(Icons.chevron_right),
-                      onTap: _openingLink ? null : () => _openLink(link.key),
+                      onTap: _saved != null || _openingLink
+                          ? null
+                          : () => _openLink(link.key),
                     ),
                 ],
               ),
@@ -1489,7 +1498,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
                 Align(
                     alignment: AlignmentDirectional.centerStart,
                     child: TextButton.icon(
-                      onPressed: _uploading ? null : _attach,
+                      onPressed: _saved != null || _uploading ? null : _attach,
                       icon: const Icon(Icons.attach_file),
                       label: const Text('Attach file'),
                     )),
@@ -1727,7 +1736,9 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       for (final option in _priorityChoices)
         if (option.name != _issue.priority) option,
     ];
-    if (options.isEmpty) return PriorityChip(priority: _issue.priority);
+    if (_saved != null || options.isEmpty) {
+      return PriorityChip(priority: _issue.priority);
+    }
     return MenuAnchor(
       alignmentOffset: const Offset(0, 4),
       menuChildren: [
@@ -1761,7 +1772,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       for (final t in _transitions)
         if (t.name != _issue.status && t.needs.isEmpty) t.name: t,
     }.values;
-    if (moves.isEmpty) {
+    if (_saved != null || moves.isEmpty) {
       return StatusBadge(
         status: _issue.status,
         category: _issue.statusCategory,

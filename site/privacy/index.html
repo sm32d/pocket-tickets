@@ -99,7 +99,7 @@
           </tbody>
         </table>
       </div>
-      <p>Picture previews and sample tickets stay in memory. Recent live tickets use up to 2 MB of snapshot data. Tickets over 512 KB are skipped. Older copies are evicted as space fills. A saved copy may remain visible offline after Jira access changes. Drafts are stored separately until you clear or successfully post them. Signing out or connecting a different account removes saved copies and drafts.</p>
+      <p>Picture previews and sample tickets stay in memory. Recent live tickets use up to 2 MB of snapshot data. Tickets over 512 KB are skipped. Older copies are evicted as space fills. A saved copy may remain visible offline after Jira access changes. Refreshing a ticket removes its saved copy if Jira returns 403 or 404. An expired login keeps it on the phone. Drafts are stored separately until you clear or successfully post them. Signing out or connecting a different account removes saved copies and drafts.</p>
 
       <h2 id="sent">Where data is sent</h2>
       <p>When you sign in, the app sends requests over HTTPS to the Jira site address you typed. Each request carries your email and API token in a Basic Auth header. This is how Jira knows who you are. It is the only place your credentials go.</p>

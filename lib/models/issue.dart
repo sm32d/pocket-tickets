@@ -462,7 +462,12 @@ class Issue {
 
   bool get isDueSoon {
     if (dueDate == null || isDone || isOverdue) return false;
-    return dueDate!.difference(DateTime.now()).inDays <= 3;
+    final today = DateTime.now();
+    final due = dueDate!;
+    return DateTime.utc(due.year, due.month, due.day)
+            .difference(DateTime.utc(today.year, today.month, today.day))
+            .inDays <=
+        3;
   }
 
   Issue copyWith({

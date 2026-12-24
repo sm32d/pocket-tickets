@@ -18,7 +18,7 @@ class InboxScreen extends StatefulWidget {
       required this.onSignIn,
       required this.visible,
       this.onUnread});
-  final ValueChanged<int>? onUnread;
+  final void Function(int count, bool more)? onUnread;
   final JiraApiService service;
   final VoidCallback onSignIn;
   final bool visible;
@@ -63,7 +63,8 @@ class _InboxScreenState extends State<InboxScreen> {
 
   void updateBadge() {
     if (feed) {
-      widget.onUnread?.call(notifications.where((e) => !read(e)).length);
+      widget.onUnread
+          ?.call(notifications.where((e) => !read(e)).length, more != null);
     }
   }
 
@@ -503,7 +504,8 @@ class _InboxScreenState extends State<InboxScreen> {
     final theme = Theme.of(context);
     final hint = switch (view) {
       'Updated' => 'Assigned to you, newest changes first',
-      'Notifications' => 'Assigned, reported or @mentioned · Last 7 days',
+      'Notifications' =>
+        'Assigned, reported or @mentioned · Last 7 days. Busy tickets may omit older comments and changes.',
       'Due by' =>
         'Open tickets assigned to you · ${prefs['deadline'] ?? 'Today'}${prefs['overdue'] == 'yes' && prefs['deadline'] != 'Overdue' ? ' including overdue' : ''}',
       'Mentions' =>

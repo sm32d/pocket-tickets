@@ -161,6 +161,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
       if (query.isEmpty) return true;
       return issue.key.toLowerCase().contains(query) ||
           issue.summary.toLowerCase().contains(query) ||
+          issue.labels.any((label) => label.toLowerCase().contains(query)) ||
           issue.description.toLowerCase().contains(query);
     }).toList();
   }

@@ -148,8 +148,15 @@ List<Issue> sampleIssues() {
       ],
       attachments: const [
         Attachment(
-            id: 'a1', filename: 'login-timeout-log.txt', sizeBytes: 48210),
-        Attachment(id: 'a2', filename: 'slow-3g-repro.png', sizeBytes: 312400),
+            id: 'a1',
+            mimeType: 'text/plain',
+            filename: 'login-timeout-log.txt',
+            sizeBytes: 48210),
+        Attachment(
+            id: 'a2',
+            mimeType: 'image/png',
+            filename: 'slow-3g-repro.png',
+            sizeBytes: 312400),
       ],
       isSample: true,
     ),
@@ -248,7 +255,10 @@ List<Issue> sampleIssues() {
       ],
       attachments: const [
         Attachment(
-            id: 'a3', filename: 'audit-log-sample.json', sizeBytes: 1840),
+            id: 'a3',
+            mimeType: 'application/json',
+            filename: 'audit-log-sample.json',
+            sizeBytes: 1840),
       ],
       isSample: true,
     ),

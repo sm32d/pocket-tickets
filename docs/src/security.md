@@ -51,7 +51,7 @@ These exclusions were absent in 0.6.1.
 | `field_tip_seen:v1` | Whether the "choose fields" card was dealt with | Yes |
 | `theme_mode` | Dark, light or system | No |
 
-Full screen state and previews use a separate memory cache. Saved snapshots contain standard ticket fields, people, comments, subtasks and issue links. They can remain available offline after permission changes. A 401, 403 or 404 on a ticket fetch removes its saved copy. Switching to sample mode hides live snapshots and drafts. Saving or starring a filter changes it
+Full screen state and previews use a separate memory cache. Saved snapshots contain standard ticket fields, people, comments, subtasks and issue links. They can remain available offline after permission changes. A 403 or 404 on a ticket fetch removes its saved copy. A 401 keeps it for reauthentication. Switching to sample mode hides live snapshots and drafts. Saving or starring a filter changes it
 in your Jira account.
 
 ## Opened and shared files

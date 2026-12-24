@@ -1,7 +1,7 @@
 # Android integration
 
 The native code is in `android/app/src/main/kotlin/uk/sume/pockettickets/`.
-`MainActivity.kt` answers two method channels.
+`MainActivity.kt` answers three method channels for links, theme and files. When opening a URL, the app checks the Atlassian host suffix without regard to case.
 
 ## Backup and transfer
 

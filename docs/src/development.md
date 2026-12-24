@@ -136,3 +136,5 @@ will not work. See [Android integration](android.md).
 Test Attach file with a screenshot, cancellation and a file over 10 MB on Android. Use sample tickets to avoid posting to Jira.
 
 Test both a cold start and an already running app with a shared Jira ticket URL. Check a different site is declined and Open in Jira does not loop back.
+
+When testing Android links, include a mixed-case Atlassian host and check that opening the ticket externally avoids a loop back to the app.

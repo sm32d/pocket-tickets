@@ -73,3 +73,5 @@ Inbox uses paged JQL for assignee, due date, reporter and pinned keys. Mentions 
 Notifications resolves the current account with /myself. Paged /search/jql requests use expand=changelog for Notifications and Updated. Notifications queries updated >= -7d across visible tickets. Local account ID checks keep all events for assigned or reported tickets and only ADF mentions elsewhere. Description mentions use a stable per-ticket ID and the latest returned description edit or creation time. Only returned history, comments and attachment metadata contribute. No native notification API is called. Due by sends inclusive date bounds from the phone calendar.
 
 Updated and Reported by me add `statusCategory != Done` for open tickets and `updated >= -Xd` for a selected period. Assignee names and change types are filtered locally.
+
+If text search times out or returns a temporary server error, Search keeps successful key matches. Authentication errors still require sign-in. A 403 or 404 when refreshing a result removes that row.
