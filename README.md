@@ -37,6 +37,7 @@ A free, open source, third-party Android app for Jira Cloud.
 | **Act** | Change a ticket's status, assignee, priority, due date or labels. Comment, and type `@` to mention someone. |
 | **Read** | Tap a card to open the full ticket. Show and reorder custom fields, read comments and browse subtasks, linked issues and attachments. Back returns you to the card before the list refreshes. |
 | **Find** | Search by key, words or label, with results as you type, or choose JQL for your own queries. Run, star and save your Jira filters. |
+| **Connect** | Check the site address and your organisation’s rules. Review the Terms of use and Privacy policy above Connect. |
 | **Try first** | Tap **Try sample tickets** to look around with no account. |
 
 Jira Cloud only (REST API v3), signed in with an **email and API token**. Jira
@@ -60,7 +61,7 @@ through connecting your Jira site.
 
 ## Build from source
 
-Requires Flutter 3.47 or newer.
+Requires Flutter 3.47 or newer. CI and Android releases use Flutter 3.50.3.
 Branch pushes and pull requests check the dependency lockfile, formatting, analysis and tests.
 For distribution, follow the [signed Android build guide](docs/src/signed-builds.md).
 Pushing a [release tag](docs/src/signed-builds.md#release-from-a-git-tag)
@@ -82,8 +83,8 @@ Tap **Try sample tickets**, or connect your site with an
 | --- | --- |
 | [User guide](https://ptix.sume.uk/guide/) | Using the app and fixing common problems |
 | [Changelog](https://ptix.sume.uk/changelog/) | What changed in each release |
-| [Privacy policy](https://ptix.sume.uk/privacy/) | What the app and website collect (nothing) |
-| [Terms of use](https://ptix.sume.uk/terms/) | The terms for using the app |
+| [Privacy policy](https://ptix.sume.uk/privacy/) | How the app, website, support and closed testing handle data |
+| [Terms of use](https://ptix.sume.uk/terms/) | Free use, voluntary donations, account responsibilities and licence terms |
 | [Data and security](docs/src/security.md) | What is stored and sent |
 | [Security policy](SECURITY.md) | How to report a security issue privately |
 | [Development](docs/src/development.md) | Running, testing, building |
