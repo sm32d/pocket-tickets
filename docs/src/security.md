@@ -18,6 +18,7 @@ from your phone.
   Basic Auth header. The app does not check that the address ends in
   `atlassian.net`, so type it carefully: whatever host you enter receives the
   token.
+- Jira requests disable automatic redirects. Sign-in requires a host, rejects embedded credentials and uses the HTTPS origin. A verified account switch clears account data as on sign-out.
 - Attachment downloads use `redirect=false`, so the site sends the file
   itself.
 - Links in ticket text open in your browser or email app only when you tap

@@ -19,7 +19,7 @@ your permissions.
 | `PUT` / `DELETE /filter/{id}/favourite` | Starring and unstarring |
 | `GET /issue/{key}?fields=*all&expand=names,schema,renderedFields` | One ticket, including custom fields and linked issues (`issuelinks`) |
 | `GET /issue/{key}/transitions` | Available status moves (`expand=transitions.fields` for required fields) |
-| `POST /issue/{key}/transitions` | Changing status, with a resolution if required. Also ticking a subtask: the subtask moves to a done status, or to To Do when unticked |
+| `POST /issue/{key}/transitions` | Changing status by the selected transition ID, with a resolution if required. Also ticking a subtask: the subtask moves to a done status, or to To Do when unticked |
 | `GET /user/assignable/search` | People a ticket can be assigned to (`issueKey`, `query`) |
 | `PUT /issue/{key}/assignee` | Changing the assignee; `accountId` null unassigns |
 | `GET /jql/autocompletedata/suggestions` | Existing labels starting with what is typed (`fieldName=labels`, `fieldValue`); site-wide |
@@ -71,3 +71,5 @@ Upload one attachment via POST /rest/api/3/issue/{key}/attachments with multipar
 Inbox uses paged JQL for assignee, due date, reporter and pinned keys. Mentions gets the account ID from /myself and matches ADF mention nodes in descriptions and returned comments for updated >= -7d, 50 tickets per request.
 
 Notifications resolves the current account with /myself. Paged /search/jql requests use expand=changelog for Notifications and Updated. Notifications queries updated >= -7d across visible tickets. Local account ID checks keep all events for assigned or reported tickets and only ADF mentions elsewhere. Description mentions use a stable per-ticket ID and the latest returned description edit or creation time. Only returned history, comments and attachment metadata contribute. No native notification API is called. Due by sends inclusive date bounds from the phone calendar.
+
+Updated and Reported by me add `statusCategory != Done` for open tickets and `updated >= -Xd` for a selected period. Assignee names and change types are filtered locally.

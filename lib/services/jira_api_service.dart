@@ -34,11 +34,24 @@ class JiraConnection {
 
   /// HTTPS origin of the site, with no path or trailing slash.
   String get baseUrl {
+    return _origin(siteUrl);
+  }
+
+  static String _origin(String siteUrl) {
     final url = siteUrl.trim().replaceFirst(
           RegExp(r'^https?://', caseSensitive: false),
           '',
         );
-    return 'https://${url.split(RegExp(r'[/?#]')).first}';
+    final uri = Uri.tryParse('https://$url');
+    if (uri == null ||
+        uri.host.isEmpty ||
+        uri.userInfo.isNotEmpty ||
+        url.split(RegExp(r'[/?#]')).first.contains('@') ||
+        uri.host.contains('%')) {
+      throw const JiraApiException(
+          'Enter a Jira site URL without login details.');
+    }
+    return uri.origin;
   }
 }
 
@@ -381,11 +394,12 @@ class JiraApiService {
     required String apiToken,
     required bool useSampleData,
   }) async {
-    _tickets.clear();
     final trimmedSite = siteUrl.trim();
     final trimmedEmail = email.trim();
 
     if (useSampleData) {
+      _tickets.clear();
+      _thumbnails.clear();
       _resetLocal();
       _mockIssues = sampleIssues();
       _mockFilters = null;
@@ -405,7 +419,7 @@ class JiraApiService {
     }
 
     final connection = JiraConnection(
-      siteUrl: trimmedSite,
+      siteUrl: JiraConnection._origin(trimmedSite),
       email: trimmedEmail,
       isMock: false,
     );
@@ -429,11 +443,20 @@ class JiraApiService {
       );
     }
 
-    if (await _storage.read(key: _siteUrlKey) != connection.siteUrl ||
-        await _storage.read(key: _emailKey) != trimmedEmail) {
-      await _storage.delete(key: _pinsKey);
-      _livePins.clear();
-      await _forgetLocal();
+    final oldSite = await _storage.read(key: _siteUrlKey);
+    final oldEmail = await _storage.read(key: _emailKey);
+    String? origin;
+    if (oldSite != null) {
+      try {
+        origin = JiraConnection._origin(oldSite);
+      } on JiraApiException {
+        // Invalid legacy settings cannot identify the same account.
+      }
+    }
+    _tickets.clear();
+    if (origin != connection.baseUrl ||
+        oldEmail?.toLowerCase() != trimmedEmail.toLowerCase()) {
+      await _forgetAccountData();
     }
     await _restoreLocal();
     _connection = connection;
@@ -455,8 +478,14 @@ class JiraApiService {
     if (savedSite == null || savedEmail == null || savedToken == null) {
       return false;
     }
+    late final String origin;
+    try {
+      origin = JiraConnection._origin(savedSite);
+    } on JiraApiException {
+      return false;
+    }
     _connection = JiraConnection(
-      siteUrl: savedSite,
+      siteUrl: origin,
       email: savedEmail,
       isMock: false,
     );
@@ -476,6 +505,14 @@ class JiraApiService {
     _apiToken = null;
     _mockIssues = null;
     _mockFilters = null;
+    await _forgetAccountData();
+    await _storage.delete(key: _siteUrlKey);
+    await _storage.delete(key: _emailKey);
+    await _storage.delete(key: _tokenKey);
+  }
+
+  Future<void> _forgetAccountData() async {
+    _projects.clear();
     _thumbnails.clear();
     _tickets.clear();
     _livePins.clear();
@@ -485,9 +522,6 @@ class JiraApiService {
     await SearchHistory.clear();
     await FieldPrefs.forgetCustom();
     await FieldPrefs.resetTip();
-    await _storage.delete(key: _siteUrlKey);
-    await _storage.delete(key: _emailKey);
-    await _storage.delete(key: _tokenKey);
     await clearOpenedFiles();
   }
 
@@ -498,6 +532,8 @@ class JiraApiService {
     if (_connection == null) return;
     _tickets.clear();
     if (useSampleData) {
+      _tickets.clear();
+      _thumbnails.clear();
       _resetLocal();
       _mockIssues ??= sampleIssues();
       _connection = JiraConnection(
@@ -673,6 +709,12 @@ class JiraApiService {
             mention: id);
       }
     }
+    final days = int.tryParse(inboxPrefs['$view:days'] ?? '');
+    final open =
+        (inboxPrefs['$view:closed'] ?? (view == 'Updated' ? 'yes' : 'no')) ==
+            'no';
+    final filters =
+        "${open ? ' AND statusCategory != Done' : ''}${days == null || days <= 0 ? '' : ' AND updated >= -${days}d'}";
     final format = DateFormat('yyyy-MM-dd');
     final lower = window.from == null
         ? ''
@@ -680,10 +722,11 @@ class JiraApiService {
     return searchIssuesByJql(
         switch (view) {
           'Pinned' => 'key in (${_pins.join(',')}) ORDER BY updated DESC',
-          'Reported by me' => 'reporter = currentUser() ORDER BY updated DESC',
+          'Reported by me' =>
+            'reporter = currentUser()$filters ORDER BY updated DESC',
           'Due by' =>
             'assignee = currentUser() AND statusCategory != Done$lower AND duedate <= "${format.format(window.to)}" ORDER BY duedate ASC',
-          _ => 'assignee = currentUser() ORDER BY updated DESC',
+          _ => 'assignee = currentUser()$filters ORDER BY updated DESC',
         },
         activity: activity);
   }
@@ -1033,7 +1076,8 @@ class JiraApiService {
       }
       return changed;
     }
-    final path = '/rest/api/3/filter/${filter.id}/favourite';
+    final path =
+        '/rest/api/3/filter/${Uri.encodeComponent(filter.id)}/favourite';
     _check(
       starred
           ? await _put(_connection!, _apiToken!, path, const {})
@@ -1075,7 +1119,7 @@ class JiraApiService {
       _apiToken!,
       // All fields, with names and types, so each site's own custom
       // fields can be shown.
-      '/rest/api/3/issue/$key?fields=*all&expand=names,schema,renderedFields',
+      '/rest/api/3/issue/${Uri.encodeComponent(key)}?fields=*all&expand=names,schema,renderedFields',
     );
     if (session != _connection) {
       throw const JiraApiException('Session changed.');
@@ -1099,7 +1143,7 @@ class JiraApiService {
             throw const JiraApiException('Session changed.');
           }
           final page = await _get(session!, _apiToken!,
-              '/rest/api/3/issue/$key/comment?orderBy=created&startAt=$offset&maxResults=100&expand=renderedBody');
+              '/rest/api/3/issue/${Uri.encodeComponent(key)}/comment?orderBy=created&startAt=$offset&maxResults=100&expand=renderedBody');
           _check(page);
           final body = _decode(page);
           final rows = body['comments'] as List? ?? [];
@@ -1147,7 +1191,7 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/$key/transitions?expand=transitions.fields',
+      '/rest/api/3/issue/${Uri.encodeComponent(key)}/transitions?expand=transitions.fields',
     );
     _check(response);
     final data = _decode(response);
@@ -1164,6 +1208,7 @@ class JiraApiService {
   Future<Issue> transitionIssue(
     Issue issue,
     String newStatus, {
+    required String transitionId,
     String? resolutionId,
   }) async {
     if (_connection == null) return issue;
@@ -1176,29 +1221,10 @@ class JiraApiService {
       return updated;
     }
 
-    final response = await _get(
-      _connection!,
-      _apiToken!,
-      '/rest/api/3/issue/${issue.key}/transitions',
-    );
-    _check(response);
-    final data = _decode(response);
-    final transitions = data['transitions'] as List<dynamic>? ?? [];
-    String? transitionId;
-    for (final t in transitions.whereType<Map<String, dynamic>>()) {
-      final to = t['to'] as Map<String, dynamic>?;
-      if (to?['name'] == newStatus) {
-        transitionId = t['id']?.toString();
-        break;
-      }
-    }
-    if (transitionId == null) {
-      throw JiraApiException('No transition to "$newStatus" for ${issue.key}.');
-    }
     final post = await _post(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/${issue.key}/transitions',
+      '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}/transitions',
       {
         'transition': {'id': transitionId},
         if (resolutionId != null)
@@ -1239,7 +1265,7 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/user/viewissue/search?issueKey=${issue.key}'
+      '/rest/api/3/user/viewissue/search?issueKey=${Uri.encodeQueryComponent(issue.key)}'
       '&query=${Uri.encodeQueryComponent(query.trim())}&maxResults=20',
     );
     _check(response);
@@ -1274,7 +1300,7 @@ class JiraApiService {
     final response = await _put(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/${issue.key}',
+      '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}',
       {
         'fields': {
           'duedate': day == null ? null : DateFormat('yyyy-MM-dd').format(day),
@@ -1340,7 +1366,7 @@ class JiraApiService {
     final response = await _put(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/${issue.key}',
+      '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}',
       {
         'update': {
           'labels': [
@@ -1367,7 +1393,7 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/$key/editmeta',
+      '/rest/api/3/issue/${Uri.encodeComponent(key)}/editmeta',
     );
     _check(response);
     final fields = _decode(response)['fields'];
@@ -1393,7 +1419,7 @@ class JiraApiService {
     final response = await _put(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/${issue.key}',
+      '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}',
       {
         'fields': {
           'priority': {'id': choice.id},
@@ -1430,7 +1456,7 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/user/assignable/search?issueKey=${issue.key}'
+      '/rest/api/3/user/assignable/search?issueKey=${Uri.encodeQueryComponent(issue.key)}'
       '&query=${Uri.encodeQueryComponent(typed)}&maxResults=30',
     );
     _check(response);
@@ -1464,7 +1490,7 @@ class JiraApiService {
     final response = await _put(
       _connection!,
       _apiToken!,
-      '/rest/api/3/issue/${issue.key}/assignee',
+      '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}/assignee',
       {'accountId': person?.accountId},
     );
     _check(response);
@@ -1611,8 +1637,11 @@ class JiraApiService {
       return updated;
     }
 
-    Future<http.Response> post() => _post(connection, _apiToken!,
-        '/rest/api/3/issue/${issue.key}/comment', {'body': document()});
+    Future<http.Response> post() => _post(
+        connection,
+        _apiToken!,
+        '/rest/api/3/issue/${Uri.encodeComponent(issue.key)}/comment',
+        {'body': document()});
     var response = await post();
     if (ids.isNotEmpty &&
         [400, 422].contains(response.statusCode) &&
@@ -1728,7 +1757,7 @@ class JiraApiService {
       final post = await _post(
         _connection!,
         _apiToken!,
-        '/rest/api/3/issue/${subtask.key}/transitions',
+        '/rest/api/3/issue/${Uri.encodeComponent(subtask.key)}/transitions',
         {
           'transition': {'id': move.id},
           if (resolution != null)
@@ -1847,7 +1876,7 @@ class JiraApiService {
     final response = await _get(
       _connection!,
       _apiToken!,
-      '/rest/api/3/attachment/${thumbnail ? 'thumbnail' : 'content'}/$id'
+      '/rest/api/3/attachment/${thumbnail ? 'thumbnail' : 'content'}/${Uri.encodeComponent(id)}'
       '?redirect=false${thumbnail ? '&width=800&height=800' : ''}',
       accept: '*/*',
       timeout: const Duration(seconds: 90),
@@ -1882,6 +1911,18 @@ class JiraApiService {
     };
   }
 
+  Future<http.Response> _request(
+      String method, JiraConnection connection, String token, String path,
+      {Map<String, dynamic>? body, String accept = 'application/json'}) async {
+    final request =
+        http.Request(method, Uri.parse('${connection.baseUrl}$path'))
+          ..followRedirects = false
+          ..headers.addAll(_headers(connection.email, token))
+          ..headers['Accept'] = accept;
+    if (body != null) request.body = jsonEncode(body);
+    return http.Response.fromStream(await _client.send(request));
+  }
+
   Future<http.Response> _get(
     JiraConnection connection,
     String apiToken,
@@ -1890,13 +1931,7 @@ class JiraApiService {
     Duration timeout = _timeout,
   }) =>
       _send(
-        () => _client.get(
-          Uri.parse('${connection.baseUrl}$path'),
-          headers: {
-            ..._headers(connection.email, apiToken),
-            'Accept': accept,
-          },
-        ),
+        () => _request('GET', connection, apiToken, path, accept: accept),
         onTimeout: _unreachable,
         timeout: timeout,
       );
@@ -1911,11 +1946,7 @@ class JiraApiService {
         'saved. Reopen the ticket to check.',
   }) =>
       _send(
-        () => _client.post(
-          Uri.parse('${connection.baseUrl}$path'),
-          headers: _headers(connection.email, apiToken),
-          body: jsonEncode(body),
-        ),
+        () => _request('POST', connection, apiToken, path, body: body),
         onTimeout: onTimeout,
       );
 
@@ -1925,10 +1956,7 @@ class JiraApiService {
     String path,
   ) =>
       _send(
-        () => _client.delete(
-          Uri.parse('${connection.baseUrl}$path'),
-          headers: _headers(connection.email, apiToken),
-        ),
+        () => _request('DELETE', connection, apiToken, path),
         onTimeout: _unreachable,
       );
 
@@ -1939,11 +1967,7 @@ class JiraApiService {
     Map<String, dynamic> body,
   ) =>
       _send(
-        () => _client.put(
-          Uri.parse('${connection.baseUrl}$path'),
-          headers: _headers(connection.email, apiToken),
-          body: jsonEncode(body),
-        ),
+        () => _request('PUT', connection, apiToken, path, body: body),
         onTimeout: 'Jira did not answer in time. Your change may have been '
             'saved. Reopen the ticket to check.',
       );

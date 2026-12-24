@@ -134,7 +134,11 @@ class _InboxScreenState extends State<InboxScreen> {
       final activity = [if (next) ...events, ...page.events];
       while (view != 'Mentions' &&
           (rows.length < wanted ||
-              (filtered && prefs.keys.any((k) => k.startsWith('$view:')))) &&
+              (filtered &&
+                  prefs.keys.any((k) =>
+                      k.startsWith('$view:') &&
+                      k != '$view:closed' &&
+                      k != '$view:days'))) &&
           page.more != null &&
           mounted &&
           token == request) {
@@ -394,8 +398,7 @@ class _InboxScreenState extends State<InboxScreen> {
         ..addAll(draft);
     });
     save();
-    if (due) load(select: view);
-    if (filtered && more != null) load(next: true);
+    if (due || filtered) load(select: view);
     if (scroll.hasClients) scroll.jumpTo(0);
   }
 

@@ -336,7 +336,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
     } else if (move.closes && !await _confirmClose(move)) {
       return;
     }
-    if (mounted) await _changeStatus(move.name, resolutionId: resolutionId);
+    if (mounted) await _changeStatus(move, resolutionId: resolutionId);
   }
 
   Future<bool> _confirmClose(Transition move) async =>
@@ -405,10 +405,11 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       );
 
   Future<void> _changeStatus(
-    String newStatus, {
+    Transition move, {
     String? resolutionId,
     bool offerUndo = true,
   }) async {
+    final newStatus = move.name;
     final previous = _issue.status;
     if (newStatus == previous || _moving) return;
     setState(() => _moving = true);
@@ -416,6 +417,7 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       final updated = await widget.service.transitionIssue(
         _issue,
         newStatus,
+        transitionId: move.id,
         resolutionId: resolutionId,
       );
       // Each status allows different moves.
@@ -431,16 +433,19 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
         _transitions = transitions;
       });
       // Offered only where the workflow allows a plain way back.
-      final canUndo = transitions.any(
-        (t) => t.name == previous && t.needs.isEmpty && t.resolutions.isEmpty,
-      );
+      final undo = transitions
+          .where(
+            (t) =>
+                t.name == previous && t.needs.isEmpty && t.resolutions.isEmpty,
+          )
+          .firstOrNull;
       _say(
         'Moved to $newStatus',
-        action: offerUndo && canUndo
+        action: offerUndo && undo != null
             ? SnackBarAction(
                 label: 'Undo',
                 onPressed: () {
-                  if (mounted) _changeStatus(previous, offerUndo: false);
+                  if (mounted) _changeStatus(undo, offerUndo: false);
                 },
               )
             : null,
@@ -1142,14 +1147,24 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
       await service.saveDraft(widget.issueKey, text,
           uncertain: true, formats: _commentController.formats);
       if (!mounted || session != service.connection) return;
-      final updated = await widget.service.addComment(
-        _issue,
-        text,
-        mentions: Map.of(_commentController.mentions),
-        formats: _commentController.formats,
-        files: List.of(_uploaded),
-        fileOffsets: Map.of(_commentController.fileOffsets),
-      );
+      late final Issue updated;
+      try {
+        updated = await widget.service.addComment(
+          _issue,
+          text,
+          mentions: Map.of(_commentController.mentions),
+          formats: _commentController.formats,
+          files: List.of(_uploaded),
+          fileOffsets: Map.of(_commentController.fileOffsets),
+        );
+      } on JiraApiException catch (e) {
+        if (session == service.connection &&
+            const [400, 401, 403, 404, 413, 422].contains(e.statusCode) &&
+            (service.drafts[widget.issueKey] ?? '') == text) {
+          await service.saveDraft(widget.issueKey, text, uncertain: false);
+        }
+        rethrow;
+      }
       if (session == service.connection) _uploaded.clear();
       if (session == service.connection &&
           (service.drafts[widget.issueKey] ?? '') == text) {
@@ -1743,6 +1758,8 @@ class _TicketDetailScreenState extends State<TicketDetailScreen>
     final moves = {
       for (final t in _transitions)
         if (t.name != _issue.status) t.name: t,
+      for (final t in _transitions)
+        if (t.name != _issue.status && t.needs.isEmpty) t.name: t,
     }.values;
     if (moves.isEmpty) {
       return StatusBadge(

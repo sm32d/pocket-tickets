@@ -25,7 +25,7 @@ The bottom of the sign-in form links to the
 [terms of use](https://ptix.sume.uk/terms/) and
 [privacy policy](https://ptix.sume.uk/privacy/).
 
-You stay signed in until you sign out.
+You stay signed in until you sign out. Settings shows the HTTPS site without a path or trailing slash. Enter a host without login details. Switching site or email clears local account data including drafts, pins and saved tickets. Changing only capitalisation or a trailing slash keeps them. If Jira rejects a comment, the draft remains. If delivery is uncertain, check the thread before resending.
 
 ## My Tickets
 

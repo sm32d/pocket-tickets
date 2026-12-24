@@ -11,3 +11,5 @@ Offline snapshots and draft text with selected mention names and IDs persist in 
 Inbox stores chosen event types, deadline, filters (including selected project keys and assignee names) and up to 2,000 read identifiers locally in secure storage. Deadline and pinned keys may appear in Jira searches. No push service, background polling or notification permission is added. Sign-out removes these values.
 
 Draft formatting stays in secure storage with the draft. Pending file bytes remain in memory. Confirmed uploads go to Jira before posting comments. Deleting a comment does not remove its files.
+
+A verified change of site or email clears local account data, including searches, custom field names and cached files. Inbox searches can include the selected update period and open status.

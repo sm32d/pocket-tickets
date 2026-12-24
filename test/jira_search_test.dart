@@ -1,3 +1,5 @@
+import 'package:jira_mobile/services/field_prefs.dart';
+import 'package:jira_mobile/services/search_history.dart';
 import 'dart:convert';
 
 import 'package:jira_mobile/models/issue.dart';
@@ -40,6 +42,55 @@ String _jql(http.Request request) => request.url.queryParameters['jql'] ?? '';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  test('verified account changes clear data, equivalent origins retain it',
+      () async {
+    var status = 200;
+    final service = await _live((r) async => http.Response('{}', status));
+    Future<void> login(String site) => service.connect(
+        siteUrl: site,
+        email: 'A@EXAMPLE.COM',
+        apiToken: 'test',
+        useSampleData: false);
+    await service.saveDraft('WEB-21', 'draft');
+    await service.togglePin('WEB-21');
+    await FieldPrefs.save({'custom:Team'});
+    await FieldPrefs.markTipSeen();
+    await SearchHistory.add((query: 'test', jql: false));
+    for (final site in [
+      'EXAMPLE.atlassian.net/',
+      'https://example.atlassian.net:443/path'
+    ]) {
+      await login(site);
+      expect(service.drafts['WEB-21'], 'draft');
+      expect(service.pinned('WEB-21'), isTrue);
+    }
+    for (final site in ['https:///missing', 'example.net@other.test']) {
+      await expectLater(login(site), throwsA(isA<JiraApiException>()));
+    }
+    status = 401;
+    await expectLater(login('other.test'), throwsA(isA<JiraApiException>()));
+    expect(service.drafts, isNotEmpty);
+    status = 200;
+    await login('other.test');
+    expect(service.siteUrl, 'https://other.test');
+    expect(service.drafts, isEmpty);
+    expect(service.pinned('WEB-21'), isFalse);
+    expect(await FieldPrefs.load(), isEmpty);
+    expect(await FieldPrefs.tipSeen(), isFalse);
+    expect(await SearchHistory.load(), isEmpty);
+  });
+
+  test('status submits selected ID directly and rejects a redirect', () async {
+    final service = await _live((r) async {
+      expect(r.method, 'POST');
+      expect(jsonDecode(r.body)['transition']['id'], '2');
+      return http.Response('', 303);
+    });
+    await expectLater(
+        service.transitionIssue(sampleIssues().first, 'Done',
+            transitionId: '2'),
+        throwsA(isA<JiraApiException>()));
+  });
   test('inbox pins survive restore and mentions use account IDs across pages',
       () async {
     final service = await _live((request) async {
