@@ -235,9 +235,9 @@ class _SignInPageState extends State<SignInPage>
                   ),
                 ),
                 Text(
-                  'Your token is stored in secure storage on this device '
-                  'only. It is never sent anywhere except your own Jira '
-                  'site.',
+                  'Check the site address. Your token is sent there and '
+                  'stored securely on this device. Make sure your '
+                  'organisation allows third-party apps.',
                   style: theme.textTheme.bodySmall?.copyWith(color: quiet),
                 ),
                 if (_error != null) ...[
@@ -259,7 +259,27 @@ class _SignInPageState extends State<SignInPage>
                     ),
                   ),
                 ],
-                const SizedBox(height: 24),
+                const SizedBox(height: 16),
+                Text(
+                  'By connecting to Jira, you agree to the Terms of use.',
+                  textAlign: TextAlign.center,
+                  style: theme.textTheme.bodySmall?.copyWith(color: quiet),
+                ),
+                // Wraps to two lines where large text needs it.
+                Wrap(
+                  alignment: WrapAlignment.center,
+                  children: [
+                    TextButton(
+                      onPressed: () => _open(termsPage),
+                      child: const Text('Terms of use'),
+                    ),
+                    TextButton(
+                      onPressed: () => _open(privacyPage),
+                      child: const Text('Privacy policy'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
                 FilledButton(
                   key: _connectButton,
                   onPressed: _busy ? null : _connect,
@@ -286,20 +306,6 @@ class _SignInPageState extends State<SignInPage>
                   'Third-party app. Not affiliated with or endorsed by Atlassian.',
                   textAlign: TextAlign.center,
                   style: theme.textTheme.bodySmall?.copyWith(color: quiet),
-                ),
-                // Wraps to two lines where large text needs it.
-                Wrap(
-                  alignment: WrapAlignment.center,
-                  children: [
-                    TextButton(
-                      onPressed: () => _open(termsPage),
-                      child: const Text('Terms of use'),
-                    ),
-                    TextButton(
-                      onPressed: () => _open(privacyPage),
-                      child: const Text('Privacy policy'),
-                    ),
-                  ],
                 ),
               ],
             ),
