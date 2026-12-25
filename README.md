@@ -66,6 +66,7 @@ through connecting your Jira site. Pocket Tickets is coming soon to Google Play.
 ## Build from source
 
 Requires Flutter 3.47 or newer. CI and Android releases use Flutter 3.50.3.
+The release runner installs Android SDK Build Tools 36.0.0.
 Branch pushes and pull requests check the dependency lockfile, formatting, analysis and tests.
 For distribution, follow the [signed Android build guide](docs/src/signed-builds.md).
 Pushing a [release tag](docs/src/signed-builds.md#release-from-a-git-tag)

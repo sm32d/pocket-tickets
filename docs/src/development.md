@@ -99,6 +99,9 @@ The built site goes to `docs/book/`, which is not committed.
 
 ## Build
 
+The release runner uses `$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager`
+to install Android SDK Build Tools 36.0.0 before signing and verification.
+
 Follow [Signed Android builds](signed-builds.md) to create and verify the
 Play bundle and the downloadable APK. The [tag workflow](signed-builds.md#release-from-a-git-tag)
 uses Flutter 3.50.3. Both jobs verify the Linux SDK archive before extracting it.
