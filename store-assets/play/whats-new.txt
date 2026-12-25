@@ -1,5 +1,5 @@
 <en-GB>
-Check Inbox for changes to your assigned and reported tickets and direct mentions. Choose event types, mark items read and set your own deadline. Refresh to check for updates.
+Inbox in 1.0.0 shows changes to tickets you reported or are assigned to, plus direct mentions. Choose event types, mark items read and set your own deadline. Refresh to check for updates.
 
 Format comments, attach files at the cursor and edit replies full screen. Browse attachments in pages and remove your own uploads.
 
