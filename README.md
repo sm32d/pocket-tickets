@@ -61,7 +61,7 @@ Server, Data Center, SSO and OAuth are not supported.
 
 Download the [signed APK for 1.0.0](https://github.com/sm32d/pocket-tickets/releases/download/v1.0.0/pocket-tickets-1.0.0.apk) and
 open it on your phone. The [Help & Support](https://ptix.sume.uk/help/) page walks
-through connecting your Jira site.
+through connecting your Jira site. Pocket Tickets is coming soon to Google Play.
 
 ## Build from source
 
