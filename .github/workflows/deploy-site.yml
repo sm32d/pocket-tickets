@@ -1,0 +1,49 @@
+name: Deploy website
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to ptix.sume.uk (leave unchecked for a test deployment)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: website-production
+
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: website-production
+      url: ${{ steps.deploy.outputs.url }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout: /site/
+          sparse-checkout-cone-mode: false
+
+      - name: Install Vercel CLI
+        run: npm install --global vercel@69.10.0
+
+      - name: Deploy ptix
+        id: deploy
+        env:
+          PUBLISH: ${{ inputs.publish }}
+          VERCEL_ORG_ID: team_kNc7ZV4tuqiB7uVWWEL7m37W
+          VERCEL_PROJECT_ID: prj_sbEPTNjc4kmZyKoSCk3ZgCVuh1Zl
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+        run: |
+          : "${VERCEL_TOKEN:?Set VERCEL_TOKEN in the website-production environment}"
+          args=(--prod --yes)
+          if [[ "$PUBLISH" != true ]]; then
+            args+=(--skip-domain)
+          fi
+          url=$(vercel deploy "${args[@]}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployment: $url" >> "$GITHUB_STEP_SUMMARY"

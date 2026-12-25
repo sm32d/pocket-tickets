@@ -77,6 +77,13 @@ flutter run -d <device-id>
 Tap **Try sample tickets**, or connect your site with an
 [API token](https://id.atlassian.com/manage-profile/security/api-tokens).
 
+### Publish the website
+
+Pull requests get Vercel previews. To publish `site/` to [ptix.sume.uk](https://ptix.sume.uk),
+choose **Actions → Deploy website → Run workflow** on `main` after merging
+and tick **Publish to ptix.sume.uk**. Leave it unticked to test on a separate URL.
+See the [deployment setup](docs/src/development.md#publish-the-website).
+
 ## Documentation
 
 | | |
