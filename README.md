@@ -63,6 +63,21 @@ Download the [signed APK for 1.0.0](https://github.com/sm32d/pocket-tickets/rele
 open it on your phone. The [Help & Support](https://ptix.sume.uk/help/) page walks
 through connecting your Jira site. Pocket Tickets is coming soon to Google Play.
 
+### Verify the APK before installing (optional)
+
+To check that your download matches the APK published for this release,
+install the [GitHub CLI](https://cli.github.com/) on your computer. If needed,
+sign in with `gh auth login`. Open a terminal in the folder containing the APK and run:
+
+```sh
+gh release verify-asset v1.0.0 pocket-tickets-1.0.0.apk --repo sm32d/pocket-tickets
+```
+
+GitHub CLI fetches the signed release attestation automatically. Look for
+**Verification succeeded!** and the expected version, `v1.0.0`. If verification
+fails, don’t install the APK. Check the tag and filename, then download a fresh
+copy from [GitHub Releases](https://github.com/sm32d/pocket-tickets/releases) and try again.
+
 ## Build from source
 
 Requires Flutter 3.47 or newer. CI and Android releases use Flutter 3.50.3.
