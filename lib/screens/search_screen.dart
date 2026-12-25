@@ -222,7 +222,17 @@ class _SearchScreenState extends State<SearchScreen> {
   Future<void> _search({bool submitted = true}) async {
     _typing?.cancel();
     _toTop();
-    final query = _controller.text.trim();
+    final typed = _controller.text.trim();
+    final query = _jql ? typed : widget.service.linkedKey(typed) ?? typed;
+    if (!_jql && query == typed && typed.startsWith('https://')) {
+      _reset();
+      if (submitted) {
+        ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
+            content:
+                Text('Choose a ticket link from your connected Jira site.')));
+      }
+      return;
+    }
     // Only the newest search may change the screen.
     final search = ++_searches;
     setState(() {
@@ -406,8 +416,11 @@ class _SearchScreenState extends State<SearchScreen> {
           for (final old in _results) old.key == fresh.key ? fresh : old,
         ];
       });
-    } on JiraApiException {
-      // The older copy stays; opening it reports the problem.
+    } on JiraApiException catch (e) {
+      if (mounted && (e.statusCode == 403 || e.statusCode == 404)) {
+        setState(() =>
+            _results = _results.where((old) => old.key != issue.key).toList());
+      }
     }
   }
 
@@ -421,6 +434,8 @@ class _SearchScreenState extends State<SearchScreen> {
         ?.copyWith(color: theme.colorScheme.onSurfaceVariant);
     return [
       Text('Starred filters', style: theme.textTheme.titleSmall),
+      if (error == null && starred != null && starred.length > shown.length)
+        Text('Showing ${shown.length} of ${starred.length}', style: hint),
       const SizedBox(height: 8),
       if (error != null)
         Row(

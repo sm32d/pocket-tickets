@@ -17,9 +17,11 @@ class RichBody extends StatelessWidget {
     super.key,
     required this.service,
     required this.attachments,
+    this.onIssue,
     this.height = 1.5,
   });
 
+  final ValueChanged<String>? onIssue;
   final String text;
   final JiraApiService service;
 
@@ -59,7 +61,38 @@ class RichBody extends StatelessWidget {
     void prose(String value) {
       final trimmed = value.trim();
       if (trimmed.isEmpty) return;
-      parts.add(_Prose(trimmed, height: height));
+      var start = 0;
+      void paragraph(String s) {
+        if (s.trim().isNotEmpty) {
+          parts.add(_Prose(s.trim(),
+              height: height, service: service, onIssue: onIssue));
+        }
+      }
+
+      for (final line in RegExp(r'^.+$', multiLine: true).allMatches(trimmed)) {
+        final source = line.group(0)!.trim();
+        var url = source;
+        if (source.startsWith(linkStart) && source.endsWith(linkEnd)) {
+          final fields =
+              source.substring(1, source.length - 1).split(linkSplit);
+          if (fields.length != 2) continue;
+          url = fields.last;
+        }
+        if (!url.startsWith('https://') && !url.startsWith('/issues/')) {
+          continue;
+        }
+        final query = service.embeddedQuery(url);
+        if (query == null) continue;
+        paragraph(trimmed.substring(start, line.start));
+        parts.add(_FilterTable(
+            key: ValueKey((query, line.start)),
+            service: service,
+            query: query,
+            url: url,
+            onIssue: onIssue));
+        start = line.end;
+      }
+      paragraph(trimmed.substring(start));
     }
 
     var end = 0;
@@ -93,15 +126,137 @@ class RichBody extends StatelessWidget {
   Widget _cell(String text) => RichBody(
         text,
         service: service,
+        onIssue: onIssue,
         attachments: attachments,
         height: height,
       );
 }
 
+class _FilterTable extends StatefulWidget {
+  const _FilterTable(
+      {required super.key,
+      required this.service,
+      required this.query,
+      required this.url,
+      required this.onIssue});
+  final JiraApiService service;
+  final String query;
+  final String url;
+  final ValueChanged<String>? onIssue;
+  @override
+  State<_FilterTable> createState() => _FilterTableState();
+}
+
+class _FilterTableState extends State<_FilterTable> {
+  final rows = <Issue>[];
+  Future<IssuePage> Function()? more;
+  int limit = 5;
+  bool busy = false;
+  bool failed = false;
+  @override
+  void initState() {
+    super.initState();
+    load();
+  }
+
+  Future<void> load({bool next = false}) async {
+    setState(() {
+      busy = true;
+      failed = false;
+    });
+    try {
+      final page =
+          await (next ? more!() : widget.service.embeddedResults(widget.query));
+      if (!mounted) return;
+      setState(() {
+        if (!next) {
+          rows.clear();
+          limit = 5;
+        } else {
+          limit += 5;
+        }
+        rows.addAll(page);
+        more = page.more;
+      });
+    } on JiraApiException {
+      if (mounted) setState(() => failed = true);
+    } finally {
+      if (mounted) setState(() => busy = false);
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Row(children: [
+        Expanded(
+            child: Text('Filter results',
+                style: Theme.of(context).textTheme.titleSmall)),
+        if (!widget.service.isMock)
+          IconButton(
+              tooltip: 'Open in Jira',
+              onPressed: () => openWebPage(widget.url),
+              icon: const Icon(Icons.open_in_new)),
+        IconButton(
+            tooltip: 'Refresh results',
+            onPressed: busy ? null : () => load(),
+            icon: const Icon(Icons.refresh)),
+      ]),
+      if (busy) const LinearProgressIndicator(),
+      if (failed) const Text('Could not load filter results. Try refreshing.'),
+      if (!busy && !failed && rows.isEmpty) const Text('No matching tickets.'),
+      if (rows.isNotEmpty)
+        SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            child: DataTable(
+              showCheckboxColumn: false,
+              horizontalMargin: 4,
+              columnSpacing: 16,
+              dataRowMaxHeight: 72,
+              columns: const [
+                DataColumn(label: Text('Key')),
+                DataColumn(label: Text('Summary')),
+                DataColumn(label: Text('Status'))
+              ],
+              rows: [
+                for (final issue in rows.take(limit))
+                  DataRow(
+                      onSelectChanged: widget.onIssue == null
+                          ? null
+                          : (_) => widget.onIssue!(issue.key),
+                      cells: [
+                        DataCell(Text(issue.key)),
+                        DataCell(SizedBox(
+                            width: 180,
+                            child: Text(issue.summary,
+                                maxLines: 2, overflow: TextOverflow.ellipsis))),
+                        DataCell(Text(issue.status))
+                      ])
+              ],
+            )),
+      if (limit < rows.length || more != null)
+        TextButton(
+            onPressed: busy
+                ? null
+                : () {
+                    if (limit < rows.length) {
+                      setState(() => limit += 5);
+                    } else {
+                      load(next: true);
+                    }
+                  },
+            child: const Text('Show more tickets')),
+    ]);
+  }
+}
+
 /// Running text, in which mentions stand out and links and bare web addresses
 /// can be tapped.
 class _Prose extends StatefulWidget {
-  const _Prose(this.text, {required this.height});
+  const _Prose(this.text,
+      {required this.height, required this.service, required this.onIssue});
+  final JiraApiService service;
+  final ValueChanged<String>? onIssue;
 
   final String text;
   final double height;
@@ -139,6 +294,11 @@ class _ProseState extends State<_Prose> {
   }
 
   Future<void> _open(String url) async {
+    final key = widget.service.linkedKey(url);
+    if (key != null && widget.onIssue != null) {
+      widget.onIssue!(key);
+      return;
+    }
     final messenger = ScaffoldMessenger.of(context);
     if (!await openWebPage(url)) {
       messenger.showSnackBar(

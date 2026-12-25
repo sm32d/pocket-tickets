@@ -178,7 +178,7 @@ void main() {
     expect(find.text('Hidden: Comments'), findsOneWidget);
     await tester.tap(find.byType(FloatingActionButton));
     await tester.pumpAndSettle();
-    expect(find.text('Post comment'), findsOneWidget);
+    expect(find.byTooltip('Post comment'), findsOneWidget);
     expect(await FieldPrefs.load(), contains('Comments'));
   });
 

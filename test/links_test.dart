@@ -1,3 +1,5 @@
+import 'package:flutter/services.dart';
+import 'package:jira_mobile/screens/home_screen.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -19,6 +21,49 @@ Map<String, dynamic> _other(String key, String summary, String category) => {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   setUp(() => FlutterSecureStorage.setMockInitialValues({}));
+
+  testWidgets('cold and warm links use only the connected site',
+      (tester) async {
+    final service = JiraApiService();
+    await service.connect(
+        siteUrl: '', email: '', apiToken: '', useSampleData: true);
+    final site = service.connection!.baseUrl;
+    final issues = await service.fetchMyIssues();
+    final first = issues.first.key;
+    final second = issues.last.key;
+    expect(service.linkedKey('$site.invalid/browse/$first'), isNull);
+    expect(service.linkedKey('$site/browse/invalid'), isNull);
+    expect(
+        service.linkedKey('$site/browse/$first $site/browse/$second'), isNull);
+    expect(
+        service.linkedKey('$site/jira/boards/1?selectedIssue=$first'), first);
+    const channel = MethodChannel('jira_mobile/links');
+    final messenger = tester.binding.defaultBinaryMessenger;
+    String? pending = 'Review $site/browse/$first?source=share';
+    messenger.setMockMethodCallHandler(channel, (call) async {
+      final value = pending;
+      pending = null;
+      return value;
+    });
+    await tester.pumpWidget(MaterialApp(
+        home: HomeScreen(
+            service: service, onSignedOut: () {}, onConnectJira: () {})));
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<TicketDetailScreen>(find.byType(TicketDetailScreen))
+            .issueKey,
+        first);
+    pending = '$site/browse/$second';
+    await messenger.handlePlatformMessage(channel.name,
+        channel.codec.encodeMethodCall(const MethodCall('ready')), (_) {});
+    await tester.pumpAndSettle();
+    expect(
+        tester
+            .widget<TicketDetailScreen>(find.byType(TicketDetailScreen))
+            .issueKey,
+        second);
+  });
 
   test('links read from this ticket\'s side', () {
     final issue = Issue.fromJson({

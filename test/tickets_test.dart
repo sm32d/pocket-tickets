@@ -43,6 +43,33 @@ void _tall(WidgetTester tester) {
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('search reaches a third page without pressing load more',
+      (tester) async {
+    _tall(tester);
+    final service = await _live((request) async {
+      final n = int.parse(request.url.queryParameters['nextPageToken'] ?? '1');
+      return http.Response(
+          jsonEncode({
+            'issues': [
+              {
+                'key': 'A-$n',
+                'fields': {'summary': n == 3 ? 'Hidden needle' : 'Other'}
+              }
+            ],
+            if (n < 3) 'nextPageToken': '${n + 1}'
+          }),
+          200);
+    });
+    await tester.pumpWidget(
+        MaterialApp(home: TicketsScreen(service: service, onSignIn: () {})));
+    await tester.pumpAndSettle();
+    expect(find.text('Hidden needle'), findsNothing);
+    await tester.enterText(find.byType(TextField), 'needle');
+    await tester.pumpAndSettle();
+    expect(find.text('Hidden needle'), findsOneWidget);
+    expect(find.text('1 of 3 tickets'), findsOneWidget);
+  });
+
   test('a long list comes in pages', () async {
     final service = await _live((request) async {
       final second = request.url.queryParameters['nextPageToken'] == 'two';

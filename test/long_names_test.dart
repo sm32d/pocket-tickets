@@ -24,7 +24,7 @@ void main() {
     await service.connect(
         siteUrl: '', email: '', apiToken: '', useSampleData: true);
     final issue = sampleIssues().first.copyWith(status: _long);
-    await service.transitionIssue(issue, _long);
+    await service.transitionIssue(issue, _long, transitionId: "");
 
     await tester.pumpWidget(
       MaterialApp(

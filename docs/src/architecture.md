@@ -41,7 +41,7 @@ screens and widgets ──> JiraApiService ──> Jira Cloud, or sample data
 Every open and close grows out of what was touched and folds back into it, as the onboarding does.
 
 - `OpenFromRoute` keeps the source still and reveals the destination with a rounded rectangle and a fading cover. With no origin it uses the platform transition. With system animations off it shows the page directly.
-- My Tickets and Search wait for `route.completed` before refreshing so the source card stays in place throughout the return.
+- My Tickets, Inbox and Search wait for `route.completed` before refreshing so the source card stays in place throughout the return.
 - `OpenOrigin` remembers what was last touched. A tapped card marks its own rectangle (`mark`); anything else falls back to a pill round the last touch (`takeRectOrTouch`). The next route takes it once, so callers pass no rectangles. `main.dart` starts it listening.
 - `showOpenFromDialog` replaces `showDialog`: the dialog scales out of the touch point and back.
 - Bottom sheets use `sheetMotion`, one shared curve and duration.
@@ -123,3 +123,21 @@ their default neighbours.
 
 The list screens number each load or search and ignore answers from older
 ones. The mention strip waits 250 ms after typing and drops stale results.
+
+RichBody recognises standalone search links outside code blocks. Each filter table keeps its own results and paging state.
+
+Ticket detail calls pickAttachment on the files channel and asks for confirmation before passing bytes to JiraApiService. Sample tickets retain only attachment metadata.
+
+HomeScreen consumes pending Android links after connection and when notified. Search and RichBody share the same ticket key parser.
+
+InboxScreen loads the selected view when visible. JiraApiService keeps pin keys in secure storage and uses secure snapshots for live Recent and the in-memory ticket cache for sample Recent. JiraApiService serialises writes, restores drafts and selected mentions with the live session, and records uncertain posts before submitting. Sample pins stay separate.
+
+My Tickets follows page tokens while a filter or search is active. Issue preserves comment offsets and totals. Ticket detail replaces partial comments only after retrieving a complete thread with distinct IDs.
+
+InboxEvent turns returned comments, attachments and expanded histories into per-ticket event IDs. InboxScreen sorts and deduplicates results and reports the loaded unread count to HomeScreen. Preferences and read identifiers follow the same secure session lifecycle as drafts. Sample activity is generated locally.
+
+MentionController tracks formatting per UTF-16 offset and adjusts file positions during edits. commentBlocks produces ADF paragraphs and bullet lists. Pending file bytes and uploaded references live in the session. PageReveal clips the full-screen composer above the mounted ticket. The keyed text field retains focus and selection. Inline and full-screen creation share the ticket’s MentionController, staged files and submission logic. The full-screen comment editor groups adjacent styled text and hard breaks in a MentionController, then writes changes to a copy of the Jira document. It preserves mention and media nodes and keeps edits open if Jira rejects the save.
+
+JiraApiService shares account cleanup between sign-out and verified changes of HTTPS origin or case-insensitive email. Its HTTP helpers disable automatic redirects.
+
+Successful due date, label, priority, assignee and subtask changes patch the corresponding saved fields within the existing size limits. The saved time still records the last fetch. Pending file offsets use filenames and uploaded offsets use attachment IDs in separate namespaces.

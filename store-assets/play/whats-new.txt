@@ -1,3 +1,7 @@
 <en-GB>
-Tickets open and close faster. The card stays in place as the ticket opens, and My Tickets and Search wait until it closes before refreshing. Turn on Remove animations in Android to skip the effect.
+Check Inbox for changes to your assigned and reported tickets and direct mentions. Choose event types, mark items read and set your own deadline. Refresh to check for updates.
+
+Format comments, attach files at the cursor and edit replies full screen. Browse attachments in pages and remove your own uploads.
+
+Pin tickets, read recent tickets offline and recover draft text. Search across all your assigned tickets and open shared Jira links.
 </en-GB>

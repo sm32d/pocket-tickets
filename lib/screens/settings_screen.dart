@@ -14,9 +14,9 @@ import 'onboarding_screen.dart';
 /// connect one.
 
 /// Must match `version` in pubspec.yaml; a test checks that it does.
-const appVersion = '0.6.1';
+const appVersion = '0.7.0';
 
-const _guidePage = 'https://ptix.sume.uk/guide/';
+const _helpPage = 'https://ptix.sume.uk/help/';
 const _tokenPage =
     'https://id.atlassian.com/manage-profile/security/api-tokens';
 
@@ -137,8 +137,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               const SizedBox(height: 8),
               gone(Icons.key_outlined, 'Your API token'),
-              gone(Icons.history, 'Recent searches and unposted comments'),
-              gone(Icons.tune, 'Field choices and opened files'),
+              gone(Icons.history,
+                  'Saved tickets, pins, recent searches and unposted comments'),
+              gone(Icons.tune,
+                  'Field choices, inbox preferences, read states and opened files'),
               const SizedBox(height: 16),
               Text(
                 'Signing in again needs your site URL, email and token. '
@@ -330,9 +332,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
             children: [
               ListTile(
                 leading: const Icon(Icons.help_outline),
-                title: const Text('User guide'),
+                title: const Text('Help & Support'),
                 trailing: const Icon(Icons.open_in_new),
-                onTap: () => _open(_guidePage),
+                onTap: () => _open(_helpPage),
               ),
               ListTile(
                 leading: const Icon(Icons.key_outlined),

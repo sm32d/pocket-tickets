@@ -87,9 +87,12 @@ class FieldPrefs {
   }
 
   static Future<List<String>> _read(String key) async {
-    final saved = await _storage.read(key: key);
-    if (saved == null) return [];
-    return (jsonDecode(saved) as List<dynamic>).cast<String>();
+    try {
+      final saved = await _storage.read(key: key);
+      return saved == null ? [] : List<String>.from(jsonDecode(saved) as List);
+    } catch (_) {
+      return [];
+    }
   }
 
   static Future<void> _write(String key, List<String> ids) =>

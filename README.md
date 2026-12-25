@@ -13,15 +13,15 @@ A free, open source, third-party Android app for Jira Cloud.
 
 [**Download**](https://github.com/sm32d/pocket-tickets/releases/latest) ·
 [Website](https://ptix.sume.uk) ·
-[User guide](https://ptix.sume.uk/guide/) ·
+[Help & Support](https://ptix.sume.uk/help/) ·
 [Privacy](https://ptix.sume.uk/privacy/)
 
 <br>
 
-<img src="site/assets/screens/tickets.webp" width="23%" alt="My Tickets list with overdue count and filters">
-<img src="site/assets/screens/ticket.webp" width="23%" alt="A ticket with status, people and labels">
-<img src="site/assets/screens/read.webp" width="23%" alt="Ticket description and subtasks">
-<img src="site/assets/screens/search.webp" width="23%" alt="Search with starred Jira filters">
+<img src="site/assets/screens/tickets.png" width="23%" alt="My Tickets list with overdue count and filters">
+<img src="site/assets/screens/ticket.png" width="23%" alt="A ticket with status, people and labels">
+<img src="site/assets/screens/read.png" width="23%" alt="Ticket description and subtasks">
+<img src="site/assets/screens/search.png" width="23%" alt="Search with starred Jira filters">
 
 <sub>Screenshots use sample data.</sub>
 
@@ -33,9 +33,11 @@ A free, open source, third-party Android app for Jira Cloud.
 
 | | |
 | --- | --- |
-| **Check** | Everything assigned to you, ordered by due date, with an overdue count. Filter by project, status or priority. |
-| **Act** | Change a ticket's status, assignee, priority, due date or labels. Comment, and type `@` to mention someone. |
-| **Read** | Tap a card to open the full ticket. Show and reorder custom fields, read comments and browse subtasks, linked issues and attachments. Back returns you to the card before the list refreshes. |
+| **Check** | Everything assigned to you, ordered by due date, with an overdue count. Search all pages and filter by project, status or priority. |
+| **Act** | Change a ticket's status, assignee, priority, due date or labels. Expand the inline composer to full screen, format replies, mention people and attach files at the cursor. Edit your comments full screen or delete them and manage your own uploads. |
+| **Read** | Open a ticket from a card or a shared Jira link. Copy or share its link. Read paged comment threads and embedded Jira filter results. Reorder custom fields and browse subtasks, linked issues and attachments. Attach screenshots and files up to 10 MB to the ticket. Back returns you to the card before the list refreshes. |
+| **Offline** | Read up to 20 recent tickets and draft comments offline. Refresh before posting. Sign out to clear secure local copies and drafts. Switching Jira accounts clears saved tickets and drafts. |
+| **Inbox** | Choose notification types for assigned and reported tickets, include direct mentions across Jira and track unread activity locally. Filter updated or reported tickets and set a Due by date. Pin tickets or reopen recent ones. A + on the Inbox badge means more pages are available. My Tickets searches include labels. |
 | **Find** | Search by key, words or label, with results as you type, or choose JQL for your own queries. Run, star and save your Jira filters. |
 | **Connect** | Check the site address and your organisation’s rules. Review the Terms of use and Privacy policy above Connect. |
 | **Try first** | Tap **Try sample tickets** to look around with no account. |
@@ -55,8 +57,10 @@ Server, Data Center, SSO and OAuth are not supported.
 
 ## Install
 
+**Testing on this branch** — 0.7.0 (build 8). See the [test build notes](site/changelog/index.html#v0-7-0).
+
 Download the [signed APK for 0.6.1](https://github.com/sm32d/pocket-tickets/releases/download/v0.6.1/pocket-tickets-0.6.1.apk) and
-open it on your phone. The [user guide](https://ptix.sume.uk/guide/) walks
+open it on your phone. The [Help & Support](https://ptix.sume.uk/help/) page walks
 through connecting your Jira site.
 
 ## Build from source
@@ -88,7 +92,7 @@ See the [deployment setup](docs/src/development.md#publish-the-website).
 
 | | |
 | --- | --- |
-| [User guide](https://ptix.sume.uk/guide/) | Using the app and fixing common problems |
+| [Help & Support](https://ptix.sume.uk/help/) | Using the app and fixing common problems |
 | [Changelog](https://ptix.sume.uk/changelog/) | What changed in each release |
 | [Privacy policy](https://ptix.sume.uk/privacy/) | How the app, website, support and closed testing handle data |
 | [Terms of use](https://ptix.sume.uk/terms/) | Free use, voluntary donations, account responsibilities and licence terms |

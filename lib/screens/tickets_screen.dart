@@ -31,6 +31,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
   Future<IssuePage> Function()? _more;
   bool _loading = true;
   bool _loadingMore = false;
+  bool _refreshing = false;
   int _loads = 0; // so a slow, older load cannot overwrite a newer one
   JiraApiException? _error;
   final _search = TextEditingController();
@@ -76,44 +77,63 @@ class _TicketsScreenState extends State<TicketsScreen> {
     final load = ++_loads;
     final wanted = _all.length;
     setState(() {
+      _refreshing = true;
+      _loadingMore = false;
       _loading = _all.isEmpty;
       _error = null;
     });
     try {
       var page = await widget.service.fetchMyIssues();
       final issues = [...page];
-      while (page.more != null && issues.length < wanted) {
+      while (mounted &&
+          load == _loads &&
+          page.more != null &&
+          issues.length < wanted) {
         page = await page.more!();
         issues.addAll(page);
       }
       if (mounted && load == _loads) {
         setState(() {
+          _refreshing = false;
           _all = issues;
           _more = page.more;
         });
+        if (_narrowed && _more != null) await _loadMore();
       }
     } on JiraApiException catch (e) {
       if (mounted && load == _loads) _failed(e);
     } finally {
-      if (mounted && load == _loads) setState(() => _loading = false);
+      if (mounted && load == _loads) {
+        setState(() {
+          _loading = false;
+          _refreshing = false;
+        });
+      }
     }
   }
 
+  void _narrow(VoidCallback change) {
+    setState(change);
+    if (_narrowed && _more != null && !_loadingMore) _loadMore();
+  }
+
   Future<void> _loadMore() async {
+    if (_refreshing || _loadingMore || _more == null) return;
     final load = _loads;
     setState(() => _loadingMore = true);
     try {
-      final page = await _more!();
-      if (mounted && load == _loads) {
+      do {
+        final page = await _more!();
+        if (!mounted || load != _loads) return;
         setState(() {
           _all = [..._all, ...page];
           _more = page.more;
         });
-      }
+      } while (_narrowed && _more != null);
     } on JiraApiException catch (e) {
-      if (mounted) _failed(e);
+      if (mounted && load == _loads) _failed(e);
     } finally {
-      if (mounted) setState(() => _loadingMore = false);
+      if (mounted && load == _loads) setState(() => _loadingMore = false);
     }
   }
 
@@ -141,6 +161,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
       if (query.isEmpty) return true;
       return issue.key.toLowerCase().contains(query) ||
           issue.summary.toLowerCase().contains(query) ||
+          issue.labels.any((label) => label.toLowerCase().contains(query)) ||
           issue.description.toLowerCase().contains(query);
     }).toList();
   }
@@ -264,7 +285,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, 4),
           child: TextField(
             controller: _search,
-            onChanged: (value) => setState(() => _query = value),
+            onChanged: (value) => _narrow(() => _query = value),
             decoration: searchDecoration(
               context,
               hint: 'Search my tickets…',
@@ -291,25 +312,25 @@ class _TicketsScreenState extends State<TicketsScreen> {
                   label: const Text('Overdue'),
                   labelPadding: _chipLabel,
                   selected: _overdueOnly,
-                  onSelected: (on) => setState(() => _overdueOnly = on),
+                  onSelected: (on) => _narrow(() => _overdueOnly = on),
                 ),
                 _FilterMenu(
                   name: 'Project',
                   value: _projectFilter,
                   options: projects,
-                  onChanged: (v) => setState(() => _projectFilter = v),
+                  onChanged: (v) => _narrow(() => _projectFilter = v),
                 ),
                 _FilterMenu(
                   name: 'Status',
                   value: _statusFilter,
                   options: statuses,
-                  onChanged: (v) => setState(() => _statusFilter = v),
+                  onChanged: (v) => _narrow(() => _statusFilter = v),
                 ),
                 _FilterMenu(
                   name: 'Priority',
                   value: _priorityFilter,
                   options: priorities,
-                  onChanged: (v) => setState(() => _priorityFilter = v),
+                  onChanged: (v) => _narrow(() => _priorityFilter = v),
                 ),
               ],
             ),
@@ -323,8 +344,9 @@ class _TicketsScreenState extends State<TicketsScreen> {
                   child: Text(
                     _more == null
                         ? '${_filtered.length} of ${_all.length} tickets'
-                        : 'Only the ${_all.length} loaded tickets are '
-                            'searched. Load more to include the rest.',
+                        : _loadingMore
+                            ? 'Searching all tickets… ${_all.length} checked'
+                            : 'Search incomplete. Load more tickets to retry.',
                     style: Theme.of(context).textTheme.bodySmall,
                   ),
                 ),
@@ -340,7 +362,7 @@ class _TicketsScreenState extends State<TicketsScreen> {
   Widget _footer(bool nothingShown) {
     return Column(
       children: [
-        if (nothingShown)
+        if (nothingShown && _more == null)
           Padding(
             padding: const EdgeInsets.all(32),
             child: Text(

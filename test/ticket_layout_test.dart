@@ -55,6 +55,8 @@ void main() {
     tester,
   ) async {
     await _open(tester);
+    tester.view.physicalSize = const Size(800, 1000);
+    await tester.pumpAndSettle();
     double width() => tester.getSize(find.byType(FloatingActionButton)).width;
     final wide = width();
     expect(find.text('Comment'), findsOneWidget);

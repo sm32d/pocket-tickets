@@ -255,3 +255,23 @@ The footer's brand column ends, on every page, with "Made with [heart] in Singap
 ## Android app motion
 
 Keep the tapped card still. Reveal the next screen from its rounded bounds over 320 ms and fold it back over 240 ms. Use the same ease-in-out curve in both directions so a quick reversal follows the same path. Keep text stationary and fade the cover as the screen expands. Skip the reveal when Android's Remove animations setting is on.
+
+Embedded Jira results use a horizontally scrolling Material table with five rows at first, a tappable key, summary and status.
+
+Attachments shows a leading paperclip action, an indeterminate progress bar while busy and a confirmation dialog naming the ticket, file and size.
+
+The ticket overflow uses the same Material 3 Expressive menu as status and priority, with a rounded surface and a leading icon for each action. Pinning is available in both modes. Link actions appear on live tickets.
+
+Inbox uses one tonal view selector and a bottom sheet with a check beside the active view. A short line explains the scope above the existing grouped ticket rows.
+
+A saved ticket shows its local fetch time and a Refresh action above the summary. The composer explains when posting is unavailable. Confirm a repeat submission in a dialog.
+
+My Tickets reports search progress beside Clear all. Partial comment counts and retry guidance appear above the composer.
+
+Notifications uses a chronological list grouped by day. The leading icon identifies the event. A filled dot and bold action mark unread rows. An outlined dot marks read rows. All and Unread sit above the feed. View-specific sheets keep Reset and Apply visible while options scroll.
+
+The inline composer groups formatting below the text and keeps Send visible while the tools scroll horizontally. The compact state keeps the paperclip and full-screen control visible. A tonal fill indicates active formatting. Pending files show their size, placement and a remove action. Ticket attachments use four rows per page with range and arrow controls. Owned items expose actions in the Expressive overflow menu.
+
+The expand button in the field opens a full-screen composer with the ticket key and Post in the top bar. The rounded toolbar sits above the keyboard. The composer uses the same rounded reveal as ticket navigation. The toggle travels between the field and app bar. Return to ticket restores the inline draft. Comment editing uses a full-screen route with the ticket key below the title. A rounded tonal toolbar keeps formatting and Save changes above the keyboard. Mentions and attachments stay in reading order.
+
+Help & Support keeps its contents scrollable on short desktop screens. At 520px and below the decorative shapes yield space to the full heading. Website and Play screenshots use the same dark Material You palette, captured on a physical phone with sample tickets.

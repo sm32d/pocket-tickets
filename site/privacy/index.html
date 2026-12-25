@@ -32,7 +32,7 @@
   <header class="top">
     <a class="brand" href="/"><img src="/assets/icon.png" alt="" width="40" height="40">Pocket Tickets</a>
     <nav class="nav" aria-label="Main">
-      <a href="/guide/">User guide</a>
+      <a href="/help/">Help &amp; Support</a>
       <a href="/changelog/">Changelog</a>
       <a href="/privacy/" aria-current="page">Privacy</a>
       <a href="/terms/">Terms</a>
@@ -73,7 +73,7 @@
       <ul>
         <li>The app has no server of its own. Through the app, the developer does not receive, collect, store or sell your Jira data.</li>
         <li>Your Jira site address, email and API token are saved only on your phone, in encrypted storage.</li>
-        <li>Your tickets are fetched directly from your own Jira site and shown on screen. They are not saved to the phone's storage, except for attachment copies you choose to open or share, which are kept in the app's cache as explained below.</li>
+        <li>Your tickets are fetched directly from your own Jira site and shown on screen. Recent tickets and comment drafts are saved in secure storage for offline use. Opened and shared attachment copies use the separate cache described below.</li>
         <li>The app contains no analytics, advertising or crash reporting.</li>
         <li>If you email us, join a closed test, open a GitHub issue, visit this website or install through an app store, the developer or those services may receive limited information, as explained below.</li>
       </ul>
@@ -87,6 +87,10 @@
             <tr><td>API token</td><td>To sign in to your Jira</td><td>Yes</td></tr>
             <tr><td>Jira site address</td><td>To know where to send requests</td><td>Yes</td></tr>
             <tr><td>Email address</td><td>To sign in to your Jira</td><td>Yes</td></tr>
+            <tr><td>Up to 20 recent ticket snapshots and fetch times</td><td>Offline reading, including descriptions, returned comments, people, linked tickets, subtasks, labels, dates and status</td><td>Yes</td></tr>
+            <tr><td>Draft replies, formatting, selected mention names and account IDs, and whether delivery is uncertain</td><td>Restore edits and warn before resending</td><td>Yes</td></tr>
+            <tr><td>Inbox preferences and up to 2,000 read event identifiers</td><td>Remember read status, event types, deadlines and filters, which may contain project keys and assignee names. Reading an event does not update Jira’s notification bell.</td><td>Yes</td></tr>
+            <tr><td>Up to 50 pinned ticket keys</td><td>To fetch pinned tickets in Inbox</td><td>Yes</td></tr>
             <tr><td>Last six searches</td><td>The Recent list. A search may contain words, a ticket key, JQL, or project or people names you typed</td><td>Yes</td></tr>
             <tr><td>Whether the introduction was shown</td><td>To show it once</td><td>Yes</td></tr>
             <tr><td>Whether the choose-fields card was dealt with</td><td>To show it once</td><td>Yes</td></tr>
@@ -95,7 +99,7 @@
           </tbody>
         </table>
       </div>
-      <p>Tickets, picture previews and comments you have not yet posted are held in memory only and are gone when the app closes.</p>
+      <p>Picture previews and sample tickets stay in memory. Recent live tickets use up to 2 MB of snapshot data. Tickets over 512 KB are skipped. Older copies are evicted as space fills. A saved copy may remain visible offline after Jira access changes. Refreshing a ticket removes its saved copy if Jira returns 403 or 404. An expired login keeps it on the phone. Drafts are stored separately until you clear or successfully post them. Signing out or connecting a different account removes saved copies and drafts.</p>
 
       <h2 id="sent">Where data is sent</h2>
       <p>When you sign in, the app sends requests over HTTPS to the Jira site address you typed. Each request carries your email and API token in a Basic Auth header. This is how Jira knows who you are. It is the only place your credentials go.</p>
@@ -109,11 +113,13 @@
         <li>No analytics, usage statistics or telemetry.</li>
         <li>No advertising identifiers and no ads.</li>
         <li>No crash reports are sent by the app. If something goes wrong, the app sends nothing automatically. An app store may still provide the developer with aggregated store or diagnostic information, as explained under Other services.</li>
-        <li>The app does not request access to your location, contacts, camera or microphone, or to files on your phone. Tickets you view may themselves contain names, locations and files from your Jira site.</li>
+        <li>The app does not request access to your location, contacts, camera or microphone. Android gives the app access to the file you choose in the system picker. Tickets you view may themselves contain names, locations and files from your Jira site.</li>
         <li>No accounts with us. There is nothing to register for.</li>
       </ul>
 
       <h2 id="files">Opened and shared files</h2>
+      <p>The app reads your selected file into memory. Pending comment files remain in memory until removed, uploaded or the session ends. When you confirm Upload or Upload and post, it sends the file and filename directly to your Jira site, where ticket permissions and retention rules apply. Files uploaded before a comment fails can remain on the ticket. Removing a comment does not remove its attachments. Sample uploads send nothing to Jira.</p>
+      <p>When you share text into the app, it checks for a ticket link in memory. Only a matching ticket key is used to fetch the ticket from your connected site. Sharing a ticket out gives your chosen app the Jira site address and ticket key.</p>
       <p>To open or share an attachment, the app writes a copy to its own cache folder and gives the receiving app permission to read that one file. Copies stay until you sign out or Android clears the cache. An app you shared a file with may keep its own copy, and its handling is covered by its own policy.</p>
       <p>If you tap the copy button on a ticket, its key is copied to your phone's clipboard. Other apps or clipboard-sync services on your phone may be able to read it, under their own policies.</p>
 
@@ -121,7 +127,7 @@
       <p>The app asks for one Android permission: <code>INTERNET</code>, so it can reach your Jira site.</p>
 
       <h2 id="signing-out">Signing out and deleting data</h2>
-      <p><strong>Sign out</strong> in Settings deletes the items marked above, unposted comments, picture previews and the cached attachment copies from your phone. Uninstalling the app removes everything it stored.</p>
+      <p><strong>Sign out</strong> in Settings deletes the items marked above, unposted comments, picture previews and the cached attachment copies from your phone. A verified switch to another site or email also clears this account data. Uninstalling the app removes everything it stored.</p>
       <p>Signing out does not revoke your token with Atlassian. If you want to be sure it can no longer be used, delete it on the <a href="https://id.atlassian.com/manage-profile/security/api-tokens">API tokens page</a>. If you think a token has leaked, revoke it there straight away.</p>
       <p>The developer holds no copy of your Jira data, so there is no Jira data on our side to access, correct or delete. For the limited contact or tester information described below, you can ask what we hold about you and ask us to correct or delete it, subject to any legal need to keep it.</p>
 
@@ -170,7 +176,7 @@
   <div>
     <h2>Read</h2>
     <ul>
-      <li><a href="/guide/">User guide</a></li>
+      <li><a href="/help/">Help &amp; Support</a></li>
       <li><a href="/changelog/">Changelog</a></li>
       <li><a href="/privacy/">Privacy policy</a></li>
       <li><a href="/terms/">Terms of use</a></li>

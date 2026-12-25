@@ -817,6 +817,9 @@ h3 {
   gap: clamp(32px, 6vw, 96px);
   padding-block: clamp(32px, 5vw, 64px) clamp(64px, 9vw, 120px);
 }
+@media screen and (min-width: 901px) {
+  .toc { max-height: calc(100vh - 48px); overflow-y: auto; }
+}
 .toc {
   position: sticky;
   top: 24px;
@@ -1020,6 +1023,10 @@ th {
 }
 
 @media (max-width: 520px) {
+  .help-head::before,
+  .help-head::after {
+    display: none;
+  }
   body {
     font-size: 1.06rem;
   }

@@ -4,7 +4,7 @@
 
 # Using the app
 
-- [User guide](user-guide.md)
+- [Help & Support](user-guide.md)
 - [Data and security](security.md)
 
 # Working on the app
