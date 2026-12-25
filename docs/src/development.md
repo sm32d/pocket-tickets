@@ -118,6 +118,23 @@ The version is set in `pubspec.yaml`. The `appVersion` constant in
 `lib/screens/settings_screen.dart` repeats it for the **About** text, so change
 both; `test/settings_test.dart` fails if they differ.
 
+## Publish the website
+
+Vercel's `ptix` project uses `site/` as its root. Keep the Git integration
+connected for pull request previews. `site/vercel.json` disables automatic
+Git deployments from `main`, so merging and releasing Android leave the
+production website unchanged.
+
+In GitHub, restrict the `website-production` environment to the `main` branch.
+Store a Vercel token scoped to the project’s team as the environment secret
+`VERCEL_TOKEN`. The workflow pins the team and project IDs.
+
+After checking the preview, choose **Actions → Deploy website → Run workflow**
+and select `main`. By default the workflow stages a production build with
+`--skip-domain`. Check the URL in the run summary. To update
+[ptix.sume.uk](https://ptix.sume.uk), run it again with **Publish to ptix.sume.uk**
+ticked. This builds the current tip of `main` again, so check the commit first.
+
 ## iOS
 
 There is no iOS project in the repository and iOS is not supported. You can
